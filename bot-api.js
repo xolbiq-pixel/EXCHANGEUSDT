@@ -51,9 +51,7 @@ async function handleUpdate(update) {
   if (text.startsWith('/start')) {
     await telegram('sendMessage', {
       chat_id: message.chat.id,
-      text: 'Добро пожаловать в EX24!
-
-Открой приложение, чтобы посмотреть интерфейс и тестовый функционал. Сейчас приложение работает в режиме Sandbox: реальные платежи и переводы отключены.',
+      text: `Добро пожаловать в EX24!\n\nОткрой приложение, чтобы посмотреть интерфейс и тестовый функционал. Сейчас приложение работает в режиме Sandbox: реальные платежи и переводы отключены.`,
       reply_markup: {
         inline_keyboard: [[{ text: 'Открыть EX24', web_app: { url: APP_URL } }]]
       }
