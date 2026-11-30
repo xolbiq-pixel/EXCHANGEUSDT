@@ -1,35 +1,31 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowDownUp, ArrowRight, BadgeCheck, Bell, Check, ChevronRight, CircleHelp, Clock3, Copy, Headphones, Home, LayoutGrid, LogOut, ShieldCheck, Sparkles, Users, Wallet } from 'lucide-react'
+import { Activity, ArrowDownUp, ArrowRight, BadgeCheck, Bell, Check, ChevronRight, CircleHelp, Clock3, Copy, Headphones, Home, LayoutGrid, LogOut, RefreshCw, ShieldCheck, Sparkles, TrendingUp, Users, Wallet, X, Plus, ExternalLink } from 'lucide-react'
 
 declare global {
   interface Window {
-    Telegram?: { WebApp?: { ready: () => void; expand: () => void; setHeaderColor?: (color: string) => void; setBackgroundColor?: (color: string) => void } }
+    Telegram?: { WebApp?: { ready: () => void; expand: () => void; setHeaderColor?: (color: string) => void; setBackgroundColor?: (color: string) => void; initDataUnsafe?: { user?: { id?: number; first_name?: string; username?: string } } } }
   }
 }
 
-type Tab = 'Обмен' | 'Операции' | 'Партнёры' | 'Профиль'
+type Tab = 'Обмен' | 'Ордера' | 'Рынок' | 'Рефералы' | 'Профиль'
 type Mode = 'Покупка' | 'Продажа'
+type OrderStatus = 'Создан' | 'В обработке' | 'Завершён' | 'Отменён'
+type Order = { id: string; side: Mode; usdt: number; rub: number; rate: number; status: OrderStatus; createdAt: number }
 
 const navItems: { label: Tab; icon: typeof Home }[] = [
-  { label: 'Обмен', icon: Home },
-  { label: 'Операции', icon: Clock3 },
-  { label: 'Партнёры', icon: LayoutGrid },
-  { label: 'Профиль', icon: Wallet },
+  { label: 'Обмен', icon: Home }, { label: 'Ордера', icon: Activity }, { label: 'Рынок', icon: TrendingUp }, { label: 'Рефералы', icon: Users }, { label: 'Профиль', icon: Wallet },
 ]
-
-const demoOrders = [
-  { id: 'EX-2048', type: 'Покупка USDT', amount: '250 USDT', date: 'Сегодня, 12:40', status: 'Завершено' },
-  { id: 'EX-2031', type: 'Продажа USDT', amount: '120 USDT', date: 'Вчера, 18:15', status: 'Отменено' },
-  { id: 'EX-2017', type: 'Покупка USDT', amount: '500 USDT', date: '26 ноября, 15:22', status: 'Завершено' },
+const initialOrders: Order[] = [
+  { id: 'EX-2048', side: 'Покупка', usdt: 250, rub: 23100, rate: 92.4, status: 'Завершён', createdAt: Date.now() - 86400000 },
+  { id: 'EX-2031', side: 'Продажа', usdt: 120, rub: 11016, rate: 91.8, status: 'Отменён', createdAt: Date.now() - 172800000 },
 ]
+const money = (n: number, digits = 2) => n.toLocaleString('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: digits })
+const dateTime = (n: number) => new Date(n).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 
 function App() {
   useEffect(() => {
-    const telegram = window.Telegram?.WebApp
-    telegram?.ready()
-    telegram?.expand()
-    telegram?.setHeaderColor?.('#0a100c')
-    telegram?.setBackgroundColor?.('#080c0b')
+    const tg = window.Telegram?.WebApp
+    tg?.ready(); tg?.expand(); tg?.setHeaderColor?.('#090d0b'); tg?.setBackgroundColor?.('#090d0b')
   }, [])
 
   const [tab, setTab] = useState<Tab>('Обмен')
@@ -37,157 +33,93 @@ function App() {
   const [amount, setAmount] = useState('100')
   const [notice, setNotice] = useState('')
   const [showFaq, setShowFaq] = useState(false)
-  const rate = mode === 'Покупка' ? 92.4 : 91.8
+  const [clock, setClock] = useState(Date.now())
+  const [rate, setRate] = useState(92.4)
+  const [rateUpdated, setRateUpdated] = useState(Date.now())
+  const [orders, setOrders] = useState<Order[]>(() => {
+    try { const saved = localStorage.getItem('ex24-orders'); return saved ? JSON.parse(saved) as Order[] : initialOrders } catch { return initialOrders }
+  })
+  const [showCreate, setShowCreate] = useState(false)
+
+  const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user
+  const userId = tgUser?.id ? String(tgUser.id) : 'DEMO-0001'
+  const firstName = tgUser?.first_name || 'Гость'
+  const referralCode = tgUser?.id ? 'EX24' + String(tgUser.id).slice(-6) : 'EX24DEMO'
   const rubles = useMemo(() => {
     const n = Number(amount.replace(',', '.'))
-    return Number.isFinite(n) && n > 0 ? (n * rate).toLocaleString('ru-RU', { maximumFractionDigits: 2 }) : '0'
-  }, [amount, rate])
+    return Number.isFinite(n) && n > 0 ? n * (mode === 'Покупка' ? rate : rate - 0.6) : 0
+  }, [amount, mode, rate])
 
-  if (!window.Telegram?.WebApp) {
-    return (
-      <main className="telegram-only-screen">
-        <div className="telegram-only-card">
-          <div className="brand-mark">E</div>
-          <div className="eyebrow">EXCHANGEUSDT</div>
-          <h1>Только в Telegram</h1>
-          <p>Это приложение открывается внутри Telegram. Найдите нашего бота и нажмите «Открыть приложение».</p>
-          <span className="demo-pill"><span /> TELEGRAM MINI APP</span>
-        </div>
-      </main>
-    )
-  }
-
-  const showNotice = (message: string) => {
-    setNotice(message)
-    window.setTimeout(() => setNotice(''), 2600)
-  }
-
-  const copyDemoLink = async () => {
-    try {
-      await navigator.clipboard.writeText('https://t.me/EXCHANGEUSDT_demo')
-      showNotice('Демо-ссылка скопирована')
-    } catch {
-      showNotice('Ссылка для демо: t.me/EXCHANGEUSDT_demo')
+  useEffect(() => { const t = window.setInterval(() => setClock(Date.now()), 1000); return () => window.clearInterval(t) }, [])
+  useEffect(() => { try { localStorage.setItem('ex24-orders', JSON.stringify(orders)) } catch {} }, [orders])
+  // A public indicative quote is informational only; it is not an executable exchange price.
+  useEffect(() => {
+    let alive = true
+    const load = async () => {
+      try {
+        const response = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=tether&vs_currencies=rub', { cache: 'no-store' })
+        if (!response.ok) return
+        const data = await response.json() as { tether?: { rub?: number } }
+        if (alive && data.tether?.rub && Number.isFinite(data.tether.rub)) { setRate(data.tether.rub); setRateUpdated(Date.now()) }
+      } catch { /* retain clearly labelled indicative fallback */ }
     }
+    void load()
+    const timer = window.setInterval(() => void load(), 60000)
+    return () => { alive = false; window.clearInterval(timer) }
+  }, [])
+
+  const showNotice = (message: string) => { setNotice(message); window.setTimeout(() => setNotice(''), 2800) }
+  const createOrder = () => {
+    const n = Number(amount.replace(',', '.'))
+    if (!Number.isFinite(n) || n <= 0 || n > 1000000) { showNotice('Укажи корректную сумму USDT'); return }
+    const next: Order = { id: 'EX-' + Math.floor(100000 + Math.random() * 900000), side: mode, usdt: n, rub: rubles, rate: mode === 'Покупка' ? rate : rate - 0.6, status: 'Создан', createdAt: Date.now() }
+    setOrders(prev => [next, ...prev])
+    setShowCreate(false); setTab('Ордера')
+    showNotice('Демо-ордер создан. Денежные операции отключены.')
+  }
+  const cancelOrder = (id: string) => setOrders(prev => prev.map(o => o.id === id && o.status === 'Создан' ? { ...o, status: 'Отменён' } : o))
+  const copy = async (value: string, label: string) => {
+    try { await navigator.clipboard.writeText(value); showNotice(label + ' скопирован') }
+    catch { showNotice(value) }
   }
 
-  const renderExchange = () => (
-    <>
-      <section className="welcome">
-        <div>
-          <div className="eyebrow"><Sparkles size={13} /> DIGITAL ASSET EXCHANGE</div>
-          <h1>Обмен без<br /><span>лишнего шума.</span></h1>
-          <p>Понятный интерфейс. Прозрачные условия.<br className="desktop-break" /> Всё важное — под рукой.</p>
-        </div>
-        <div className="hero-orb" aria-hidden="true"><div className="orb-ring" /><div className="orb-core">₮</div><span className="orb-caption">TETHER</span></div>
-      </section>
+  if (!window.Telegram?.WebApp) return <main className="telegram-only-screen"><div className="telegram-only-card"><div className="brand-mark">EX</div><div className="eyebrow">EX24 · EXCHANGE</div><h1>Только в Telegram</h1><p>Открой приложение через кнопку меню в чате @EXCHANGEUSDTagent.</p><span className="demo-pill"><span /> TELEGRAM MINI APP</span></div></main>
 
-      <div className="status-strip">
-        <div className="status-icon"><ShieldCheck size={17} /></div>
-        <div><b>Демонстрационный режим</b><span>Реальные операции отключены</span></div>
-        <span className="status-live">TEST</span>
-      </div>
-
-      <section className="exchange-card">
-        <div className="card-heading">
-          <div><span className="section-kicker">КОНВЕРТЕР</span><h2>Быстрый обмен</h2></div>
-          <button className="help-button" aria-label="Помощь" onClick={() => setShowFaq(!showFaq)}><CircleHelp size={18} /></button>
-        </div>
-        <div className="mode-switch">
-          <button className={mode === 'Покупка' ? 'selected' : ''} onClick={() => setMode('Покупка')}>Покупаю USDT</button>
-          <button className={mode === 'Продажа' ? 'selected' : ''} onClick={() => setMode('Продажа')}>Продаю USDT</button>
-        </div>
-        <div className="amount-panel">
-          <div className="field-top"><label>Сумма USDT</label><span>Введите количество</span></div>
-          <div className="amount-row">
-            <input inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.,]/g, ''))} aria-label="Сумма USDT" />
-            <div className="asset-chip"><span className="tether-icon">₮</span><b>USDT</b></div>
-          </div>
-          <div className="field-foot"><span>Доступно в демо</span><span className="muted-value">10 000 USDT</span></div>
-        </div>
-        <div className="swap-control"><span /><div><ArrowDownUp size={16} /></div><span /></div>
-        <div className="amount-panel receive-panel">
-          <div className="field-top"><label>{mode === 'Покупка' ? 'Вы отдаёте RUB (расчёт)' : 'Вы получаете RUB (расчёт)'}</label><span>Предварительно</span></div>
-          <div className="amount-row"><strong className="result-amount">{rubles}</strong><div className="asset-chip rub-chip"><b>₽ RUB</b></div></div>
-          <div className="field-foot"><span>Демо-курс</span><span className="rate-value">1 USDT = {rate.toLocaleString('ru-RU')} ₽</span></div>
-        </div>
-        <div className="quote-note"><Clock3 size={14} /> Курс демонстрационный и не является офертой</div>
-        <button className="primary-button" onClick={() => showNotice('Это демо. Создание реальных заявок отключено.')}>Посмотреть демо <ArrowRight size={17} /></button>
-        <div className="secure-note"><BadgeCheck size={14} /> Без реальных платежей и переводов</div>
-      </section>
-
-      <section className="market-row">
-        <div><span className="section-kicker">РЫНОК</span><h3>USDT / RUB</h3><span className="market-sub">Демо-котировка</span></div>
-        <div className="market-rate"><b>92,40 ₽</b><span><span className="trend-dot" /> Условный курс</span></div>
-        <div className="market-spark"><span /><span /><span /><span /><span /><span /><span /><span /><span /></div>
-      </section>
-      {showFaq && <div className="inline-panel"><b>Как работает демо?</b><p>Здесь можно посмотреть интерфейс и расчёт условного курса. Реальные обмены, платежи и переводы не подключены.</p></div>}
-      <button className="bottom-info clickable-info" onClick={() => setTab('Профиль')}>
-        <div className="info-icon"><Headphones size={18} /></div><div><b>Нужна помощь?</b><span>Перейти в поддержку</span></div><ArrowRight size={17} />
-      </button>
-    </>
-  )
-
-  const renderOrders = () => (
-    <section className="page-section">
-      <div className="page-heading"><span className="section-kicker">ИСТОРИЯ</span><h1>Мои операции<span>.</span></h1><p>История демонстрационных заявок</p></div>
-      <div className="summary-card"><div><span>Всего операций</span><b>03</b></div><div><span>В демо завершено</span><b className="green-text">02</b></div></div>
-      <div className="list-heading"><b>Последние операции</b><span>DEMO DATA</span></div>
-      <div className="order-list">
-        {demoOrders.map(order => <article className="order-item" key={order.id}>
-          <div className="order-icon"><ArrowDownUp size={17} /></div>
-          <div className="order-main"><b>{order.type}</b><span>{order.id} · {order.date}</span></div>
-          <div className="order-side"><b>{order.amount}</b><span className={order.status === 'Завершено' ? 'order-done' : 'order-cancel'}>{order.status}</span></div>
-        </article>)}
-      </div>
-      <div className="disclaimer-card"><ShieldCheck size={18} /><p>Все операции на этом экране — тестовые примеры. Они не отражают реальные платежи или движение средств.</p></div>
+  const renderExchange = () => <>
+    <section className="welcome">
+      <div><div className="eyebrow"><Sparkles size={13}/> EX24 · DIGITAL EXCHANGE</div><h1>Обмен.<br/><span>Без лишнего.</span></h1><p>Простой интерфейс для расчёта<br/>USDT / RUB и управления заявками.</p></div>
+      <div className="hero-orb" aria-hidden="true"><div className="orb-ring"/><div className="orb-core">EX</div><span className="orb-caption">EXCHANGE 24</span></div>
     </section>
-  )
-
-  const renderPartners = () => (
-    <section className="page-section">
-      <div className="page-heading"><span className="section-kicker">COMMUNITY</span><h1>Партнёрам<span>.</span></h1><p>Инструменты для будущей партнёрской программы</p></div>
-      <div className="partner-hero"><div className="partner-symbol"><Users size={25} /></div><span className="section-kicker">EXCHANGEUSDT NETWORK</span><h2>Растём вместе</h2><p>В демо-версии можно ознакомиться с будущим кабинетом партнёра. Подключение выплат и начислений отключено.</p><button className="secondary-button" onClick={copyDemoLink}><Copy size={15} /> Скопировать демо-ссылку</button></div>
-      <div className="summary-card partner-stats"><div><span>Приглашено</span><b>0</b></div><div><span>Демо-бонусы</span><b>0 ₽</b></div></div>
-      <div className="inline-panel"><b>Что появится в кабинете</b><ul><li>Персональная ссылка и статистика</li><li>Список приглашённых пользователей</li><li>Правила программы и отчёты</li></ul></div>
+    <div className="status-strip"><div className="status-icon"><ShieldCheck size={17}/></div><div><b>Тестовый контур</b><span>Создание ордеров без движения денег</span></div><span className="status-live">SANDBOX</span></div>
+    <section className="exchange-card">
+      <div className="card-heading"><div><span className="section-kicker">КОНВЕРТЕР</span><h2>Рассчитать обмен</h2></div><button className="help-button" onClick={()=>setShowFaq(!showFaq)} aria-label="Помощь"><CircleHelp size={18}/></button></div>
+      <div className="mode-switch"><button className={mode==='Покупка'?'selected':''} onClick={()=>setMode('Покупка')}>Купить USDT</button><button className={mode==='Продажа'?'selected':''} onClick={()=>setMode('Продажа')}>Продать USDT</button></div>
+      <div className="amount-panel"><div className="field-top"><label>Сумма USDT</label><span>Количество</span></div><div className="amount-row"><input inputMode="decimal" value={amount} onChange={e=>setAmount(e.target.value.replace(/[^0-9.,]/g,''))} aria-label="Сумма USDT"/><div className="asset-chip"><span className="tether-icon">₮</span><b>USDT</b></div></div><div className="field-foot"><span>Минимум для расчёта</span><span className="muted-value">1 USDT</span></div></div>
+      <div className="swap-control"><span/><div><ArrowDownUp size={16}/></div><span/></div>
+      <div className="amount-panel receive-panel"><div className="field-top"><label>{mode==='Покупка'?'Ориентировочно к оплате':'Ориентировочно к получению'}</label><span>Расчёт</span></div><div className="amount-row"><strong className="result-amount">{money(rubles)} ₽</strong><div className="asset-chip rub-chip"><b>RUB</b></div></div><div className="field-foot"><span>Индикативный курс</span><span className="rate-value">1 USDT ≈ {money(mode==='Покупка'?rate:rate-.6)} ₽</span></div></div>
+      <div className="quote-note"><Clock3 size={14}/> Котировка обновлена {dateTime(rateUpdated)} · не является ценой сделки</div>
+      <button className="primary-button" onClick={()=>setShowCreate(true)}>Создать демо-ордер <ArrowRight size={17}/></button>
+      <div className="secure-note"><BadgeCheck size={14}/> Sandbox: без платежей и переводов</div>
     </section>
-  )
+    <section className="market-row"><div><span className="section-kicker">ИНДИКАТИВНЫЙ РЫНОК</span><h3>USDT / RUB</h3><span className="market-sub">Публичная котировка · CoinGecko</span></div><div className="market-rate"><b>{money(rate)} ₽</b><span><span className="trend-dot"/> Обновлено {dateTime(rateUpdated)}</span></div><div className="market-spark"><span/><span/><span/><span/><span/><span/><span/><span/><span/></div></section>
+    <div className="quick-stats"><div><span>Мои ордера</span><b>{orders.length}</b></div><div><span>Открытые</span><b>{orders.filter(o=>o.status==='Создан'||o.status==='В обработке').length}</b></div><div><span>Время</span><b>{new Date(clock).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</b></div></div>
+    {showFaq&&<div className="inline-panel"><b>Как работает приложение?</b><p>Сейчас доступны расчёт, создание и локальная история тестовых ордеров. Реальные сделки, хранение средств и выплаты не подключены.</p></div>}
+  </>
 
-  const renderProfile = () => (
-    <section className="page-section">
-      <div className="page-heading"><span className="section-kicker">ACCOUNT</span><h1>Профиль<span>.</span></h1><p>Настройки и информация аккаунта</p></div>
-      <div className="profile-card"><div className="avatar">D</div><div><b>Демо-пользователь</b><span>ID: DEMO-0001</span></div><span className="demo-tag">DEMO</span></div>
-      <div className="menu-card">
-        <button onClick={() => showNotice('Раздел поддержки будет подключён отдельно.')}><span><Headphones size={18} /> Поддержка</span><ChevronRight size={17} /></button>
-        <button onClick={() => setShowFaq(!showFaq)}><span><CircleHelp size={18} /> Частые вопросы</span><ChevronRight size={17} /></button>
-        <button onClick={() => showNotice('Политика и документы появятся до запуска.')}><span><ShieldCheck size={18} /> Правила и безопасность</span><ChevronRight size={17} /></button>
-        <button onClick={() => showNotice('Настройки уведомлений пока не подключены.')}><span><Bell size={18} /> Уведомления</span><ChevronRight size={17} /></button>
-      </div>
-      {showFaq && <div className="inline-panel"><b>Это настоящий обменник?</b><p>Нет. Это демонстрационный интерфейс. Реальные операции не выполняются, а данные на экранах тестовые.</p></div>}
-      <div className="disclaimer-card"><LogOut size={18} /><p>Сейчас вы используете публичный прототип. Не вводите личные данные и платёжную информацию.</p></div>
-    </section>
-  )
+  const renderOrders = () => <section className="page-section"><div className="page-heading"><span className="section-kicker">TRADE HISTORY</span><h1>Мои ордера<span>.</span></h1><p>Создавай тестовые заявки и отслеживай их статусы.</p></div><div className="summary-card"><div><span>Всего заявок</span><b>{orders.length}</b></div><div><span>Открытые</span><b className="green-text">{orders.filter(o=>o.status==='Создан'||o.status==='В обработке').length}</b></div></div><button className="primary-button order-create" onClick={()=>setTab('Обмен')}><Plus size={16}/> Новый ордер</button><div className="list-heading"><b>История заявок</b><span>LOCAL SANDBOX</span></div><div className="order-list">{orders.length===0?<div className="empty-state">Пока нет ордеров. Создай первую тестовую заявку.</div>:orders.map(o=><article className="order-item" key={o.id}><div className="order-icon"><ArrowDownUp size={17}/></div><div className="order-main"><b>{o.side} USDT · {money(o.usdt)} USDT</b><span>{o.id} · {dateTime(o.createdAt)}</span><span>{money(o.rub)} ₽ · курс {money(o.rate)}</span></div><div className="order-side"><b className={'status-'+o.status}>{o.status}</b>{o.status==='Создан'&&<button className="cancel-order" onClick={()=>cancelOrder(o.id)}>Отменить</button>}</div></article>)}</div><div className="disclaimer-card"><ShieldCheck size={18}/><p>Заявки сохраняются только на этом устройстве. Серверная обработка, расчёты между пользователями и переводы отключены.</p></div></section>
 
-  return (
-    <main className="app-shell">
-      <div className="ambient ambient-one" /><div className="ambient ambient-two" />
-      <header className="topbar">
-        <button className="brand brand-button" onClick={() => setTab('Обмен')}><span className="brand-mark">E</span><span>EXCHANGE<span className="brand-accent">USDT</span></span></button>
-        <div className="top-actions"><span className="demo-pill"><span /> DEMO MODE</span><button className="icon-button" aria-label="Уведомления" onClick={() => showNotice('Уведомлений пока нет')}><Bell size={18} /></button></div>
-      </header>
+  const renderMarket = () => <section className="page-section"><div className="page-heading"><span className="section-kicker">MARKET DATA</span><h1>Рынок<span>.</span></h1><p>Публичная ориентировочная котировка, не торговый стакан.</p></div><div className="market-feature"><span className="section-kicker">TETHER · USDT/RUB</span><strong>{money(rate)} ₽</strong><span className="rate-caption"><span className="trend-dot"/> Последнее обновление: {dateTime(rateUpdated)}</span><div className="market-bars">{[38,52,43,61,55,72,64,80,68,88,75,94,83,100,88,96].map((h,i)=><i key={i} style={{height:h+'%'}}/>)}</div><div className="market-foot"><span>Источник: публичный агрегатор</span><button onClick={()=>showNotice('Котировка обновляется автоматически раз в минуту')}><RefreshCw size={14}/> Автообновление</button></div></div><div className="inline-panel"><b>Важно о котировке</b><p>Это справочное значение USDT/RUB. Оно может отличаться от курса банков, бирж и фактического исполнения. График в этом прототипе декоративный, исторические свечи не подключены.</p></div><div className="summary-card market-pairs"><div><span>Актив</span><b>USDT</b></div><div><span>Валюта расчёта</span><b>RUB</b></div></div></section>
 
-      {tab === 'Обмен' && renderExchange()}
-      {tab === 'Операции' && renderOrders()}
-      {tab === 'Партнёры' && renderPartners()}
-      {tab === 'Профиль' && renderProfile()}
+  const renderReferrals = () => <section className="page-section"><div className="page-heading"><span className="section-kicker">INVITE PROGRAM</span><h1>Рефералы<span>.</span></h1><p>Твой личный код приглашения и статистика.</p></div><div className="partner-hero"><div className="partner-symbol"><Users size={25}/></div><span className="section-kicker">YOUR INVITE CODE</span><h2>{referralCode}</h2><p>Поделись ссылкой-приглашением. В текущей версии переходы и начисления не учитываются сервером.</p><button className="secondary-button" onClick={()=>copy('https://t.me/EXCHANGEUSDTagent?start='+referralCode,'Реферальная ссылка')}><Copy size={15}/> Скопировать ссылку</button></div><div className="summary-card partner-stats"><div><span>Приглашённые</span><b>0</b></div><div><span>Начислено</span><b>0 ₽</b></div></div><div className="inline-panel"><b>Как будет работать программа</b><ul><li>Уникальная ссылка для каждого аккаунта Telegram</li><li>Учёт приглашений на сервере</li><li>Начисления только по опубликованным правилам</li><li>История бонусов и статусы выплат</li></ul></div></section>
 
-      <footer className="footer-note">EXCHANGEUSDT <span>•</span> DEMO PROTOTYPE <span>•</span> 2026</footer>
-      <nav className="bottom-nav" aria-label="Основная навигация">
-        {navItems.map(({ label, icon: Icon }) => <button key={label} className={tab === label ? 'active' : ''} aria-current={tab === label ? 'page' : undefined} onClick={() => { setTab(label); setShowFaq(false) }}><Icon size={19} /><span>{label}</span></button>)}
-      </nav>
-      {notice && <div className="toast-panel" role="status"><Check size={15} /> {notice}</div>}
-    </main>
-  )
+  const renderProfile = () => <section className="page-section"><div className="page-heading"><span className="section-kicker">ACCOUNT</span><h1>Профиль<span>.</span></h1><p>Аккаунт Telegram и параметры приложения.</p></div><div className="profile-card"><div className="avatar">{firstName.slice(0,1).toUpperCase()}</div><div><b>{firstName}</b><span>ID: {userId}</span></div><span className="demo-tag">SANDBOX</span></div><div className="summary-card"><div><span>Создано ордеров</span><b>{orders.length}</b></div><div><span>Часовой пояс</span><b>{Intl.DateTimeFormat().resolvedOptions().timeZone}</b></div></div><div className="menu-card"><button onClick={()=>showNotice('Поддержка будет подключена перед запуском')}><span><Headphones size={18}/> Поддержка</span><ChevronRight size={17}/></button><button onClick={()=>setShowFaq(!showFaq)}><span><CircleHelp size={18}/> Частые вопросы</span><ChevronRight size={17}/></button><button onClick={()=>showNotice('Документы и правила необходимо добавить до запуска')}><span><ShieldCheck size={18}/> Правила и безопасность</span><ChevronRight size={17}/></button><button onClick={()=>showNotice('Уведомления Telegram управляются настройками бота')}><span><Bell size={18}/> Уведомления</span><ChevronRight size={17}/></button></div>{showFaq&&<div className="inline-panel"><b>Это реальные сделки?</b><p>Нет. Это sandbox-прототип. Нет депозитов, вывода, хранения средств или исполнения обменов.</p></div>}<div className="disclaimer-card"><LogOut size={18}/><p>Не вводи seed-фразы, пароли, данные банковских карт или другую платёжную информацию.</p></div></section>
+
+  return <main className="app-shell"><div className="ambient ambient-one"/><div className="ambient ambient-two"/><header className="topbar"><button className="brand brand-button" onClick={()=>setTab('Обмен')}><span className="brand-mark">EX</span><span>EX<span className="brand-accent">24</span></span></button><div className="top-actions"><span className="demo-pill"><span/> SANDBOX</span><button className="icon-button" aria-label="Уведомления" onClick={()=>showNotice('Новых уведомлений нет')}><Bell size={18}/></button></div></header>
+    {tab==='Обмен'&&renderExchange()}{tab==='Ордера'&&renderOrders()}{tab==='Рынок'&&renderMarket()}{tab==='Рефералы'&&renderReferrals()}{tab==='Профиль'&&renderProfile()}
+    <footer className="footer-note">EX24 <span>•</span> TELEGRAM MINI APP <span>•</span> SANDBOX</footer>
+    <nav className="bottom-nav" aria-label="Основная навигация">{navItems.map(({label,icon:Icon})=><button key={label} className={tab===label?'active':''} aria-current={tab===label?'page':undefined} onClick={()=>{setTab(label);setShowFaq(false)}}><Icon size={19}/><span>{label}</span></button>)}</nav>
+    {showCreate&&<div className="modal-backdrop" onClick={()=>setShowCreate(false)}><div className="confirm-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setShowCreate(false)}><X size={18}/></button><span className="section-kicker">SANDBOX ORDER</span><h2>Подтвердить заявку?</h2><p>{mode} {money(Number(amount)||0)} USDT по индикативному курсу {money(mode==='Покупка'?rate:rate-.6)} ₽.</p><div className="modal-total"><span>Расчётная сумма</span><b>{money(rubles)} ₽</b></div><div className="modal-warning">Это тестовый ордер. Переводы и реальные сделки не выполняются.</div><button className="primary-button" onClick={createOrder}>Создать демо-ордер <ArrowRight size={16}/></button></div></div>}
+    {notice&&<div className="toast-panel" role="status"><Check size={15}/>{notice}</div>}
+  </main>
 }
-
 export default App
