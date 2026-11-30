@@ -142,6 +142,12 @@ async function handleUpdate(update) {
 async function route(req, res) {
   const origin = req.headers.origin
   if (origin && !ALLOWED_ORIGINS.has(origin)) return send(res, 403, { ok: false, code: 'ORIGIN_NOT_ALLOWED' })
+  if (origin) {
+    res.setHeader('Access-Control-Allow-Origin', origin)
+    res.setHeader('Vary', 'Origin')
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Telegram-Init-Data')
+  }
   if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return }
   if (req.method === 'GET' && req.url === '/health') return send(res, 200, { ok: true, service: 'ex24-telegram-api', database: pool ? 'configured' : 'missing' })
   if (req.method === 'POST' && req.url === '/api/auth') {
