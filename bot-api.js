@@ -227,8 +227,32 @@ server.listen(PORT, '0.0.0.0', async () => {
   } catch (error) { console.error('Could not configure Telegram menu button:', error.message) }
   void poll()
 })
-let offset = 0, stopping = false
+let offset = 0, stopping = false, pollingClient = null
+const POLLING_LOCK_ID = 240024
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
+async function acquirePollingLock() {
+  if (!pool) return true
+  while (!stopping && !pollingClient) {
+    const client = await pool.connect()
+    try {
+      const result = await client.query('SELECT pg_try_advisory_lock($1) AS locked', [POLLING_LOCK_ID])
+      if (result.rows[0]?.locked) {
+        pollingClient = client
+        console.log('TELEGRAM_POLLING_LOCK_ACQUIRED')
+        return true
+      }
+      client.release()
+      console.log('Telegram polling already active on another instance; waiting for lock')
+    } catch (error) {
+      client.release()
+      console.error('Could not acquire Telegram polling lock:', error.message)
+    }
+    await sleep(5000)
+  }
+  return Boolean(pollingClient) || !pool
+}
 async function poll() {
+  if (!(await acquirePollingLock())) return
   while (!stopping) {
     try {
       const updates = await telegram('getUpdates', { offset, timeout: 25, allowed_updates: ['message'] })
@@ -236,7 +260,21 @@ async function poll() {
         offset = update.update_id + 1
         try { await handleUpdate(update) } catch (error) { console.error('Update handling failed:', error.message) }
       }
-    } catch (error) { console.error('Telegram polling error:', error.message); await new Promise(resolve => setTimeout(resolve,3000)) }
+    } catch (error) {
+      console.error('Telegram polling error:', error.message)
+      if (String(error.message).includes('Conflict')) {
+        console.error('Polling conflict detected; stopping this poller to avoid duplicate updates')
+        break
+      }
+      await sleep(3000)
+    }
   }
 }
-process.on('SIGTERM', () => { stopping = true; server.close(() => { void pool?.end(); process.exit(0) }) })
+process.on('SIGTERM', () => {
+  stopping = true
+  server.close(() => {
+    try { pollingClient?.release() } catch {}
+    void pool?.end()
+    process.exit(0)
+  })
+})
