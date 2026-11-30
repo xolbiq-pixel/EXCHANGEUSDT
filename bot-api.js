@@ -66,7 +66,7 @@ function validateTelegramInitData(initData) {
   const receivedHash = params.get('hash')
   if (!receivedHash || !/^[a-f0-9]{64}$/i.test(receivedHash)) throw new Error('Invalid Telegram signature')
   params.delete('hash')
-  const dataCheckString = [...params.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([key, value]) => key + '=' + value).join('\\n')
+  const dataCheckString = [...params.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([key, value]) => key + '=' + value).join('\n')
   const secretKey = createHmac('sha256', 'WebAppData').update(TOKEN).digest()
   const calculatedHash = createHmac('sha256', secretKey).update(dataCheckString).digest()
   const received = Buffer.from(receivedHash, 'hex')
@@ -133,8 +133,8 @@ async function handleUpdate(update) {
   if (text.startsWith('/start')) {
     await telegram('sendMessage', {
       chat_id: message.chat.id,
-      text: 'Добро пожаловать в EX24!\\n\\nДля привязки номера нажми «Поделиться номером». Это добровольно. После этого откроется кнопка Mini App. В приложении доступны аккаунт, P2P-объявления и заявки. Денежные переводы и хранение средств пока не подключены.',
-      reply_markup: { keyboard: [[{ text: 'Поделиться номером', request_contact: true }]], resize_keyboard: true, one_time_keyboard: true }
+      text: 'Добро пожаловать в EX24!\\n\\nНажми кнопку ниже, чтобы открыть приложение. Номер телефона не требуется. В приложении доступны аккаунт, P2P-объявления и заявки. Денежные переводы и хранение средств пока не подключены.',
+      reply_markup: { inline_keyboard: [[{ text: 'Открыть EX24', web_app: { url: APP_URL } }]] }
     })
   }
 }
