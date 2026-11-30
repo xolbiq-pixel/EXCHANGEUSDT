@@ -43,6 +43,20 @@ function App() {
     return Number.isFinite(n) && n > 0 ? (n * rate).toLocaleString('ru-RU', { maximumFractionDigits: 2 }) : '0'
   }, [amount, rate])
 
+  if (!window.Telegram?.WebApp) {
+    return (
+      <main className="telegram-only-screen">
+        <div className="telegram-only-card">
+          <div className="brand-mark">E</div>
+          <div className="eyebrow">EXCHANGEUSDT</div>
+          <h1>Только в Telegram</h1>
+          <p>Это приложение открывается внутри Telegram. Найдите нашего бота и нажмите «Открыть приложение».</p>
+          <span className="demo-pill"><span /> TELEGRAM MINI APP</span>
+        </div>
+      </main>
+    )
+  }
+
   const showNotice = (message: string) => {
     setNotice(message)
     window.setTimeout(() => setNotice(''), 2600)
