@@ -39,7 +39,6 @@ function App() {
   const [orders, setOrders] = useState<Order[]>(() => {
     try { const saved = localStorage.getItem('ex24-orders'); return saved ? JSON.parse(saved) as Order[] : initialOrders } catch { return initialOrders }
   })
-  const [showCreate, setShowCreate] = useState(false)
 
   const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user
   const userId = tgUser?.id ? String(tgUser.id) : 'DEMO-0001'
@@ -74,7 +73,7 @@ function App() {
     if (!Number.isFinite(n) || n <= 0 || n > 1000000) { showNotice('Укажи корректную сумму USDT'); return }
     const next: Order = { id: 'EX-' + Math.floor(100000 + Math.random() * 900000), side: mode, usdt: n, rub: rubles, rate: mode === 'Покупка' ? rate : rate - 0.6, status: 'Создан', createdAt: Date.now() }
     setOrders(prev => [next, ...prev])
-    setShowCreate(false); setTab('Ордера')
+    setTab('Ордера')
     showNotice('Демо-ордер создан. Денежные операции отключены.')
   }
   const cancelOrder = (id: string) => setOrders(prev => prev.map(o => o.id === id && o.status === 'Создан' ? { ...o, status: 'Отменён' } : o))
@@ -87,18 +86,18 @@ function App() {
 
   const renderExchange = () => <>
     <section className="welcome">
-      <div><div className="eyebrow"><Sparkles size={13}/> EX24 · DIGITAL EXCHANGE</div><h1>Обмен.<br/><span>Без лишнего.</span></h1><p>Простой интерфейс для расчёта<br/>USDT / RUB и управления заявками.</p></div>
+      <div><div className="eyebrow"><Sparkles size={13}/> EX24 · DIGITAL EXCHANGE</div><h1>Обмен.<br/><span>Без лишнего.</span></h1><p>Выбери направление, введи сумму<br/>и создай заявку за пару секунд.</p></div>
       <div className="hero-orb" aria-hidden="true"><div className="orb-ring"/><div className="orb-core">EX</div><span className="orb-caption">EXCHANGE 24</span></div>
     </section>
     <div className="status-strip"><div className="status-icon"><ShieldCheck size={17}/></div><div><b>Тестовый контур</b><span>Создание ордеров без движения денег</span></div><span className="status-live">SANDBOX</span></div>
     <section className="exchange-card">
-      <div className="card-heading"><div><span className="section-kicker">КОНВЕРТЕР</span><h2>Рассчитать обмен</h2></div><button className="help-button" onClick={()=>setShowFaq(!showFaq)} aria-label="Помощь"><CircleHelp size={18}/></button></div>
+      <div className="card-heading"><div><span className="section-kicker">БЫСТРЫЙ ОБМЕН</span><h2>Обмен USDT / RUB</h2></div><button className="help-button" onClick={()=>setShowFaq(!showFaq)} aria-label="Помощь"><CircleHelp size={18}/></button></div>
       <div className="mode-switch"><button className={mode==='Покупка'?'selected':''} onClick={()=>setMode('Покупка')}>Купить USDT</button><button className={mode==='Продажа'?'selected':''} onClick={()=>setMode('Продажа')}>Продать USDT</button></div>
       <div className="amount-panel"><div className="field-top"><label>Сумма USDT</label><span>Количество</span></div><div className="amount-row"><input inputMode="decimal" value={amount} onChange={e=>setAmount(e.target.value.replace(/[^0-9.,]/g,''))} aria-label="Сумма USDT"/><div className="asset-chip"><span className="tether-icon">₮</span><b>USDT</b></div></div><div className="field-foot"><span>Минимум для расчёта</span><span className="muted-value">1 USDT</span></div></div>
       <div className="swap-control"><span/><div><ArrowDownUp size={16}/></div><span/></div>
       <div className="amount-panel receive-panel"><div className="field-top"><label>{mode==='Покупка'?'Ориентировочно к оплате':'Ориентировочно к получению'}</label><span>Расчёт</span></div><div className="amount-row"><strong className="result-amount">{money(rubles)} ₽</strong><div className="asset-chip rub-chip"><b>RUB</b></div></div><div className="field-foot"><span>Индикативный курс</span><span className="rate-value">1 USDT ≈ {money(mode==='Покупка'?rate:rate-.6)} ₽</span></div></div>
       <div className="quote-note"><Clock3 size={14}/> Котировка обновлена {dateTime(rateUpdated)} · не является ценой сделки</div>
-      <button className="primary-button" onClick={()=>setShowCreate(true)}>Создать демо-ордер <ArrowRight size={17}/></button>
+      <button className="primary-button" onClick={createOrder}>Обменять <ArrowRight size={17}/></button>
       <div className="secure-note"><BadgeCheck size={14}/> Sandbox: без платежей и переводов</div>
     </section>
     <section className="market-row"><div><span className="section-kicker">ИНДИКАТИВНЫЙ РЫНОК</span><h3>USDT / RUB</h3><span className="market-sub">Публичная котировка · CoinGecko</span></div><div className="market-rate"><b>{money(rate)} ₽</b><span><span className="trend-dot"/> Обновлено {dateTime(rateUpdated)}</span></div><div className="market-spark"><span/><span/><span/><span/><span/><span/><span/><span/><span/></div></section>
@@ -118,7 +117,6 @@ function App() {
     {tab==='Обмен'&&renderExchange()}{tab==='Ордера'&&renderOrders()}{tab==='Рынок'&&renderMarket()}{tab==='Рефералы'&&renderReferrals()}{tab==='Профиль'&&renderProfile()}
     <footer className="footer-note">EX24 <span>•</span> TELEGRAM MINI APP <span>•</span> SANDBOX</footer>
     <nav className="bottom-nav" aria-label="Основная навигация">{navItems.map(({label,icon:Icon})=><button key={label} className={tab===label?'active':''} aria-current={tab===label?'page':undefined} onClick={()=>{setTab(label);setShowFaq(false)}}><Icon size={19}/><span>{label}</span></button>)}</nav>
-    {showCreate&&<div className="modal-backdrop" onClick={()=>setShowCreate(false)}><div className="confirm-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setShowCreate(false)}><X size={18}/></button><span className="section-kicker">SANDBOX ORDER</span><h2>Подтвердить заявку?</h2><p>{mode} {money(Number(amount)||0)} USDT по индикативному курсу {money(mode==='Покупка'?rate:rate-.6)} ₽.</p><div className="modal-total"><span>Расчётная сумма</span><b>{money(rubles)} ₽</b></div><div className="modal-warning">Это тестовый ордер. Переводы и реальные сделки не выполняются.</div><button className="primary-button" onClick={createOrder}>Создать демо-ордер <ArrowRight size={16}/></button></div></div>}
     {notice&&<div className="toast-panel" role="status"><Check size={15}/>{notice}</div>}
   </main>
 }
