@@ -189,15 +189,24 @@ async function route(req, res) {
     if (req.method === 'POST' && req.url === '/api/orders') {
       const b = await readBody(req), offerId = Number(b.offer_id), amount = safeNumber(b.amount)
       if (!Number.isSafeInteger(offerId)) return send(res, 400, { ok: false, code: 'INVALID_OFFER' })
-      const result = await pool.query('SELECT * FROM ex24_offers WHERE id=$1 AND status=\'active\' FOR UPDATE', [offerId])
-      if (!result.rows.length) return send(res, 404, { ok: false, code: 'OFFER_NOT_FOUND' })
-      const offer = result.rows[0]
-      if (offer.owner_id === user.id) return send(res, 400, { ok: false, code: 'OWN_OFFER' })
-      if (amount < Number(offer.min_amount) || amount > Number(offer.max_amount) || amount > Number(offer.available_amount)) return send(res, 400, { ok: false, code: 'AMOUNT_OUT_OF_RANGE' })
-      const buyer = offer.side === 'sell' ? user.id : offer.owner_id
-      const seller = offer.side === 'sell' ? offer.owner_id : user.id
-      const created = await pool.query('INSERT INTO ex24_orders (offer_id,buyer_id,seller_id,amount,price) VALUES ($1,$2,$3,$4,$5) RETURNING *', [offerId,buyer,seller,amount,offer.price])
-      return send(res, 201, { ok: true, order: created.rows[0], notice: 'Заявка создана. Денежные переводы выполняются вне приложения; статус заявки не подтверждает оплату.' })
+      const client = await pool.connect()
+      try {
+        await client.query('BEGIN')
+        const result = await client.query("SELECT * FROM ex24_offers WHERE id=$1 AND status='active' FOR UPDATE", [offerId])
+        if (!result.rows.length) { await client.query('ROLLBACK'); return send(res, 404, { ok: false, code: 'OFFER_NOT_FOUND' }) }
+        const offer = result.rows[0]
+        if (offer.owner_id === user.id) { await client.query('ROLLBACK'); return send(res, 400, { ok: false, code: 'OWN_OFFER' }) }
+        if (amount < Number(offer.min_amount) || amount > Number(offer.max_amount) || amount > Number(offer.available_amount)) { await client.query('ROLLBACK'); return send(res, 400, { ok: false, code: 'AMOUNT_OUT_OF_RANGE' }) }
+        const buyer = offer.side === 'sell' ? user.id : offer.owner_id
+        const seller = offer.side === 'sell' ? offer.owner_id : user.id
+        const created = await client.query('INSERT INTO ex24_orders (offer_id,buyer_id,seller_id,amount,price) VALUES ($1,$2,$3,$4,$5) RETURNING *', [offerId,buyer,seller,amount,offer.price])
+        await client.query("UPDATE ex24_offers SET available_amount=available_amount-$1, status=CASE WHEN available_amount-$1=0 THEN 'closed' ELSE status END WHERE id=$2", [amount,offerId])
+        await client.query('COMMIT')
+        return send(res, 201, { ok: true, order: created.rows[0], notice: 'Заявка сохранена. Оплата и перевод USDT не выполняются приложением; статус заявки не подтверждает оплату.' })
+      } catch (error) {
+        await client.query('ROLLBACK')
+        throw error
+      } finally { client.release() }
     }
     if (req.method === 'GET' && req.url === '/api/orders') {
       const result = await pool.query(`SELECT * FROM ex24_orders WHERE buyer_id=$1 OR seller_id=$1 ORDER BY created_at DESC LIMIT 100`, [user.id])
