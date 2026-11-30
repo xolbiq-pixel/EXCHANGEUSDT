@@ -72,6 +72,7 @@ const server = http.createServer((req, res) => {
 server.listen(PORT, '0.0.0.0', async () => {
   console.log(`EX24 Telegram API listening on ${PORT}`)
   try {
+    await telegram('deleteWebhook', { drop_pending_updates: false })
     await telegram('setChatMenuButton', {
       menu_button: { type: 'web_app', text: 'Открыть EX24', web_app: { url: APP_URL } }
     })
