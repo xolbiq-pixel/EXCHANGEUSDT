@@ -1,9 +1,11 @@
 import http from 'node:http'
+import { createHmac, timingSafeEqual } from 'node:crypto'
 
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN
 const APP_URL = process.env.MINI_APP_URL || 'https://exchangeusdt-demo.onrender.com'
 const PORT = Number(process.env.PORT || 10000)
 const API = TOKEN ? `https://api.telegram.org/bot${TOKEN}` : ''
+const ALLOWED_ORIGIN = new URL(APP_URL).origin
 
 if (!TOKEN) {
   console.error('Missing TELEGRAM_BOT_TOKEN environment variable')
@@ -22,6 +24,26 @@ async function telegram(method, body = {}) {
   return data.result
 }
 
+function validateTelegramInitData(initData) {
+  if (typeof initData !== 'string' || !initData) throw new Error('Missing Telegram initData')
+  const params = new URLSearchParams(initData)
+  const receivedHash = params.get('hash')
+  if (!receivedHash || !/^[a-f0-9]{64}$/i.test(receivedHash)) throw new Error('Invalid Telegram signature')
+  params.delete('hash')
+  const dataCheckString = [...params.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([key, value]) => key + '=' + value).join('\n')
+  const secretKey = createHmac('sha256', 'WebAppData').update(TOKEN).digest()
+  const calculatedHash = createHmac('sha256', secretKey).update(dataCheckString).digest()
+  const received = Buffer.from(receivedHash, 'hex')
+  if (received.length !== calculatedHash.length || !timingSafeEqual(received, calculatedHash)) throw new Error('Invalid Telegram signature')
+  const authDate = Number(params.get('auth_date'))
+  const now = Math.floor(Date.now() / 1000)
+  if (!Number.isFinite(authDate) || authDate > now + 60 || now - authDate > 86400) throw new Error('Telegram session expired')
+  const userRaw = params.get('user')
+  if (!userRaw) throw new Error('Telegram user is missing')
+  const user = JSON.parse(userRaw)
+  if (!Number.isSafeInteger(user.id)) throw new Error('Invalid Telegram user')
+  return { id: String(user.id), first_name: String(user.first_name || ''), username: user.username || null, photo_url: user.photo_url || null, auth_date: authDate }
+}
 async function handleUpdate(update) {
   const message = update.message
   if (!message?.text || !message.chat?.id) return
@@ -59,7 +81,30 @@ async function poll() {
   }
 }
 
-const server = http.createServer((req, res) => {
+const server = http.createServer(async (req, res) => {
+  const origin = req.headers.origin
+  if (origin === ALLOWED_ORIGIN) {
+    res.setHeader('Access-Control-Allow-Origin', origin)
+    res.setHeader('Vary', 'Origin')
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+  }
+  if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return }
+  if (req.method === 'POST' && req.url === '/api/auth') {
+    if (origin && origin !== ALLOWED_ORIGIN) { res.writeHead(403); res.end(JSON.stringify({ ok: false, error: 'Origin not allowed' })); return }
+    let raw = ''
+    try {
+      for await (const chunk of req) { raw += chunk; if (raw.length > 20000) throw new Error('Request too large') }
+      const body = JSON.parse(raw || '{}')
+      const user = validateTelegramInitData(body.initData)
+      res.writeHead(200, { 'content-type': 'application/json' })
+      res.end(JSON.stringify({ ok: true, user }))
+    } catch (error) {
+      res.writeHead(401, { 'content-type': 'application/json' })
+      res.end(JSON.stringify({ ok: false, error: error.message || 'Authentication failed' }))
+    }
+    return
+  }
   if (req.method === 'GET' && req.url === '/health') {
     res.writeHead(200, { 'content-type': 'application/json' })
     res.end(JSON.stringify({ ok: true, service: 'ex24-telegram-api' }))
