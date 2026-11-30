@@ -91,17 +91,22 @@ const server = http.createServer(async (req, res) => {
   }
   if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return }
   if (req.method === 'POST' && req.url === '/api/auth') {
-    if (origin && origin !== ALLOWED_ORIGIN) { res.writeHead(403); res.end(JSON.stringify({ ok: false, error: 'Origin not allowed' })); return }
+    if (origin && origin !== ALLOWED_ORIGIN) { console.warn('AUTH_REJECTED origin_mismatch'); res.writeHead(403, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: false, code: 'ORIGIN_NOT_ALLOWED' })); return }
     let raw = ''
     try {
       for await (const chunk of req) { raw += chunk; if (raw.length > 20000) throw new Error('Request too large') }
       const body = JSON.parse(raw || '{}')
+      if (!body.initData) { console.warn('AUTH_REJECTED missing_init_data'); res.writeHead(401, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: false, code: 'MISSING_INIT_DATA' })); return }
       const user = validateTelegramInitData(body.initData)
+      console.log('AUTH_OK telegram_user_verified')
       res.writeHead(200, { 'content-type': 'application/json' })
       res.end(JSON.stringify({ ok: true, user }))
     } catch (error) {
+      const message = String(error?.message || '')
+      const code = message.includes('signature') ? 'INVALID_SIGNATURE' : message.includes('expired') ? 'SESSION_EXPIRED' : message.includes('user') ? 'INVALID_USER_DATA' : 'AUTH_REQUEST_INVALID'
+      console.warn('AUTH_REJECTED', code)
       res.writeHead(401, { 'content-type': 'application/json' })
-      res.end(JSON.stringify({ ok: false, error: error.message || 'Authentication failed' }))
+      res.end(JSON.stringify({ ok: false, code }))
     }
     return
   }
