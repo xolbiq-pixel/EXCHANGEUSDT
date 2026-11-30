@@ -146,3 +146,34 @@ h1 span{color:#57d89d}
 .telegram-only-card h1{margin:16px 0 10px;font-size:27px;letter-spacing:-.04em}
 .telegram-only-card p{margin:0 auto 20px;max-width:290px;color:#9aa99f;font-size:12px;line-height:1.7}
 .telegram-only-card .demo-pill{display:inline-flex}
+
+/* EX24 expanded Mini App */
+.brand-mark{font-size:13px;font-weight:900;letter-spacing:-.08em}
+.brand-button{gap:9px}
+.quick-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.quick-stats>div{display:flex;flex-direction:column;gap:7px;padding:12px;border:1px solid #29372f;border-radius:13px;background:#111913}
+.quick-stats span{color:#819087;font-size:9px}
+.quick-stats b{font-family:Manrope,sans-serif;font-size:16px}
+.order-create{margin-top:14px}
+.empty-state{padding:24px;text-align:center;color:#8e9b93;font-size:11px;line-height:1.6}
+.status-Создан{color:#f0c66c!important}.status-В\ обработке{color:#8ac8ff!important}.status-Завершён{color:#65dca3!important}.status-Отменён{color:#cf8d83!important}
+.cancel-order{margin-top:5px;border:0;background:transparent;color:#d99588;font-size:9px;text-decoration:underline}
+.market-feature{padding:20px;border:1px solid #2c4033;border-radius:19px;background:radial-gradient(circle at 100% 0%,#1d5a3c55,transparent 58%),linear-gradient(145deg,#17221b,#101612)}
+.market-feature>strong{display:block;margin-top:14px;font-family:Manrope,sans-serif;font-size:38px;letter-spacing:-.06em}
+.rate-caption{display:flex;align-items:center;gap:7px;margin-top:7px;color:#91a096;font-size:10px}
+.market-bars{display:flex;align-items:flex-end;gap:5px;height:110px;margin-top:25px;padding:10px 0 0;border-bottom:1px solid #34463a}
+.market-bars i{flex:1;border-radius:5px 5px 0 0;background:linear-gradient(180deg,#5de0a0,#1d8052);opacity:.8}
+.market-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:13px;color:#7e8e83;font-size:9px}
+.market-foot button{display:flex;align-items:center;gap:5px;border:0;background:transparent;color:#78dca9;font-size:9px}
+.market-pairs{margin-top:13px}
+.modal-backdrop{position:fixed;z-index:20;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:16px;background:#000a;backdrop-filter:blur(8px)}
+.confirm-modal{position:relative;width:min(100%,480px);padding:24px 20px 20px;border:1px solid #36503e;border-radius:23px;background:linear-gradient(145deg,#18231b,#0d130f);box-shadow:0 20px 70px #000b;animation:modal-in .22s ease-out}
+@keyframes modal-in{from{transform:translateY(22px);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal-close{position:absolute;top:15px;right:15px;display:grid;place-items:center;width:32px;height:32px;border:1px solid #304136;border-radius:10px;background:#111a14;color:#9eafa3}
+.confirm-modal h2{margin-top:12px;font-family:Manrope,sans-serif;font-size:24px;letter-spacing:-.04em}
+.confirm-modal>p{margin-top:9px;color:#a0aea4;font-size:12px;line-height:1.6}
+.modal-total{display:flex;justify-content:space-between;align-items:center;margin-top:19px;padding:14px;border:1px solid #2d4033;border-radius:13px;background:#0d1510}
+.modal-total span{color:#91a096;font-size:10px}.modal-total b{font-family:Manrope,sans-serif;font-size:18px}
+.modal-warning{margin-top:12px;color:#d7b978;font-size:10px;line-height:1.5}
+.confirm-modal .primary-button{margin-top:17px}
+@media(max-width:390px){.bottom-nav{padding-left:3px;padding-right:3px}.bottom-nav button{min-width:52px;font-size:8px}.market-feature>strong{font-size:33px}.quick-stats{gap:6px}.quick-stats>div{padding:10px}}
