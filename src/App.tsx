@@ -11,7 +11,9 @@ type Tab = 'Обмен' | 'Ордера' | 'Рынок' | 'Рефералы' | '
 type Mode = 'Покупка' | 'Продажа'
 type OrderStatus = 'Создан' | 'В обработке' | 'Завершён' | 'Отменён'
 type Order = { id: string; side: Mode; usdt: number; rub: number; rate: number; status: OrderStatus; createdAt: number }
-type AuthUser = { id: string; first_name: string; username?: string | null }
+type AuthUser = { id: string; first_name: string; username?: string | null; role?: string }
+type Offer = { id: number; owner_id: string; owner_name: string; side: 'buy' | 'sell'; price: string; min_amount: string; max_amount: string; available_amount: string; payment_methods: string[]; terms: string }
+type ServerOrder = { id: number; offer_id: number; buyer_id: string; seller_id: string; amount: string; price: string; status: string; created_at: string }
 const API_URL = 'https://ex24-telegram-api.onrender.com'
 
 const navItems: { label: Tab; icon: typeof Home }[] = [
@@ -41,9 +43,16 @@ function App() {
   const [clock, setClock] = useState(Date.now())
   const [rate, setRate] = useState(92.4)
   const [rateUpdated, setRateUpdated] = useState(Date.now())
-  const [orders, setOrders] = useState<Order[]>(() => {
-    try { const saved = localStorage.getItem('ex24-orders'); return saved ? JSON.parse(saved) as Order[] : initialOrders } catch { return initialOrders }
-  })
+  const [orders, setOrders] = useState<Order[]>([])
+  const [offers, setOffers] = useState<Offer[]>([])
+  const [serverOrders, setServerOrders] = useState<ServerOrder[]>([])
+  const [offerSide, setOfferSide] = useState<'buy' | 'sell'>('sell')
+  const [offerPrice, setOfferPrice] = useState('92')
+  const [offerMin, setOfferMin] = useState('10')
+  const [offerMax, setOfferMax] = useState('500')
+  const [offerAvailable, setOfferAvailable] = useState('500')
+  const [offerTerms, setOfferTerms] = useState('')
+  const [marketLoading, setMarketLoading] = useState(false)
 
   useEffect(() => {
     const initData = (window.Telegram?.WebApp as any)?.initData
@@ -58,6 +67,23 @@ function App() {
       .catch((error) => { if (active) { setAuthError(error instanceof TypeError ? 'Сервер недоступен или CORS' : String(error?.message || 'NETWORK_ERROR')); setAuthStatus('failed') } })
     return () => { active = false }
   }, [])
+  const initDataValue = () => (window.Telegram?.WebApp as any)?.initData || ''
+  const apiRequest = async (path: string, method = 'GET', body?: unknown) => {
+    const response = await fetch(API_URL + path, { method, headers: { 'content-type': 'application/json', 'X-Telegram-Init-Data': initDataValue() }, ...(body ? { body: JSON.stringify(body) } : {}) })
+    const result = await response.json()
+    if (!response.ok || !result.ok) throw new Error(result.code || 'API_ERROR')
+    return result
+  }
+  useEffect(() => {
+    if (authStatus !== 'verified') return
+    let alive = true
+    setMarketLoading(true)
+    Promise.all([apiRequest('/api/offers'), apiRequest('/api/orders')])
+      .then(([offersResult, ordersResult]) => { if (alive) { setOffers(offersResult.offers || []); setServerOrders(ordersResult.orders || []) } })
+      .catch(error => { if (alive) showNotice('Не удалось загрузить рынок: ' + (error.message || 'ошибка API')) })
+      .finally(() => { if (alive) setMarketLoading(false) })
+    return () => { alive = false }
+  }, [authStatus])
   const userId = authUser?.id || (authStatus === 'checking' ? 'Проверка…' : 'Не подтверждён')
   const firstName = authUser?.first_name || 'Гость'
   const referralCode = authUser?.id ? 'EX24' + authUser.id.slice(-6) : 'EX24DEMO'
@@ -67,7 +93,7 @@ function App() {
   }, [amount, mode, rate])
 
   useEffect(() => { const t = window.setInterval(() => setClock(Date.now()), 1000); return () => window.clearInterval(t) }, [])
-  useEffect(() => { try { localStorage.setItem('ex24-orders', JSON.stringify(orders)) } catch {} }, [orders])
+
   // A public indicative quote is informational only; it is not an executable exchange price.
   useEffect(() => {
     let alive = true
@@ -85,13 +111,23 @@ function App() {
   }, [])
 
   const showNotice = (message: string) => { setNotice(message); window.setTimeout(() => setNotice(''), 2800) }
-  const createOrder = () => {
+  const createOrder = () => { setTab('Рынок'); showNotice('Выбери объявление в общем P2P-рынке.') }
+  const createServerOrder = async (offer: Offer) => {
     const n = Number(amount.replace(',', '.'))
-    if (!Number.isFinite(n) || n <= 0 || n > 1000000) { showNotice('Укажи корректную сумму USDT'); return }
-    const next: Order = { id: 'EX-' + Math.floor(100000 + Math.random() * 900000), side: mode, usdt: n, rub: rubles, rate: mode === 'Покупка' ? rate : rate - 0.6, status: 'Создан', createdAt: Date.now() }
-    setOrders(prev => [next, ...prev])
-    setTab('Ордера')
-    showNotice('Демо-ордер создан. Денежные операции отключены.')
+    if (!Number.isFinite(n) || n <= 0) { showNotice('Укажи корректную сумму USDT'); return }
+    try {
+      await apiRequest('/api/orders', 'POST', { offer_id: offer.id, amount: n })
+      const [o, r] = await Promise.all([apiRequest('/api/offers'), apiRequest('/api/orders')])
+      setOffers(o.offers || []); setServerOrders(r.orders || []); setTab('Ордера')
+      showNotice('Заявка сохранена на сервере. Оплата выполняется отдельно.')
+    } catch (error: any) { showNotice('Ошибка заявки: ' + (error.message || 'API')) }
+  }
+  const publishOffer = async () => {
+    try {
+      await apiRequest('/api/offers', 'POST', { side: offerSide, price: offerPrice, min_amount: offerMin, max_amount: offerMax, available_amount: offerAvailable, payment_methods: [], terms: offerTerms })
+      const o = await apiRequest('/api/offers'); setOffers(o.offers || []); setOfferTerms('')
+      showNotice('Объявление опубликовано в общем рынке')
+    } catch (error: any) { showNotice('Не удалось опубликовать: ' + (error.message || 'API')) }
   }
   const cancelOrder = (id: string) => setOrders(prev => prev.map(o => o.id === id && o.status === 'Создан' ? { ...o, status: 'Отменён' } : o))
   const copy = async (value: string, label: string) => {
@@ -122,9 +158,9 @@ function App() {
     {showFaq&&<div className="inline-panel"><b>Как работает приложение?</b><p>Сейчас доступны расчёт, создание и локальная история тестовых ордеров. Реальные сделки, хранение средств и выплаты не подключены.</p></div>}
   </>
 
-  const renderOrders = () => <section className="page-section"><div className="page-heading"><span className="section-kicker">TRADE HISTORY</span><h1>Мои ордера<span>.</span></h1><p>Создавай тестовые заявки и отслеживай их статусы.</p></div><div className="summary-card"><div><span>Всего заявок</span><b>{orders.length}</b></div><div><span>Открытые</span><b className="green-text">{orders.filter(o=>o.status==='Создан'||o.status==='В обработке').length}</b></div></div><button className="primary-button order-create" onClick={()=>setTab('Обмен')}><Plus size={16}/> Новый ордер</button><div className="list-heading"><b>История заявок</b><span>LOCAL SANDBOX</span></div><div className="order-list">{orders.length===0?<div className="empty-state">Пока нет ордеров. Создай первую тестовую заявку.</div>:orders.map(o=><article className="order-item" key={o.id}><div className="order-icon"><ArrowDownUp size={17}/></div><div className="order-main"><b>{o.side} USDT · {money(o.usdt)} USDT</b><span>{o.id} · {dateTime(o.createdAt)}</span><span>{money(o.rub)} ₽ · курс {money(o.rate)}</span></div><div className="order-side"><b className={'status-'+o.status}>{o.status}</b>{o.status==='Создан'&&<button className="cancel-order" onClick={()=>cancelOrder(o.id)}>Отменить</button>}</div></article>)}</div><div className="disclaimer-card"><ShieldCheck size={18}/><p>Заявки сохраняются только на этом устройстве. Серверная обработка, расчёты между пользователями и переводы отключены.</p></div></section>
+  const renderOrders = () => <section className="page-section"><div className="page-heading"><span className="section-kicker">TRADE HISTORY</span><h1>Мои ордера<span>.</span></h1><p>Заявки, сохранённые на сервере EX24.</p></div><div className="summary-card"><div><span>Всего заявок</span><b>{serverOrders.length}</b></div><div><span>Открытые</span><b className="green-text">{serverOrders.filter(o=>['created','accepted'].includes(o.status)).length}</b></div></div><div className="list-heading"><b>История заявок</b><span>SERVER</span></div><div className="order-list">{serverOrders.length===0?<div className="empty-state">Пока нет серверных заявок.</div>:serverOrders.map(o=><article className="order-item" key={o.id}><div className="order-icon"><ArrowDownUp size={17}/></div><div className="order-main"><b>Заявка #EX-{o.id} · {money(Number(o.amount))} USDT</b><span>Объявление #{o.offer_id} · {dateTime(new Date(o.created_at).getTime())}</span><span>{money(Number(o.amount)*Number(o.price))} ₽ · курс {money(Number(o.price))}</span></div><div className="order-side"><b>{o.status==='created'?'Создана':o.status==='accepted'?'В работе':o.status==='completed'?'Завершена':o.status==='cancelled'?'Отменена':'Спор'}</b></div></article>)}</div><div className="disclaimer-card"><ShieldCheck size={18}/><p>Сервер хранит данные заявки. Приложение не принимает оплату, не хранит USDT и не подтверждает переводы.</p></div></section>
 
-  const renderMarket = () => <section className="page-section"><div className="page-heading"><span className="section-kicker">MARKET DATA</span><h1>Рынок<span>.</span></h1><p>Публичная ориентировочная котировка, не торговый стакан.</p></div><div className="market-feature"><span className="section-kicker">TETHER · USDT/RUB</span><strong>{money(rate)} ₽</strong><span className="rate-caption"><span className="trend-dot"/> Последнее обновление: {dateTime(rateUpdated)}</span><div className="market-bars">{[38,52,43,61,55,72,64,80,68,88,75,94,83,100,88,96].map((h,i)=><i key={i} style={{height:h+'%'}}/>)}</div><div className="market-foot"><span>Источник: публичный агрегатор</span><button onClick={()=>showNotice('Котировка обновляется автоматически раз в минуту')}><RefreshCw size={14}/> Автообновление</button></div></div><div className="inline-panel"><b>Важно о котировке</b><p>Это справочное значение USDT/RUB. Оно может отличаться от курса банков, бирж и фактического исполнения. График в этом прототипе декоративный, исторические свечи не подключены.</p></div><div className="summary-card market-pairs"><div><span>Актив</span><b>USDT</b></div><div><span>Валюта расчёта</span><b>RUB</b></div></div></section>
+  const renderMarket = () => <section className="page-section"><div className="page-heading"><span className="section-kicker">P2P MARKET</span><h1>Рынок<span>.</span></h1><p>Общие объявления пользователей EX24.</p></div><div className="market-feature"><span className="section-kicker">TETHER · USDT/RUB</span><strong>{money(rate)} ₽</strong><span className="rate-caption">Справочная котировка · не цена объявления</span></div>{['operator','admin','superadmin'].includes(authUser?.role || '')&&<div className="inline-panel"><b>Опубликовать объявление</b><p>Доступно операторам и администраторам.</p><div className="mode-switch"><button className={offerSide==='sell'?'selected':''} onClick={()=>setOfferSide('sell')}>Продаю USDT</button><button className={offerSide==='buy'?'selected':''} onClick={()=>setOfferSide('buy')}>Покупаю USDT</button></div><label>Цена за 1 USDT</label><input className="market-input" value={offerPrice} onChange={e=>setOfferPrice(e.target.value)} inputMode="decimal"/><label>Мин. сумма USDT</label><input className="market-input" value={offerMin} onChange={e=>setOfferMin(e.target.value)} inputMode="decimal"/><label>Макс. сумма USDT</label><input className="market-input" value={offerMax} onChange={e=>setOfferMax(e.target.value)} inputMode="decimal"/><label>Общий доступный объём USDT</label><input className="market-input" value={offerAvailable} onChange={e=>setOfferAvailable(e.target.value)} inputMode="decimal"/><label>Условия (необязательно)</label><input className="market-input" value={offerTerms} onChange={e=>setOfferTerms(e.target.value)} placeholder="Условия сделки"/><button className="primary-button" onClick={publishOffer}>Опубликовать объявление <ArrowRight size={16}/></button></div>}<div className="list-heading"><b>Активные объявления</b><span>{offers.length} · SERVER</span></div>{marketLoading?<div className="empty-state">Загружаем объявления…</div>:offers.length===0?<div className="empty-state">Пока нет активных объявлений.</div>:<div className="order-list">{offers.map(o=><article className="order-item" key={o.id}><div className="order-icon"><ArrowDownUp size={17}/></div><div className="order-main"><b>{o.side==='sell'?'Продажа':'Покупка'} USDT · {money(Number(o.price))} ₽</b><span>{o.owner_name || 'Участник'} · объявление #{o.id}</span><span>Лимиты: {money(Number(o.min_amount))}–{money(Number(o.max_amount))} USDT · доступно {money(Number(o.available_amount))}</span>{o.terms&&<span>{o.terms}</span>}</div><div className="order-side"><button className="cancel-order" onClick={()=>createServerOrder(o)}>{o.side==='sell'?'Купить':'Продать'}</button></div></article>)}</div>}<div className="disclaimer-card"><ShieldCheck size={18}/><p>Заявки фиксируются в базе. Оплата и перевод USDT происходят вне приложения и не подтверждаются автоматически.</p></div></section>
 
   const renderReferrals = () => <section className="page-section"><div className="page-heading"><span className="section-kicker">INVITE PROGRAM</span><h1>Рефералы<span>.</span></h1><p>Твой личный код приглашения и статистика.</p></div><div className="partner-hero"><div className="partner-symbol"><Users size={25}/></div><span className="section-kicker">YOUR INVITE CODE</span><h2>{referralCode}</h2><p>Поделись ссылкой-приглашением. В текущей версии переходы и начисления не учитываются сервером.</p><button className="secondary-button" onClick={()=>copy('https://t.me/EXCHANGEUSDTagent?start='+referralCode,'Реферальная ссылка')}><Copy size={15}/> Скопировать ссылку</button></div><div className="summary-card partner-stats"><div><span>Приглашённые</span><b>0</b></div><div><span>Начислено</span><b>0 ₽</b></div></div><div className="inline-panel"><b>Как будет работать программа</b><ul><li>Уникальная ссылка для каждого аккаунта Telegram</li><li>Учёт приглашений на сервере</li><li>Начисления только по опубликованным правилам</li><li>История бонусов и статусы выплат</li></ul></div></section>
 
