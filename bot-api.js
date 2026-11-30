@@ -148,8 +148,7 @@ async function route(req, res) {
     try {
       const body = await readBody(req)
       const user = validateTelegramInitData(body.initData)
-      if (!pool) return send(res, 503, { ok: false, code: 'DATABASE_NOT_CONFIGURED' })
-      const saved = await authenticate({ headers: { 'x-telegram-init-data': body.initData } })
+      const saved = pool ? await authenticate({ headers: { 'x-telegram-init-data': body.initData } }) : { ...user, role: user.id === OWNER_ID ? 'superadmin' : 'user', phone: null, databaseReady: false }
       return send(res, 200, { ok: true, user: saved })
     } catch (error) {
       const message = String(error?.message || '')
