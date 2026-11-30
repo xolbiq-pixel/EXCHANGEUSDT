@@ -1,7 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowDownUp, ArrowRight, BadgeCheck, Bell, Check, ChevronRight, CircleHelp, Clock3, Copy, Headphones, Home, LayoutGrid, LogOut, ShieldCheck, Sparkles, Users, Wallet } from 'lucide-react'
 
-declare global {\n  interface Window {\n    Telegram?: { WebApp?: { ready: () => void; expand: () => void; setHeaderColor?: (color: string) => void; setBackgroundColor?: (color: string) => void } }\n  }\n}\n\ntype Tab = 'Обмен' | 'Операции' | 'Партнёры' | 'Профиль'
+declare global {
+  interface Window {
+    Telegram?: { WebApp?: { ready: () => void; expand: () => void; setHeaderColor?: (color: string) => void; setBackgroundColor?: (color: string) => void } }
+  }
+}
+
+type Tab = 'Обмен' | 'Операции' | 'Партнёры' | 'Профиль'
 type Mode = 'Покупка' | 'Продажа'
 
 const navItems: { label: Tab; icon: typeof Home }[] = [
@@ -18,7 +24,15 @@ const demoOrders = [
 ]
 
 function App() {
-  useEffect(() => {\n    const telegram = window.Telegram?.WebApp\n    telegram?.ready()\n    telegram?.expand()\n    telegram?.setHeaderColor?.('#0a100c')\n    telegram?.setBackgroundColor?.('#080c0b')\n  }, [])\n\n  const [tab, setTab] = useState<Tab>('Обмен')
+  useEffect(() => {
+    const telegram = window.Telegram?.WebApp
+    telegram?.ready()
+    telegram?.expand()
+    telegram?.setHeaderColor?.('#0a100c')
+    telegram?.setBackgroundColor?.('#080c0b')
+  }, [])
+
+  const [tab, setTab] = useState<Tab>('Обмен')
   const [mode, setMode] = useState<Mode>('Покупка')
   const [amount, setAmount] = useState('100')
   const [notice, setNotice] = useState('')
