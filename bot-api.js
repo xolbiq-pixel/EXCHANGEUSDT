@@ -197,7 +197,7 @@ async function route(req, res) {
       const result = await pool.query(`SELECT * FROM ex24_orders WHERE buyer_id=$1 OR seller_id=$1 ORDER BY created_at DESC LIMIT 100`, [user.id])
       return send(res, 200, { ok: true, orders: result.rows })
     }
-    const roleMatch = req.url.match(/^\\/api\\/admin\\/users\\/(\\d+)\\/role$/)
+    const roleMatch = req.url.match(/^\/api\/admin\/users\/(\d+)\/role$/)
     if (req.method === 'POST' && roleMatch) {
       if (user.role !== 'superadmin') return send(res, 403, { ok: false, code: 'SUPERADMIN_REQUIRED' })
       const b = await readBody(req)
