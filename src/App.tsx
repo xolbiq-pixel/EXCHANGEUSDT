@@ -11,6 +11,8 @@ type Tab = 'Обмен' | 'Ордера' | 'Рынок' | 'Рефералы' | '
 type Mode = 'Покупка' | 'Продажа'
 type OrderStatus = 'Создан' | 'В обработке' | 'Завершён' | 'Отменён'
 type Order = { id: string; side: Mode; usdt: number; rub: number; rate: number; status: OrderStatus; createdAt: number }
+type AuthUser = { id: string; first_name: string; username?: string | null }
+const API_URL = 'https://ex24-telegram-api.onrender.com'
 
 const navItems: { label: Tab; icon: typeof Home }[] = [
   { label: 'Обмен', icon: Home }, { label: 'Ордера', icon: Activity }, { label: 'Рынок', icon: TrendingUp }, { label: 'Рефералы', icon: Users }, { label: 'Профиль', icon: Wallet },
@@ -28,6 +30,8 @@ function App() {
     tg?.ready(); tg?.expand(); tg?.setHeaderColor?.('#090d0b'); tg?.setBackgroundColor?.('#090d0b')
   }, [])
 
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null)
+  const [authStatus, setAuthStatus] = useState<'checking' | 'verified' | 'failed'>('checking')
   const [tab, setTab] = useState<Tab>('Обмен')
   const [mode, setMode] = useState<Mode>('Покупка')
   const [amount, setAmount] = useState('100')
@@ -40,10 +44,22 @@ function App() {
     try { const saved = localStorage.getItem('ex24-orders'); return saved ? JSON.parse(saved) as Order[] : initialOrders } catch { return initialOrders }
   })
 
-  const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user
-  const userId = tgUser?.id ? String(tgUser.id) : 'DEMO-0001'
-  const firstName = tgUser?.first_name || 'Гость'
-  const referralCode = tgUser?.id ? 'EX24' + String(tgUser.id).slice(-6) : 'EX24DEMO'
+  useEffect(() => {
+    const initData = (window.Telegram?.WebApp as any)?.initData
+    if (!initData) { setAuthStatus('failed'); return }
+    let active = true
+    fetch(API_URL + '/api/auth', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ initData }) })
+      .then(async response => {
+        const result = await response.json()
+        if (!response.ok || !result.ok) throw new Error(result.error || 'Authentication failed')
+        if (active) { setAuthUser(result.user); setAuthStatus('verified') }
+      })
+      .catch(() => { if (active) setAuthStatus('failed') })
+    return () => { active = false }
+  }, [])
+  const userId = authUser?.id || (authStatus === 'checking' ? 'Проверка…' : 'Не подтверждён')
+  const firstName = authUser?.first_name || 'Гость'
+  const referralCode = authUser?.id ? 'EX24' + authUser.id.slice(-6) : 'EX24DEMO'
   const rubles = useMemo(() => {
     const n = Number(amount.replace(',', '.'))
     return Number.isFinite(n) && n > 0 ? n * (mode === 'Покупка' ? rate : rate - 0.6) : 0
@@ -111,7 +127,7 @@ function App() {
 
   const renderReferrals = () => <section className="page-section"><div className="page-heading"><span className="section-kicker">INVITE PROGRAM</span><h1>Рефералы<span>.</span></h1><p>Твой личный код приглашения и статистика.</p></div><div className="partner-hero"><div className="partner-symbol"><Users size={25}/></div><span className="section-kicker">YOUR INVITE CODE</span><h2>{referralCode}</h2><p>Поделись ссылкой-приглашением. В текущей версии переходы и начисления не учитываются сервером.</p><button className="secondary-button" onClick={()=>copy('https://t.me/EXCHANGEUSDTagent?start='+referralCode,'Реферальная ссылка')}><Copy size={15}/> Скопировать ссылку</button></div><div className="summary-card partner-stats"><div><span>Приглашённые</span><b>0</b></div><div><span>Начислено</span><b>0 ₽</b></div></div><div className="inline-panel"><b>Как будет работать программа</b><ul><li>Уникальная ссылка для каждого аккаунта Telegram</li><li>Учёт приглашений на сервере</li><li>Начисления только по опубликованным правилам</li><li>История бонусов и статусы выплат</li></ul></div></section>
 
-  const renderProfile = () => <section className="page-section"><div className="page-heading"><span className="section-kicker">ACCOUNT</span><h1>Профиль<span>.</span></h1><p>Аккаунт Telegram и параметры приложения.</p></div><div className="profile-card"><div className="avatar">{firstName.slice(0,1).toUpperCase()}</div><div><b>{firstName}</b><span>ID: {userId}</span></div><span className="demo-tag">SANDBOX</span></div><div className="summary-card"><div><span>Создано ордеров</span><b>{orders.length}</b></div><div><span>Часовой пояс</span><b>{Intl.DateTimeFormat().resolvedOptions().timeZone}</b></div></div><div className="menu-card"><button onClick={()=>showNotice('Поддержка будет подключена перед запуском')}><span><Headphones size={18}/> Поддержка</span><ChevronRight size={17}/></button><button onClick={()=>setShowFaq(!showFaq)}><span><CircleHelp size={18}/> Частые вопросы</span><ChevronRight size={17}/></button><button onClick={()=>showNotice('Документы и правила необходимо добавить до запуска')}><span><ShieldCheck size={18}/> Правила и безопасность</span><ChevronRight size={17}/></button><button onClick={()=>showNotice('Уведомления Telegram управляются настройками бота')}><span><Bell size={18}/> Уведомления</span><ChevronRight size={17}/></button></div>{showFaq&&<div className="inline-panel"><b>Это реальные сделки?</b><p>Нет. Это sandbox-прототип. Нет депозитов, вывода, хранения средств или исполнения обменов.</p></div>}<div className="disclaimer-card"><LogOut size={18}/><p>Не вводи seed-фразы, пароли, данные банковских карт или другую платёжную информацию.</p></div></section>
+  const renderProfile = () => <section className="page-section"><div className="page-heading"><span className="section-kicker">ACCOUNT</span><h1>Профиль<span>.</span></h1><p>Аккаунт Telegram и параметры приложения.</p></div><div className="profile-card"><div className="avatar">{firstName.slice(0,1).toUpperCase()}</div><div><b>{firstName}</b><span>ID: {userId}</span></div><span className="demo-tag">{authStatus === 'verified' ? 'TELEGRAM OK' : authStatus === 'checking' ? 'ПРОВЕРКА' : 'НЕ ВОШЁЛ'}</span></div><div className="summary-card"><div><span>Создано ордеров</span><b>{orders.length}</b></div><div><span>Часовой пояс</span><b>{Intl.DateTimeFormat().resolvedOptions().timeZone}</b></div></div><div className="menu-card"><button onClick={()=>showNotice('Поддержка будет подключена перед запуском')}><span><Headphones size={18}/> Поддержка</span><ChevronRight size={17}/></button><button onClick={()=>setShowFaq(!showFaq)}><span><CircleHelp size={18}/> Частые вопросы</span><ChevronRight size={17}/></button><button onClick={()=>showNotice('Документы и правила необходимо добавить до запуска')}><span><ShieldCheck size={18}/> Правила и безопасность</span><ChevronRight size={17}/></button><button onClick={()=>showNotice('Уведомления Telegram управляются настройками бота')}><span><Bell size={18}/> Уведомления</span><ChevronRight size={17}/></button></div>{showFaq&&<div className="inline-panel"><b>Это реальные сделки?</b><p>Нет. Это sandbox-прототип. Нет депозитов, вывода, хранения средств или исполнения обменов.</p></div>}<div className="disclaimer-card"><LogOut size={18}/><p>Не вводи seed-фразы, пароли, данные банковских карт или другую платёжную информацию.</p></div></section>
 
   return <main className="app-shell"><div className="ambient ambient-one"/><div className="ambient ambient-two"/><header className="topbar"><button className="brand brand-button" onClick={()=>setTab('Обмен')}><span className="brand-mark">EX</span><span>EX<span className="brand-accent">24</span></span></button><div className="top-actions"><span className="demo-pill"><span/> SANDBOX</span><button className="icon-button" aria-label="Уведомления" onClick={()=>showNotice('Новых уведомлений нет')}><Bell size={18}/></button></div></header>
     {tab==='Обмен'&&renderExchange()}{tab==='Ордера'&&renderOrders()}{tab==='Рынок'&&renderMarket()}{tab==='Рефералы'&&renderReferrals()}{tab==='Профиль'&&renderProfile()}
