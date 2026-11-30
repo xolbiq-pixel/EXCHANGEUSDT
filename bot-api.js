@@ -30,7 +30,8 @@ function validateTelegramInitData(initData) {
   const receivedHash = params.get('hash')
   if (!receivedHash || !/^[a-f0-9]{64}$/i.test(receivedHash)) throw new Error('Invalid Telegram signature')
   params.delete('hash')
-  const dataCheckString = [...params.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([key, value]) => key + '=' + value).join('\n')
+  const dataCheckString = [...params.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([key, value]) => key + '=' + value).join('
+')
   const secretKey = createHmac('sha256', 'WebAppData').update(TOKEN).digest()
   const calculatedHash = createHmac('sha256', secretKey).update(dataCheckString).digest()
   const received = Buffer.from(receivedHash, 'hex')
@@ -51,7 +52,9 @@ async function handleUpdate(update) {
   if (text.startsWith('/start')) {
     await telegram('sendMessage', {
       chat_id: message.chat.id,
-      text: 'Добро пожаловать в EX24!\n\nОткрой приложение, чтобы посмотреть интерфейс и тестовый функционал. Сейчас приложение работает в режиме Sandbox: реальные платежи и переводы отключены.',
+      text: 'Добро пожаловать в EX24!
+
+Открой приложение, чтобы посмотреть интерфейс и тестовый функционал. Сейчас приложение работает в режиме Sandbox: реальные платежи и переводы отключены.',
       reply_markup: {
         inline_keyboard: [[{ text: 'Открыть EX24', web_app: { url: APP_URL } }]]
       }
@@ -89,8 +92,12 @@ const server = http.createServer(async (req, res) => {
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
   }
-  if (req.method === 'OPTIONS') {\n    console.log('CORS_PREFLIGHT', origin || 'no-origin', ALLOWED_ORIGINS.has(origin) ? 'allowed' : 'blocked')\n    res.writeHead(204); res.end(); return\n  }
-  if (req.method === 'POST' && req.url === '/api/auth') {\n    console.log('AUTH_REQUEST', origin || 'no-origin', ALLOWED_ORIGINS.has(origin) ? 'allowed-origin' : 'unlisted-origin')
+  if (req.method === 'OPTIONS') {
+    console.log('CORS_PREFLIGHT', origin || 'no-origin', ALLOWED_ORIGINS.has(origin) ? 'allowed' : 'blocked')
+    res.writeHead(204); res.end(); return
+  }
+  if (req.method === 'POST' && req.url === '/api/auth') {
+    console.log('AUTH_REQUEST', origin || 'no-origin', ALLOWED_ORIGINS.has(origin) ? 'allowed-origin' : 'unlisted-origin')
     if (origin && !ALLOWED_ORIGINS.has(origin)) { console.warn('AUTH_REJECTED origin_mismatch'); res.writeHead(403, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: false, code: 'ORIGIN_NOT_ALLOWED' })); return }
     let raw = ''
     try {
