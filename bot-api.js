@@ -5,7 +5,7 @@ const TOKEN = process.env.TELEGRAM_BOT_TOKEN
 const APP_URL = process.env.MINI_APP_URL || 'https://exchangeusdt-demo.onrender.com'
 const PORT = Number(process.env.PORT || 10000)
 const API = TOKEN ? `https://api.telegram.org/bot${TOKEN}` : ''
-const ALLOWED_ORIGIN = new URL(APP_URL).origin
+const ALLOWED_ORIGINS = new Set([new URL(APP_URL).origin, 'https://exchangeusdt-demo.onrender.com'])
 
 if (!TOKEN) {
   console.error('Missing TELEGRAM_BOT_TOKEN environment variable')
@@ -83,15 +83,15 @@ async function poll() {
 
 const server = http.createServer(async (req, res) => {
   const origin = req.headers.origin
-  if (origin === ALLOWED_ORIGIN) {
+  if (origin && ALLOWED_ORIGINS.has(origin)) {
     res.setHeader('Access-Control-Allow-Origin', origin)
     res.setHeader('Vary', 'Origin')
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
   }
-  if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return }
-  if (req.method === 'POST' && req.url === '/api/auth') {
-    if (origin && origin !== ALLOWED_ORIGIN) { console.warn('AUTH_REJECTED origin_mismatch'); res.writeHead(403, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: false, code: 'ORIGIN_NOT_ALLOWED' })); return }
+  if (req.method === 'OPTIONS') {\n    console.log('CORS_PREFLIGHT', origin || 'no-origin', ALLOWED_ORIGINS.has(origin) ? 'allowed' : 'blocked')\n    res.writeHead(204); res.end(); return\n  }
+  if (req.method === 'POST' && req.url === '/api/auth') {\n    console.log('AUTH_REQUEST', origin || 'no-origin', ALLOWED_ORIGINS.has(origin) ? 'allowed-origin' : 'unlisted-origin')
+    if (origin && !ALLOWED_ORIGINS.has(origin)) { console.warn('AUTH_REJECTED origin_mismatch'); res.writeHead(403, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: false, code: 'ORIGIN_NOT_ALLOWED' })); return }
     let raw = ''
     try {
       for await (const chunk of req) { raw += chunk; if (raw.length > 20000) throw new Error('Request too large') }
