@@ -137,3 +137,12 @@ h1 span{color:#57d89d}
 .menu-card button>svg{color:#738178}
 .toast-panel{animation:toast-in .18s ease-out}
 @keyframes toast-in{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+
+
+.telegram-only-screen{min-height:100vh;display:grid;place-items:center;padding:24px;background:#080c0b;color:#edf5ef;font-family:inherit}
+.telegram-only-card{width:min(100%,390px);padding:30px 24px;border:1px solid #29372f;border-radius:22px;background:linear-gradient(145deg,#142019,#0d130f);text-align:center}
+.telegram-only-card .brand-mark{display:grid;place-items:center;width:48px;height:48px;margin:0 auto 18px;border-radius:15px;background:#1c9a63;color:#071b11;font-weight:900;font-size:25px}
+.telegram-only-card .eyebrow{font-size:10px;letter-spacing:.18em;color:#72dba5}
+.telegram-only-card h1{margin:16px 0 10px;font-size:27px;letter-spacing:-.04em}
+.telegram-only-card p{margin:0 auto 20px;max-width:290px;color:#9aa99f;font-size:12px;line-height:1.7}
+.telegram-only-card .demo-pill{display:inline-flex}
