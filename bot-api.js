@@ -30,8 +30,7 @@ function validateTelegramInitData(initData) {
   const receivedHash = params.get('hash')
   if (!receivedHash || !/^[a-f0-9]{64}$/i.test(receivedHash)) throw new Error('Invalid Telegram signature')
   params.delete('hash')
-  const dataCheckString = [...params.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([key, value]) => key + '=' + value).join('
-')
+  const dataCheckString = [...params.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([key, value]) => key + '=' + value).join('\\n')
   const secretKey = createHmac('sha256', 'WebAppData').update(TOKEN).digest()
   const calculatedHash = createHmac('sha256', secretKey).update(dataCheckString).digest()
   const received = Buffer.from(receivedHash, 'hex')
