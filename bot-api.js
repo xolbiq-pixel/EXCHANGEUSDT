@@ -1,23 +1,59 @@
 import http from 'node:http'
 import { createHmac, timingSafeEqual } from 'node:crypto'
+import pg from 'pg'
 
+const { Pool } = pg
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN
 const APP_URL = process.env.MINI_APP_URL || 'https://exchangeusdt-demo.onrender.com'
 const PORT = Number(process.env.PORT || 10000)
 const API = TOKEN ? `https://api.telegram.org/bot${TOKEN}` : ''
+const OWNER_ID = process.env.EX24_OWNER_TELEGRAM_ID || '8537353519'
 const ALLOWED_ORIGINS = new Set([new URL(APP_URL).origin, 'https://exchangeusdt-demo.onrender.com'])
+const pool = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.DATABASE_URL.includes('render.com') ? { rejectUnauthorized: false } : undefined, max: 5 }) : null
 
 if (!TOKEN) {
   console.error('Missing TELEGRAM_BOT_TOKEN environment variable')
   process.exit(1)
 }
 
+const schema = `
+CREATE TABLE IF NOT EXISTS ex24_users (
+  telegram_id TEXT PRIMARY KEY, first_name TEXT NOT NULL DEFAULT '', username TEXT,
+  phone TEXT, phone_shared_at TIMESTAMPTZ, role TEXT NOT NULL DEFAULT 'user'
+    CHECK (role IN ('user','operator','admin','superadmin')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS ex24_offers (
+  id BIGSERIAL PRIMARY KEY, owner_id TEXT NOT NULL REFERENCES ex24_users(telegram_id),
+  side TEXT NOT NULL CHECK (side IN ('buy','sell')), asset TEXT NOT NULL DEFAULT 'USDT',
+  fiat TEXT NOT NULL DEFAULT 'RUB', price NUMERIC(18,6) NOT NULL CHECK (price > 0),
+  min_amount NUMERIC(18,6) NOT NULL CHECK (min_amount > 0),
+  max_amount NUMERIC(18,6) NOT NULL CHECK (max_amount >= min_amount),
+  available_amount NUMERIC(18,6) NOT NULL CHECK (available_amount >= 0),
+  payment_methods TEXT[] NOT NULL DEFAULT '{}', terms TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','paused','closed')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS ex24_orders (
+  id BIGSERIAL PRIMARY KEY, offer_id BIGINT NOT NULL REFERENCES ex24_offers(id),
+  buyer_id TEXT NOT NULL REFERENCES ex24_users(telegram_id),
+  seller_id TEXT NOT NULL REFERENCES ex24_users(telegram_id),
+  amount NUMERIC(18,6) NOT NULL CHECK (amount > 0), price NUMERIC(18,6) NOT NULL,
+  status TEXT NOT NULL DEFAULT 'created' CHECK (status IN ('created','accepted','completed','cancelled','disputed')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS ex24_audit_log (
+  id BIGSERIAL PRIMARY KEY, actor_id TEXT NOT NULL, action TEXT NOT NULL,
+  target_id TEXT, details JSONB NOT NULL DEFAULT '{}', created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ex24_offers_feed_idx ON ex24_offers(status, side, created_at DESC);
+CREATE INDEX IF NOT EXISTS ex24_orders_user_idx ON ex24_orders(buyer_id, seller_id, created_at DESC);
+`
+
 async function telegram(method, body = {}) {
   const response = await fetch(`${API}/${method}`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(35000)
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body), signal: AbortSignal.timeout(35000)
   })
   const data = await response.json()
   if (!data.ok) throw new Error(data.description || `Telegram API error: ${method}`)
@@ -30,7 +66,7 @@ function validateTelegramInitData(initData) {
   const receivedHash = params.get('hash')
   if (!receivedHash || !/^[a-f0-9]{64}$/i.test(receivedHash)) throw new Error('Invalid Telegram signature')
   params.delete('hash')
-  const dataCheckString = [...params.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([key, value]) => key + '=' + value).join('\n')
+  const dataCheckString = [...params.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([key, value]) => key + '=' + value).join('\\n')
   const secretKey = createHmac('sha256', 'WebAppData').update(TOKEN).digest()
   const calculatedHash = createHmac('sha256', secretKey).update(dataCheckString).digest()
   const received = Buffer.from(receivedHash, 'hex')
@@ -44,100 +80,164 @@ function validateTelegramInitData(initData) {
   if (!Number.isSafeInteger(user.id)) throw new Error('Invalid Telegram user')
   return { id: String(user.id), first_name: String(user.first_name || ''), username: user.username || null, photo_url: user.photo_url || null, auth_date: authDate }
 }
+
+async function readBody(req) {
+  let raw = ''
+  for await (const chunk of req) { raw += chunk; if (raw.length > 30000) throw new Error('Request too large') }
+  return JSON.parse(raw || '{}')
+}
+function send(res, status, data) {
+  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+  res.end(JSON.stringify(data))
+}
+function safeNumber(value) {
+  const n = Number(value)
+  if (!Number.isFinite(n) || n <= 0) throw new Error('INVALID_AMOUNT')
+  return n
+}
+async function authenticate(req) {
+  const initData = req.headers['x-telegram-init-data']
+  const user = validateTelegramInitData(initData)
+  if (!pool) return { ...user, role: user.id === OWNER_ID ? 'superadmin' : 'user', phone: null, databaseReady: false }
+  const result = await pool.query(
+    `INSERT INTO ex24_users (telegram_id, first_name, username, role)
+     VALUES ($1,$2,$3,$4)
+     ON CONFLICT (telegram_id) DO UPDATE SET first_name=EXCLUDED.first_name, username=EXCLUDED.username,
+       role=CASE WHEN ex24_users.telegram_id=$1 AND $4='superadmin' THEN 'superadmin' ELSE ex24_users.role END,
+       updated_at=now()
+     RETURNING telegram_id, first_name, username, phone, role`,
+    [user.id, user.first_name, user.username, user.id === OWNER_ID ? 'superadmin' : 'user']
+  )
+  return { ...user, ...result.rows[0], id: result.rows[0].telegram_id, databaseReady: true }
+}
 async function handleUpdate(update) {
   const message = update.message
-  if (!message?.text || !message.chat?.id) return
+  if (!message?.chat?.id) return
+  if (message.contact) {
+    const contact = message.contact
+    if (contact.user_id && String(contact.user_id) === String(message.from?.id) && pool) {
+      await pool.query(
+        `INSERT INTO ex24_users (telegram_id, first_name, username, phone, phone_shared_at)
+         VALUES ($1,$2,$3,$4,now())
+         ON CONFLICT (telegram_id) DO UPDATE SET phone=EXCLUDED.phone, phone_shared_at=now(), updated_at=now()`,
+        [String(message.from.id), String(message.from.first_name || ''), message.from.username || null, contact.phone_number]
+      )
+      await telegram('sendMessage', { chat_id: message.chat.id, text: 'Номер успешно привязан к твоему аккаунту EX24. Теперь можно открыть приложение.', reply_markup: { inline_keyboard: [[{ text: 'Открыть EX24', web_app: { url: APP_URL } }]] }, });
+    } else {
+      await telegram('sendMessage', { chat_id: message.chat.id, text: 'Поделиться можно только собственным контактом. Нажми кнопку ниже и отправь свой номер.', reply_markup: { keyboard: [[{ text: 'Поделиться номером', request_contact: true }]], resize_keyboard: true, one_time_keyboard: true } })
+    }
+    return
+  }
+  if (!message.text) return
   const text = message.text.trim()
   if (text.startsWith('/start')) {
     await telegram('sendMessage', {
       chat_id: message.chat.id,
-      text: `Добро пожаловать в EX24!\n\nОткрой приложение, чтобы посмотреть интерфейс и тестовый функционал. Сейчас приложение работает в режиме Sandbox: реальные платежи и переводы отключены.`,
-      reply_markup: {
-        inline_keyboard: [[{ text: 'Открыть EX24', web_app: { url: APP_URL } }]]
-      }
+      text: 'Добро пожаловать в EX24!\\n\\nДля привязки номера нажми «Поделиться номером». Это добровольно. После этого откроется кнопка Mini App. В приложении доступны аккаунт, P2P-объявления и заявки. Денежные переводы и хранение средств пока не подключены.',
+      reply_markup: { keyboard: [[{ text: 'Поделиться номером', request_contact: true }]], resize_keyboard: true, one_time_keyboard: true }
     })
   }
 }
 
-let offset = 0
-let stopping = false
+async function route(req, res) {
+  const origin = req.headers.origin
+  if (origin && !ALLOWED_ORIGINS.has(origin)) return send(res, 403, { ok: false, code: 'ORIGIN_NOT_ALLOWED' })
+  if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return }
+  if (req.method === 'GET' && req.url === '/health') return send(res, 200, { ok: true, service: 'ex24-telegram-api', database: pool ? 'configured' : 'missing' })
+  if (req.method === 'POST' && req.url === '/api/auth') {
+    try {
+      const body = await readBody(req)
+      const user = validateTelegramInitData(body.initData)
+      if (!pool) return send(res, 503, { ok: false, code: 'DATABASE_NOT_CONFIGURED' })
+      const saved = await authenticate({ headers: { 'x-telegram-init-data': body.initData } })
+      return send(res, 200, { ok: true, user: saved })
+    } catch (error) {
+      const message = String(error?.message || '')
+      const code = message.includes('signature') ? 'INVALID_SIGNATURE' : message.includes('expired') ? 'SESSION_EXPIRED' : message.includes('DATABASE') ? 'DATABASE_NOT_CONFIGURED' : 'AUTH_REQUEST_INVALID'
+      return send(res, 401, { ok: false, code })
+    }
+  }
+  if (!req.url.startsWith('/api/')) return send(res, 404, { ok: false, error: 'Not found' })
+  if (!pool) return send(res, 503, { ok: false, code: 'DATABASE_NOT_CONFIGURED' })
+  try {
+    const user = await authenticate(req)
+    if (req.method === 'GET' && req.url === '/api/me') return send(res, 200, { ok: true, user })
+    if (req.method === 'GET' && req.url === '/api/offers') {
+      const result = await pool.query(`SELECT o.*, u.first_name AS owner_name FROM ex24_offers o JOIN ex24_users u ON u.telegram_id=o.owner_id WHERE o.status='active' ORDER BY o.created_at DESC LIMIT 100`)
+      return send(res, 200, { ok: true, offers: result.rows })
+    }
+    if (req.method === 'POST' && req.url === '/api/offers') {
+      if (!['operator','admin','superadmin'].includes(user.role)) return send(res, 403, { ok: false, code: 'ROLE_REQUIRED' })
+      const b = await readBody(req)
+      const side = b.side === 'buy' ? 'buy' : b.side === 'sell' ? 'sell' : null
+      if (!side) return send(res, 400, { ok: false, code: 'INVALID_SIDE' })
+      const price = safeNumber(b.price), min = safeNumber(b.min_amount), max = safeNumber(b.max_amount), available = safeNumber(b.available_amount)
+      if (max < min || available < min || available > 100000000) return send(res, 400, { ok: false, code: 'INVALID_LIMITS' })
+      const methods = Array.isArray(b.payment_methods) ? b.payment_methods.filter(x => typeof x === 'string').slice(0,8) : []
+      const result = await pool.query(
+        `INSERT INTO ex24_offers (owner_id,side,price,min_amount,max_amount,available_amount,payment_methods,terms)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
+        [user.id,side,price,min,max,available,methods,String(b.terms || '').slice(0,1000)]
+      )
+      return send(res, 201, { ok: true, offer: result.rows[0] })
+    }
+    if (req.method === 'POST' && req.url === '/api/orders') {
+      const b = await readBody(req), offerId = Number(b.offer_id), amount = safeNumber(b.amount)
+      if (!Number.isSafeInteger(offerId)) return send(res, 400, { ok: false, code: 'INVALID_OFFER' })
+      const result = await pool.query('SELECT * FROM ex24_offers WHERE id=$1 AND status=\'active\' FOR UPDATE', [offerId])
+      if (!result.rows.length) return send(res, 404, { ok: false, code: 'OFFER_NOT_FOUND' })
+      const offer = result.rows[0]
+      if (offer.owner_id === user.id) return send(res, 400, { ok: false, code: 'OWN_OFFER' })
+      if (amount < Number(offer.min_amount) || amount > Number(offer.max_amount) || amount > Number(offer.available_amount)) return send(res, 400, { ok: false, code: 'AMOUNT_OUT_OF_RANGE' })
+      const buyer = offer.side === 'sell' ? user.id : offer.owner_id
+      const seller = offer.side === 'sell' ? offer.owner_id : user.id
+      const created = await pool.query('INSERT INTO ex24_orders (offer_id,buyer_id,seller_id,amount,price) VALUES ($1,$2,$3,$4,$5) RETURNING *', [offerId,buyer,seller,amount,offer.price])
+      return send(res, 201, { ok: true, order: created.rows[0], notice: 'Заявка создана. Денежные переводы выполняются вне приложения; статус заявки не подтверждает оплату.' })
+    }
+    if (req.method === 'GET' && req.url === '/api/orders') {
+      const result = await pool.query(`SELECT * FROM ex24_orders WHERE buyer_id=$1 OR seller_id=$1 ORDER BY created_at DESC LIMIT 100`, [user.id])
+      return send(res, 200, { ok: true, orders: result.rows })
+    }
+    const roleMatch = req.url.match(/^\\/api\\/admin\\/users\\/(\\d+)\\/role$/)
+    if (req.method === 'POST' && roleMatch) {
+      if (user.role !== 'superadmin') return send(res, 403, { ok: false, code: 'SUPERADMIN_REQUIRED' })
+      const b = await readBody(req)
+      if (!['user','operator','admin'].includes(b.role)) return send(res, 400, { ok: false, code: 'INVALID_ROLE' })
+      await pool.query('UPDATE ex24_users SET role=$1, updated_at=now() WHERE telegram_id=$2', [b.role,roleMatch[1]])
+      await pool.query('INSERT INTO ex24_audit_log (actor_id,action,target_id,details) VALUES ($1,$2,$3,$4)', [user.id,'role_changed',roleMatch[1],JSON.stringify({role:b.role})])
+      return send(res, 200, { ok: true })
+    }
+    return send(res, 404, { ok: false, error: 'Not found' })
+  } catch (error) {
+    console.error('API_ERROR', error.message)
+    return send(res, 500, { ok: false, code: 'INTERNAL_ERROR' })
+  }
+}
+
+const server = http.createServer((req,res) => { void route(req,res) })
+server.listen(PORT, '0.0.0.0', async () => {
+  console.log(`EX24 Telegram API listening on ${PORT}`)
+  if (pool) {
+    try { await pool.query(schema); console.log('EX24_DATABASE_READY') }
+    catch (error) { console.error('EX24_DATABASE_INIT_FAILED', error.message) }
+  } else console.warn('DATABASE_URL missing; persistent API routes disabled')
+  try {
+    await telegram('deleteWebhook', { drop_pending_updates: false })
+    await telegram('setChatMenuButton', { menu_button: { type: 'web_app', text: 'Открыть EX24', web_app: { url: APP_URL } } })
+    console.log('Telegram Mini App menu button configured')
+  } catch (error) { console.error('Could not configure Telegram menu button:', error.message) }
+  void poll()
+})
+let offset = 0, stopping = false
 async function poll() {
   while (!stopping) {
     try {
-      const updates = await telegram('getUpdates', {
-        offset,
-        timeout: 25,
-        allowed_updates: ['message']
-      })
+      const updates = await telegram('getUpdates', { offset, timeout: 25, allowed_updates: ['message'] })
       for (const update of updates) {
         offset = update.update_id + 1
-        try { await handleUpdate(update) }
-        catch (error) { console.error('Update handling failed:', error.message) }
+        try { await handleUpdate(update) } catch (error) { console.error('Update handling failed:', error.message) }
       }
-    } catch (error) {
-      console.error('Telegram polling error:', error.message)
-      await new Promise(resolve => setTimeout(resolve, 3000))
-    }
+    } catch (error) { console.error('Telegram polling error:', error.message); await new Promise(resolve => setTimeout(resolve,3000)) }
   }
 }
-
-const server = http.createServer(async (req, res) => {
-  const origin = req.headers.origin
-  if (origin && ALLOWED_ORIGINS.has(origin)) {
-    res.setHeader('Access-Control-Allow-Origin', origin)
-    res.setHeader('Vary', 'Origin')
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
-  }
-  if (req.method === 'OPTIONS') {
-    console.log('CORS_PREFLIGHT', origin || 'no-origin', ALLOWED_ORIGINS.has(origin) ? 'allowed' : 'blocked')
-    res.writeHead(204); res.end(); return
-  }
-  if (req.method === 'POST' && req.url === '/api/auth') {
-    console.log('AUTH_REQUEST', origin || 'no-origin', ALLOWED_ORIGINS.has(origin) ? 'allowed-origin' : 'unlisted-origin')
-    if (origin && !ALLOWED_ORIGINS.has(origin)) { console.warn('AUTH_REJECTED origin_mismatch'); res.writeHead(403, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: false, code: 'ORIGIN_NOT_ALLOWED' })); return }
-    let raw = ''
-    try {
-      for await (const chunk of req) { raw += chunk; if (raw.length > 20000) throw new Error('Request too large') }
-      const body = JSON.parse(raw || '{}')
-      if (!body.initData) { console.warn('AUTH_REJECTED missing_init_data'); res.writeHead(401, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: false, code: 'MISSING_INIT_DATA' })); return }
-      const user = validateTelegramInitData(body.initData)
-      console.log('AUTH_OK telegram_user_verified')
-      res.writeHead(200, { 'content-type': 'application/json' })
-      res.end(JSON.stringify({ ok: true, user }))
-    } catch (error) {
-      const message = String(error?.message || '')
-      const code = message.includes('signature') ? 'INVALID_SIGNATURE' : message.includes('expired') ? 'SESSION_EXPIRED' : message.includes('user') ? 'INVALID_USER_DATA' : 'AUTH_REQUEST_INVALID'
-      console.warn('AUTH_REJECTED', code)
-      res.writeHead(401, { 'content-type': 'application/json' })
-      res.end(JSON.stringify({ ok: false, code }))
-    }
-    return
-  }
-  if (req.method === 'GET' && req.url === '/health') {
-    res.writeHead(200, { 'content-type': 'application/json' })
-    res.end(JSON.stringify({ ok: true, service: 'ex24-telegram-api' }))
-    return
-  }
-  res.writeHead(404, { 'content-type': 'application/json' })
-  res.end(JSON.stringify({ ok: false, error: 'Not found' }))
-})
-
-server.listen(PORT, '0.0.0.0', async () => {
-  console.log(`EX24 Telegram API listening on ${PORT}`)
-  try {
-    await telegram('deleteWebhook', { drop_pending_updates: false })
-    await telegram('setChatMenuButton', {
-      menu_button: { type: 'web_app', text: 'Открыть EX24', web_app: { url: APP_URL } }
-    })
-    console.log('Telegram Mini App menu button configured')
-  } catch (error) {
-    console.error('Could not configure Telegram menu button:', error.message)
-  }
-  void poll()
-})
-
-process.on('SIGTERM', () => {
-  stopping = true
-  server.close(() => process.exit(0))
-})
+process.on('SIGTERM', () => { stopping = true; server.close(() => { void pool?.end(); process.exit(0) }) })
