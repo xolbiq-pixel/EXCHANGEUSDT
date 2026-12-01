@@ -622,6 +622,7 @@ async function route(req, res) {
         else if (action === 'cancel' && ['created','accepted'].includes(order.status)) next = 'cancelled'
         else if (action === 'appeal' && ['created','accepted','paid'].includes(order.status)) next = 'disputed'
         else { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'ACTION_NOT_ALLOWED'}) }
+        if (action === 'cancel') await client.query('UPDATE ex24_offers SET available_amount=available_amount+$1 WHERE id=$2',[order.amount,order.offer_id])
         const updated = await client.query('UPDATE ex24_orders SET status=$1,updated_at=now() WHERE id=$2 RETURNING *',[next,order.id])
         await client.query('INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,$2,$3,$4)',[user.id,'order_action',String(order.id),JSON.stringify({action,from:order.status,to:next})])
         await client.query('COMMIT')
