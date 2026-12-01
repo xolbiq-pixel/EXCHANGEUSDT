@@ -588,3 +588,11 @@ body{background:#030914;color:#eef6ff}
 .admin-user-controls{display:flex;flex-direction:column;gap:7px;min-width:118px}
 .admin-user-controls select{max-width:145px}
 @media(max-width:390px){.admin-user-expanded{align-items:stretch;flex-direction:column}.admin-user-controls{flex-direction:row}.admin-user-controls select{min-width:0;flex:1}}
+
+
+/* Referral activity and verified maker identity */
+.partner-progress{border-color:#246091;background:linear-gradient(145deg,#0b2b49,#07182a)}
+.partner-progress p{margin:8px 0 12px;color:#91aac4;font-size:12px;line-height:1.6}
+.partner-progress-track{height:8px;overflow:hidden;border-radius:20px;background:#102b45}
+.partner-progress-track span{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#22c8ff,#1c69ed);transition:width .35s ease}
+.verified-maker-badge{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-left:5px;border-radius:50%;background:linear-gradient(145deg,#25c9ff,#1766e8);color:#fff;font-size:11px;font-weight:900;vertical-align:middle;box-shadow:0 0 12px #22aaff88}
