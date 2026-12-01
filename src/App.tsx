@@ -97,7 +97,6 @@ function App() {
   const [supportMessage, setSupportMessage] = useState('')
   const [supportSending, setSupportSending] = useState(false)
   const [authRetry, setAuthRetry] = useState(0)
-  const [marketQuote,setMarketQuote] = useState<any>(null)
   const [publicProfile,setPublicProfile] = useState<any>(null)
   const [profileLoading,setProfileLoading] = useState(false)
   const [badgeInfo,setBadgeInfo] = useState<'verified'|'admin'|null>(null)
