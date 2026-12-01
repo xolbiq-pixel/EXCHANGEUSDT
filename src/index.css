@@ -139,3 +139,19 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .referral-rules-card p{margin:0}
 @media(max-width:390px){.trade-greeting{min-height:205px;padding:22px 17px}.trade-greeting>div:first-child{max-width:72%}.trade-greeting h1{font-size:38px}.trade-coin{width:76px;height:76px}.trade-coin span{font-size:39px}.trade-quick-actions>button{grid-template-columns:34px 1fr 14px;column-gap:7px;padding:12px 9px}.trade-quick-actions>button>span{width:34px;height:34px}.trade-quick-actions>button>b{font-size:12px}.trade-quick-actions>button>small{font-size:9px}.trade-offer-row{gap:9px;padding:12px}.trade-offer-rate b{font-size:17px}.referral-person-top{gap:8px}.referral-person-status{padding:5px 6px;font-size:8px}}
 @media(prefers-reduced-motion:reduce){.trade-greeting,.trade-quick-actions>button,.trade-offer-row,.referral-person-card,.trade-empty{animation:none!important}.trade-coin,.trade-greeting:before,.pulse-dot{animation:none!important}}
+
+/* ZENVEX staff and verified maker identity */
+.staff-badge{display:inline-flex;align-items:center;gap:4px;margin-left:5px;padding:3px 7px;border:1px solid;border-radius:6px;font-size:8px;font-weight:900;letter-spacing:.08em;vertical-align:middle;white-space:nowrap;line-height:1.2}
+.staff-admin{border-color:#9c6af0aa;background:linear-gradient(110deg,#3b205f,#24143d);color:#d8b8ff;box-shadow:0 0 14px #9b59ff20}
+.staff-operator{border-color:#397e8c;background:#102a31;color:#8cecff}
+.staff-verified{border-color:#3b8292;background:#102831;color:#8cecff}
+.verified-maker-badge{display:inline-grid;place-items:center;width:17px;height:17px;margin-left:5px;border:1px solid #65dff6;border-radius:50%;background:linear-gradient(145deg,#8af0ff,#28a7d0);color:#06151b;font-size:11px;font-weight:1000;box-shadow:0 0 12px #61dff655;vertical-align:middle}
+.verified-maker-pill{display:inline-flex;align-items:center;gap:5px;margin-left:6px;padding:6px 9px;border:1px solid #52cde8;border-radius:20px;background:#102c35;color:#8cecff;font-size:8px;font-weight:900;letter-spacing:.08em;white-space:nowrap;box-shadow:0 0 18px #42c8e522}
+.admin-user-controls{display:flex;flex-direction:column;gap:7px;min-width:132px}
+.admin-user-controls select{max-width:100%;font-size:10px}
+.admin-user-expanded:has(.staff-admin){border-color:#68489a;box-shadow:inset 3px 0 #a56bff,0 8px 24px #0003}
+.p2p-ad-card:has(.staff-admin){border-color:#7350a4!important;background:linear-gradient(115deg,#21172e,#11101a 75%)!important;box-shadow:inset 3px 0 #a56bff,0 10px 26px #0003}
+.p2p-ad-card:has(.staff-operator){border-color:#356a7a!important;background:linear-gradient(115deg,#13232c,#11101a 75%)!important;box-shadow:inset 3px 0 #5bd8ee,0 10px 26px #0003}
+.bybit-order-bottom .staff-badge{margin-left:5px}
+.profile-identity{min-width:0;flex:1}
+@media(max-width:390px){.admin-user-controls{min-width:112px}.admin-user-controls select{padding:7px 5px;font-size:9px}.staff-badge{font-size:7px;padding:3px 5px}.verified-maker-pill{font-size:7px;padding:5px 7px}}
