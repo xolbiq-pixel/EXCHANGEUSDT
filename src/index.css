@@ -277,3 +277,5 @@ body{background:#020711;color:#f4f8ff}
 .page-section{padding-bottom:105px}
 .order-item{animation:rise-in .35s ease both}
 @keyframes rise-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+
+.menu-card a{display:flex;align-items:center;justify-content:space-between;width:100%;padding:15px;border:0;background:transparent;color:#c0d4e8;text-align:left;text-decoration:none;font-size:11px}.menu-card a+a{border-top:1px solid #153b60}.menu-card a span{display:flex;align-items:center;gap:11px}.menu-card a span svg{color:#65d5ff}.menu-card a>svg{color:#6da8d5}.menu-card a:active{background:#0b2544}
