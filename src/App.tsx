@@ -320,7 +320,7 @@ function App() {
   const renderExchange = () => {
     return <section className="page-section trading-home">
       <div className="p2p-home-hero">
-        <div className="p2p-home-brand"><BrandMark variant={brandVariant} size={58}/><div><span className="section-kicker">ZENVEX · PEER TO PEER</span><h1><em>СВОБОДА</em><br/>ТОРГОВЛИ</h1><p>RUB <b className="pair-separator">/</b> USDT</p></div></div>
+        <div className="p2p-home-brand"><BrandMark variant={brandVariant} size={44}/><div><span className="section-kicker">ZENVEX · PEER TO PEER</span><h1><em>СВОБОДА</em><br/>ТОРГОВЛИ</h1><p>RUB <b className="pair-separator">/</b> USDT</p></div></div>
         <div className="p2p-hero-copy"><span className="p2p-hero-eyebrow"><i/> ZENVEX NETWORK · RUB / USDT</span><p>Создавай объявления, выбирай подходящий курс и находи контрагентов напрямую. Никаких лишних экранов — только инструменты для удобной P2P-торговли USDT.</p></div>
         <div className="p2p-home-tags"><span><i/> Без лишних уровней</span><span><ShieldCheck size={12}/> Контроль ордера</span><span><ArrowDownUp size={12}/> USDT · TRC20</span></div>
       </div>
