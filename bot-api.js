@@ -267,9 +267,16 @@ async function route(req, res) {
       const mine = url.searchParams.get('mine') === '1'
       if (mine && !user.id) return send(res,403,{ok:false,code:'AUTH_REQUIRED'})
       const result = mine
-        ? await pool.query(`SELECT o.*, u.first_name AS owner_name FROM ex24_offers o JOIN ex24_users u ON u.telegram_id=o.owner_id WHERE o.owner_id=$1 ORDER BY o.created_at DESC LIMIT 100`,[user.id])
-        : await pool.query(`SELECT o.*, u.first_name AS owner_name FROM ex24_offers o JOIN ex24_users u ON u.telegram_id=o.owner_id WHERE o.status='active' AND o.owner_id<>$1 ORDER BY o.created_at DESC LIMIT 100`,[user.id])
+        ? await pool.query(`SELECT o.*, u.first_name AS owner_name FROM ex24_offers o JOIN ex24_users u ON u.telegram_id=o.owner_id WHERE o.owner_id=$1 AND o.deleted_at IS NULL ORDER BY o.created_at DESC LIMIT 100`,[user.id])
+        : await pool.query(`SELECT o.*, u.first_name AS owner_name FROM ex24_offers o JOIN ex24_users u ON u.telegram_id=o.owner_id WHERE o.status='active' AND o.deleted_at IS NULL AND o.owner_id<>$1 ORDER BY o.created_at DESC LIMIT 100`,[user.id])
       return send(res, 200, { ok: true, offers: result.rows })
+    }
+    const offerDeleteMatch = req.url.match(/^\/api\/offers\/(\d+)$/)
+    if (req.method === 'DELETE' && offerDeleteMatch) {
+      const removed = await pool.query("UPDATE ex24_offers SET status='closed',deleted_at=now() WHERE id=$1 AND owner_id=$2 AND deleted_at IS NULL RETURNING id",[offerDeleteMatch[1],user.id])
+      if (!removed.rows.length) return send(res,404,{ok:false,code:'OFFER_NOT_FOUND_OR_NOT_OWNED'})
+      await pool.query('INSERT INTO ex24_audit_log (actor_id,action,target_id,details) VALUES ($1,$2,$3,$4)',[user.id,'offer_deleted',offerDeleteMatch[1],JSON.stringify({soft_delete:true})])
+      return send(res,200,{ok:true,deleted:true})
     }
     const offerStatusMatch = req.url.match(/^\/api\/offers\/(\d+)\/status$/)
     if (req.method === 'POST' && offerStatusMatch) {
