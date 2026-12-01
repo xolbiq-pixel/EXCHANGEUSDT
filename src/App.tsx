@@ -116,7 +116,7 @@ function App() {
   const apiRequest = async (path: string, method = 'GET', body?: unknown) => {
     let response: Response
     try { response = await fetch(API_URL + path, { method, headers: { 'content-type': 'application/json', 'X-Telegram-Init-Data': initDataValue() }, ...(body ? { body: JSON.stringify(body) } : {}) }) }
-    catch { throw new Error('Нет связи с сервером API') }
+    catch (error) { const detail = error instanceof Error ? error.message : String(error); throw new Error('Сетевая ошибка при запросе ' + path + ': ' + detail) }
     const result = await response.json().catch(() => ({} as any))
     if (!response.ok || !result.ok) throw new Error((result.code || result.error || 'HTTP_'+response.status))
     return result
@@ -154,6 +154,24 @@ function App() {
       document.removeEventListener('visibilitychange', onVisible)
     }
   }, [authStatus])
+
+  useEffect(() => {
+    if (authStatus !== 'verified' || tab !== 'Ордера') return
+    let alive = true
+    let busy = false
+    const refreshOrdersAndMine = async () => {
+      if (busy || document.visibilityState === 'hidden') return
+      busy = true
+      try {
+        const [ordersResult, mineResult] = await Promise.all([apiRequest('/api/orders'), apiRequest('/api/offers?mine=1')])
+        if (alive) { setServerOrders(ordersResult.orders || []); setMyOffers(mineResult.offers || []) }
+      } catch (error:any) { if (alive) console.warn('ZENVEX order refresh failed:', error?.message || error) }
+      finally { busy = false }
+    }
+    void refreshOrdersAndMine()
+    const timer = window.setInterval(refreshOrdersAndMine, 7000)
+    return () => { alive = false; window.clearInterval(timer) }
+  }, [authStatus, tab])
 
   useEffect(() => {
     if (authStatus !== 'verified') return
@@ -196,7 +214,7 @@ function App() {
   const openOrder = async (order:ServerOrder) => {
     setSelectedOrder(order); setOrderMessages([]); setOrderMessageDraft('')
     try { const r=await apiRequest('/api/orders/'+order.id+'/messages'); setOrderMessages(r.messages||[]) }
-    catch(e:any) { showNotice('Не удалось открыть чат: '+e.message) }
+    catch(e:any) { showNotice('Ордер открыт, чат временно недоступен: '+e.message) }
   }
   const refreshOrderMessages = async (id:number) => {
     try { const r=await apiRequest('/api/orders/'+id+'/messages'); setOrderMessages(r.messages||[]) } catch {}
@@ -412,7 +430,7 @@ function App() {
         <div className="offer-form-actions"><button className="primary-button" onClick={publishOffer}>{editingOfferId?'Сохранить изменения':'Опубликовать объявление'} <ArrowRight size={16}/></button>{editingOfferId&&<button className="secondary-button" onClick={cancelOfferEdit}>Отмена</button>}</div>
       </div>
       <div className="list-heading"><b>Мои объявления</b><span>{myOffers.length}</span></div>
-      <div className="order-list">{myOffers.length===0?<div className="empty-state">У тебя пока нет объявлений.</div>:myOffers.map(o=><article className="staff-offer-row" key={o.id}><div className="staff-offer-info"><b>{o.side==='buy'?'Покупаю':'Продаю'} USDT · {money(Number(o.price))} ₽</b><small>Лимит {money(Number(o.min_amount)*Number(o.price))}–{money(Number(o.max_amount)*Number(o.price))} ₽ · доступно {money(Number(o.available_amount))} USDT</small><small>Статус: {o.status==='active'?'Активно':o.status==='paused'?'Пауза':'Закрыто'}</small></div><div className="staff-offer-actions"><button className="secondary-button" onClick={()=>editOffer(o)}>Редактировать</button><select value={o.status} onChange={e=>apiRequest('/api/offers/'+o.id+'/status','POST',{status:e.target.value}).then(async()=>{const [m,f]=await Promise.all([apiRequest('/api/offers?mine=1'),apiRequest('/api/offers')]);setMyOffers(m.offers||[]);setOffers(f.offers||[]);showNotice('Статус объявления обновлён')}).catch(err=>showNotice('Не удалось изменить объявление: '+err.message))}><option value="active">Активно</option><option value="paused">Пауза</option><option value="closed">Закрыть</option></select><button className="delete-offer-button" onClick={()=>deleteOffer(o)} title="Удалить объявление"><LogOut size={14}/> Удалить</button></div></article>)}</div>
+      <div className="order-list">{myOffers.length===0?<div className="empty-state">У тебя пока нет объявлений.</div>:myOffers.map(o=><article className="staff-offer-row" key={o.id}><div className="staff-offer-info"><b>{o.side==='buy'?'Покупаю':'Продаю'} USDT · {money(Number(o.price))} ₽</b><small>Лимит {money(Number(o.min_amount)*Number(o.price),0)}–{money(Number(o.max_amount)*Number(o.price),0)} ₽ · доступно {money(Number(o.available_amount),4)} USDT</small><small>Статус: {o.status==='active'?'Активно':o.status==='paused'?'Пауза':'Закрыто'}</small></div><div className="staff-offer-actions"><button className="secondary-button" disabled={o.status==="closed"} onClick={()=>editOffer(o)}>Редактировать</button><select value={o.status} onChange={e=>apiRequest('/api/offers/'+o.id+'/status','POST',{status:e.target.value}).then(async()=>{const [m,f]=await Promise.all([apiRequest('/api/offers?mine=1'),apiRequest('/api/offers')]);setMyOffers(m.offers||[]);setOffers(f.offers||[]);showNotice('Статус объявления обновлён')}).catch(err=>showNotice('Не удалось изменить объявление: '+err.message))}><option value="active">Активно</option><option value="paused">Пауза</option><option value="closed">Закрыть</option></select><button className="delete-offer-button" onClick={()=>deleteOffer(o)} title="Удалить объявление"><LogOut size={14}/> Удалить</button></div></article>)}</div>
     </section>
     <div className="home-info-note"><ShieldCheck size={17}/><span>Чат доступен только участникам сделки. Не переходи в сторонние мессенджеры и не сообщай коды Telegram.</span></div>
   </section>
