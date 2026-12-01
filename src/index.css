@@ -568,3 +568,23 @@ body{background:#030914;color:#eef6ff}
 @keyframes section-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:390px){.app-shell{padding-right:16px;padding-left:16px}.hero-copy h1{font-size:37px}.hero-coin{right:18px;width:68px;height:68px;font-size:32px}.staff-offer-row{align-items:stretch}.staff-offer-actions{width:104px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
+
+
+/* Functional FAQ and clearer admin controls */
+.faq-panel{display:flex;flex-direction:column;gap:10px}
+.faq-panel> b{margin-bottom:4px}
+.faq-item{overflow:hidden;border:1px solid #21496d;border-radius:13px;background:#071a2d}
+.faq-item summary{position:relative;padding:14px 42px 14px 14px;color:#e8f5ff;font-size:12px;font-weight:700;list-style:none;cursor:pointer}
+.faq-item summary::-webkit-details-marker{display:none}
+.faq-item summary:after{content:"+";position:absolute;right:15px;top:10px;color:#59cfff;font-size:22px;font-weight:400;transition:transform .2s}
+.faq-item[open] summary:after{transform:rotate(45deg)}
+.faq-item p{margin:0;padding:0 14px 15px;color:#91aac4;font-size:11px;line-height:1.7}
+.admin-panel{display:flex;flex-direction:column;gap:13px}
+.admin-panel .secondary-button{min-height:48px}
+.admin-overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.admin-overview b{padding:12px;border:1px solid #234a66;border-radius:12px;background:#081c2c;color:#b9d8ec;font-size:11px}
+.admin-overview b:last-child{grid-column:1/-1}
+.admin-user-expanded{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px;border:1px solid #1e4263;border-radius:14px;background:#081a2c}
+.admin-user-controls{display:flex;flex-direction:column;gap:7px;min-width:118px}
+.admin-user-controls select{max-width:145px}
+@media(max-width:390px){.admin-user-expanded{align-items:stretch;flex-direction:column}.admin-user-controls{flex-direction:row}.admin-user-controls select{min-width:0;flex:1}}
