@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Activity, ArrowDownUp, ArrowRight, Bell, Check, ChevronRight, CircleHelp, Copy, Headphones, Home, LogOut, ShieldCheck, TrendingUp, Users, Wallet } from 'lucide-react'
+import { Activity, ArrowDownUp, ArrowRight, Bell, Check, ChevronRight, CircleHelp, Copy, Headphones, Home, LogOut, ShieldCheck, Users, Wallet } from 'lucide-react'
 
 declare global {
   interface Window {
