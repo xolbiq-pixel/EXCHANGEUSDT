@@ -169,31 +169,25 @@ function App() {
   if (!window.Telegram?.WebApp || (authStatus === 'failed' && authError === 'Telegram не передал initData')) return <main className="telegram-only-screen"><div className="telegram-only-card"><div className="brand-mark">Z</div><div className="eyebrow">ZENVEX · DIGITAL ASSETS</div><h1>Открой ZENVEX в Telegram</h1><p>Для входа нужен защищённый запуск из бота. Вернись в бот @ZENVEXagent и нажми «Открыть ZENVEX».</p><a className="secondary-button" href="https://t.me/ZENVEXagent">Открыть основной бот</a><button className="secondary-button auth-retry" onClick={()=>{setAuthStatus('checking');setAuthError('');setAuthRetry(x=>x+1)}}>Повторить вход</button><span className="demo-pill"><span /> TELEGRAM MINI APP</span></div></main>
 
   const visibleOrders = orderFilter==='all' ? serverOrders : serverOrders.filter(o=>orderFilter==='open'?['created','accepted'].includes(o.status):['completed','cancelled','disputed'].includes(o.status))
-  const renderExchange = () => <section className="page-section new-home">
-    <div className="home-welcome">
-      <div><span className="section-kicker">P2P · RUB / USDT</span><h1>Обмен без лишнего.<br/><em>На твоих условиях.</em></h1><p>Покупай и продавай USDT напрямую у других участников ZENVEX.</p></div>
-      <div className="home-orb">₮<small>USDT</small></div>
+  const renderExchange = () => <section className="page-section trading-home">
+    <div className="trade-greeting"><div><span className="section-kicker">ZENVEX P2P · RUB / USDT</span><h1>Покупай.<br/><em>Продавай.</em></h1><p>Прямые сделки между участниками. Выбирай условия и контролируй каждый этап.</p></div><div className="trade-coin"><span>₮</span><small>TETHER</small></div></div>
+    <div className="trade-quick-actions">
+      <button className="trade-buy" onClick={()=>{setMarketSide('sell');setTab('Объявления')}}><span><ArrowDownLeft size={18}/></span><b>Купить USDT</b><small>За RUB</small><ArrowRight className="trade-action-arrow" size={18}/></button>
+      <button className="trade-sell" onClick={()=>{setMarketSide('buy');setTab('Объявления')}}><span><ArrowUpRight size={18}/></span><b>Продать USDT</b><small>Получить RUB</small><ArrowRight className="trade-action-arrow" size={18}/></button>
     </div>
-    <div className="home-quick-label"><span>БЫСТРЫЙ СТАРТ</span><span>01 — 02</span></div>
-    <div className="home-actions-grid">
-      <button className="home-action buy-action" onClick={()=>{setMarketSide('sell');setTab('Объявления')}}><span>01 / BUY USDT</span><b>Купить USDT <ArrowRight size={18}/></b><small>Оплатить рублями · выбрать продавца</small></button>
-      <button className="home-action sell-action" onClick={()=>{setMarketSide('buy');setTab('Объявления')}}><span>02 / SELL USDT</span><b>Продать USDT <ArrowRight size={18}/></b><small>Получить рубли · выбрать покупателя</small></button>
-    </div>
-    <div className="home-section-head"><div><span className="section-kicker">LIVE P2P MARKET</span><h2>Свежие объявления</h2></div><button className="text-link" onClick={()=>setTab('Объявления')}>Все объявления <ArrowRight size={15}/></button></div>
-    <div className="home-offers">
-      {offers.slice(0,3).map(offer=><article className="home-offer" key={offer.id}>
-        <div className="home-offer-top"><span className={offer.side==='sell'?'offer-kind buy-kind':'offer-kind sell-kind'}>{offer.side==='sell'?'ПРОДАЁТ USDT':'ПОКУПАЕТ USDT'}</span><span className="home-maker">{offer.verified_maker?'✓ Проверен':'P2P участник'}</span></div>
-        <div className="home-offer-price"><b>{money(Number(offer.price))} ₽</b><span>за 1 USDT</span></div>
-        <div className="home-offer-meta"><span>Лимит {money(Number(offer.min_amount))}–{money(Number(offer.max_amount))} USDT</span><span>Доступно {money(Number(offer.available_amount))}</span></div>
-        <button onClick={()=>createServerOrder(offer)}>Открыть предложение <ArrowRight size={15}/></button>
+    <div className="trade-market-strip"><div><i className="pulse-dot"/> P2P-МАРКЕТ</div><span>RUB <b>↔</b> USDT</span></div>
+    <div className="trade-section-title"><div><span className="section-kicker">LIVE OFFERS</span><h2>Лучшие предложения</h2></div><button className="text-link" onClick={()=>setTab('Объявления')}>Все <ArrowRight size={15}/></button></div>
+    <div className="trade-offer-list">
+      {offers.slice(0,4).map((offer,i)=><article className="trade-offer-row" key={offer.id} style={{animationDelay:(i*65)+'ms'}}>
+        <div className="trade-offer-person"><span className="trade-avatar">{(offer.username||offer.first_name||'P').slice(0,1).toUpperCase()}</span><div><b>{offer.username?'@'+offer.username:offer.first_name||'P2P участник'}</b><small>{offer.verified_maker?'✓ Проверенный мейкер':'Участник ZENVEX'}</small></div></div>
+        <div className="trade-offer-rate"><b>{money(Number(offer.price))} ₽</b><small>за 1 USDT</small></div>
+        <div className="trade-offer-limits"><span>Лимит</span><b>{money(Number(offer.min_amount))}–{money(Number(offer.max_amount))} USDT</b></div>
+        <button className="trade-take-button" onClick={()=>createServerOrder(offer)}>{offer.side==='sell'?'Купить':'Продать'}</button>
       </article>)}
-      {!offers.length&&<div className="empty-state"><b>Пока нет активных объявлений</b><span>Здесь появятся предложения участников рынка.</span><button className="secondary-button" onClick={()=>setTab('Объявления')}>Перейти к объявлениям</button></div>}
+      {!offers.length&&<div className="trade-empty"><div className="trade-empty-icon"><ArrowLeftRight size={22}/></div><b>Пока нет активных объявлений</b><p>Как только участники разместят предложения, они появятся здесь.</p><button className="secondary-button" onClick={()=>setTab('Объявления')}>Открыть P2P-маркет</button></div>}
     </div>
-    <div className="home-stats">
-      <button onClick={()=>setTab('Ордера')}><span>МОИ СДЕЛКИ</span><b>{serverOrders.length}</b><small>История и статусы <ArrowRight size={13}/></small></button>
-      <button onClick={()=>setTab('Объявления')}><span>МОИ ОБЪЯВЛЕНИЯ</span><b>{myOffers.filter(o=>o.status==='active').length}</b><small>Управление P2P <ArrowRight size={13}/></small></button>
-    </div>
-    <div className="home-bottom-card"><div className="home-bottom-icon"><ShieldCheck size={21}/></div><div><b>Проверяй условия до сделки</b><p>Курс, лимиты и способы оплаты задаёт автор объявления. Общайся и подтверждай действия только внутри понятного процесса сделки.</p></div></div>
+    <div className="trade-shortcuts"><button onClick={()=>setTab('Ордера')}><span className="shortcut-icon"><ClipboardList size={18}/></span><span><b>Мои ордера</b><small>{serverOrders.length} сделок и заявок</small></span><ChevronRight size={17}/></button><button onClick={()=>setTab('Объявления')}><span className="shortcut-icon"><SlidersHorizontal size={18}/></span><span><b>Мои объявления</b><small>{myOffers.filter(o=>o.status==='active').length} активных предложений</small></span><ChevronRight size={17}/></button></div>
+    <div className="trade-security-note"><ShieldCheck size={18}/><p><b>Торгуй внимательно</b><br/>Проверяй реквизиты, сумму и поступление средств перед подтверждением сделки.</p></div>
   </section>
   const renderOrders = () => <section className="page-section orders-page bybit-page">
     <div className="page-heading"><span className="section-kicker">ZENVEX · P2P P2P</span><h1>Ордера<span>.</span></h1><p>Создавай объявления или управляй своими сделками.</p></div>
