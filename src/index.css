@@ -1096,3 +1096,14 @@ html,body,#root{background:#040d1d!important;color:#f4f9ff!important}
 .p2p-home-hero{margin-top:8px!important}
 .topbar{margin-top:0!important}
 @media(max-width:480px){.app-shell{padding-left:16px!important;padding-right:16px!important}.topbar{min-height:68px!important}}
+
+/* Persistent bottom navigation across every app section */
+.app-shell{overflow-x:clip!important;overflow-y:visible!important;padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
+.bottom-nav{position:fixed!important;left:50%!important;right:auto!important;bottom:0!important;top:auto!important;width:100%!important;max-width:760px!important;z-index:99999!important;transform:translate3d(-50%,0,0)!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
+.bottom-nav button{min-height:54px!important;touch-action:manipulation!important}
+.support-modal-backdrop{z-index:100100!important;align-items:center!important;padding:20px!important}
+.support-modal{width:min(100%,440px)!important;max-height:calc(100dvh - 40px)!important;overflow-y:auto!important}
+.support-modal .support-message-input{width:100%!important;min-height:120px!important;margin:14px 0!important;resize:vertical!important}
+.support-send-button{display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;width:100%!important;min-height:48px!important}
+.zenvex-faq-support>button{cursor:pointer!important;min-height:42px!important;touch-action:manipulation!important}
+@media(prefers-reduced-motion:no-preference){.bottom-nav{transition:background .25s,border-color .25s!important}}
