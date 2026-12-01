@@ -594,6 +594,21 @@ async function route(req, res) {
       for (const offer of result.rows) { offer.verified_maker = !!offer.verified_maker_override || Number(offer.active_referrals||0) >= 25; offer.owner_completion_rate = Number(offer.owner_total_orders||0) ? Math.round(Number(offer.owner_completed_orders||0)*100/Number(offer.owner_total_orders)) : 0 }
       return send(res, 200, { ok: true, offers: result.rows })
     }
+    const offerUpdateMatch = req.url.match(/^\/api\/offers\/(\d+)$/)
+    if (req.method === 'PUT' && offerUpdateMatch) {
+      const b = await readBody(req)
+      const side = b.side === 'buy' ? 'buy' : b.side === 'sell' ? 'sell' : null
+      const price = safeNumber(b.price), min = safeNumber(b.min_amount), max = safeNumber(b.max_amount), available = safeNumber(b.available_amount)
+      if (!side || price <= 0 || min <= 0 || max < min || available < min || available > 100000000) return send(res,400,{ok:false,code:'INVALID_OFFER_DATA'})
+      const methods = Array.isArray(b.payment_methods) ? b.payment_methods.filter(x => typeof x === 'string').slice(0,8) : []
+      const updated = await pool.query(
+        "UPDATE ex24_offers SET side=$1,price=$2,min_amount=$3,max_amount=$4,available_amount=$5,payment_methods=$6,terms=$7,updated_at=now() WHERE id=$8 AND owner_id=$9 AND deleted_at IS NULL AND status<>'closed' RETURNING *",
+        [side,price,min,max,available,methods,String(b.terms||'').slice(0,1000),offerUpdateMatch[1],user.id]
+      )
+      if (!updated.rows.length) return send(res,404,{ok:false,code:'OFFER_NOT_FOUND_OR_NOT_EDITABLE'})
+      await pool.query('INSERT INTO ex24_audit_log (actor_id,action,target_id,details) VALUES ($1,$2,$3,$4)',[user.id,'offer_updated',offerUpdateMatch[1],JSON.stringify({side,price,min,max,available})])
+      return send(res,200,{ok:true,offer:updated.rows[0]})
+    }
     const offerDeleteMatch = req.url.match(/^\/api\/offers\/(\d+)$/)
     if (req.method === 'DELETE' && offerDeleteMatch) {
       const removed = await pool.query("UPDATE ex24_offers SET status='closed',deleted_at=now() WHERE id=$1 AND owner_id=$2 AND deleted_at IS NULL RETURNING id",[offerDeleteMatch[1],user.id])
