@@ -384,7 +384,7 @@ function App() {
         <div className="p2p-home-offer-user"><span className="p2p-home-avatar">{(offer.owner_name||'Z').slice(0,1).toUpperCase()}</span><div><button className="profile-name-link" onClick={()=>openPublicProfile(offer.owner_id)}>{offer.owner_name||'Участник ZENVEX'}</button><small>{(offer.owner_role==='admin'||offer.owner_role==='superadmin')&&<button className="staff-badge staff-admin badge-trigger" onClick={()=>setBadgeInfo('admin')}><AdminIcon/> ADMIN</button>}{offer.owner_role==='operator'&&<span className="staff-badge staff-operator">◆ TEAM</span>}{offer.verified_maker&&<button className="verified-maker-icon badge-trigger" title="Проверенный мейкер" aria-label="Проверенный мейкер" onClick={()=>setBadgeInfo('verified')}><VerifiedIcon size={18}/></button>}{offer.owner_role==='user'&&!offer.verified_maker?'P2P участник':null}</small></div></div>
         <div className="p2p-home-rate"><b>{money(Number(offer.price))} ₽</b><small>за 1 USDT</small></div>
         <div className="p2p-home-limits"><span>Лимит <b>{money(Number(offer.min_amount))}–{money(Number(offer.max_amount))} USDT</b></span><span>Доступно <b>{money(Number(offer.available_amount))} USDT</b></span></div>
-        {offer.terms&&<div className="offer-terms-visible"><small>УСЛОВИЯ СДЕЛКИ</small><p>{offer.terms}</p></div>}
+        {offer.terms&&<div className="offer-terms-visible"><small>ОПИСАНИЕ</small><p>{offer.terms}</p></div>}
         <button onClick={()=>createServerOrder(offer)}>{offer.side==='sell'?'Купить USDT':'Продать USDT'} <ArrowRight size={15}/></button>
       </article>)}
       
@@ -421,7 +421,7 @@ function App() {
       <div className="offer-management-list">{myOffers.map(o=><article className="bybit-order-row offer-management-card" key={o.id}>
         <div className="bybit-order-title"><b className={o.side==='buy'?'order-buy-label':'order-sell-label'}>{o.side==='buy'?'Покупаю':'Продаю'} USDT · {money(Number(o.price))} ₽</b><span className={'order-state '+(o.status==='active'?'state-active':o.status==='paused'?'state-cancelled':'state-completed')}>{o.status==='active'?'Активно':o.status==='paused'?'Пауза':'Закрыто'}</span></div>
         <div className="bybit-order-values offer-management-values"><div><small>Лимит</small><b>{money(Number(o.min_amount)*Number(o.price),0)}–{money(Number(o.max_amount)*Number(o.price),0)} RUB</b></div><div><small>Доступно</small><b>{money(Number(o.available_amount),4)} USDT</b></div><div><small>Курс</small><b>{money(Number(o.price),2)} RUB</b></div></div>
-        {o.terms&&<div className="offer-terms-visible"><small>УСЛОВИЯ СДЕЛКИ</small><p>{o.terms}</p></div>}
+        {o.terms&&<div className="offer-terms-visible"><small>ОПИСАНИЕ</small><p>{o.terms}</p></div>}
         <div className="offer-management-actions"><button className="secondary-button" disabled={o.status==="closed"} onClick={()=>editOffer(o)}>Редактировать</button><select aria-label="Статус объявления" value={o.status} onChange={e=>apiRequest('/api/offers/'+o.id+'/status','POST',{status:e.target.value}).then(async()=>{const [m,f]=await Promise.all([apiRequest('/api/offers?mine=1'),apiRequest('/api/offers')]);setMyOffers(m.offers||[]);setOffers(f.offers||[]);showNotice('Статус объявления обновлён')}).catch(err=>showNotice('Не удалось изменить объявление: '+err.message))}><option value="active">Активно</option><option value="paused">Пауза</option><option value="closed">Закрыть</option></select><button className="delete-offer-button" onClick={()=>deleteOffer(o)}><LogOut size={14}/> Удалить</button></div>
       </article>)}</div>
     </section>
@@ -460,7 +460,7 @@ function App() {
       <button className="profile-name-link" onClick={()=>openPublicProfile(o.owner_id)}>Профиль</button></div>
       <div className="bybit-maker-price"><b>{money(Number(o.price),2)} ₽</b><span>за 1 USDT</span></div>
       <div className="bybit-maker-stats"><div><small>Лимиты</small><b>{money(Number(o.min_amount)*Number(o.price),0)} – {money(Number(o.max_amount)*Number(o.price),0)} RUB</b></div><div><small>Доступно</small><b>{money(Number(o.available_amount),4)} USDT</b></div></div>
-      {o.terms&&<div className="offer-terms-visible market-offer-terms"><small>УСЛОВИЯ СДЕЛКИ</small><p>{o.terms}</p></div>}
+      {o.terms&&<div className="offer-terms-visible market-offer-terms"><small>ОПИСАНИЕ</small><p>{o.terms}</p></div>}
       <div className="bybit-maker-bottom"><span>Условия сделки · USDT / RUB</span><button className={o.side==='sell'?'buy-ad':'sell-ad'} onClick={()=>createServerOrder(o)}>{o.side==='sell'?'Купить USDT':'Продать USDT'}</button></div>
     </article>)}</div>}
     <div className="home-info-note"><ShieldCheck size={17}/><span>Проверяй ник контрагента и условия до создания ордера. Платформа не принимает банковские платежи и не выполняет автоматический перевод USDT.</span></div>
