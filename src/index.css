@@ -1143,3 +1143,9 @@ html,body,#root{background:#040d1d!important;color:#f4f9ff!important}
 .p2p-home-brand>.brand-mark-svg{width:48px!important;height:48px!important;flex:0 0 48px!important;filter:drop-shadow(0 0 8px rgba(0,157,255,.38))!important;animation:none!important;object-fit:contain!important}
 .brand-mark-svg{filter:drop-shadow(0 0 7px rgba(0,157,255,.36))!important;animation:none!important;mix-blend-mode:normal!important;background:transparent!important;object-fit:contain!important}
 @media(max-width:390px){.p2p-home-brand .currency-pair{gap:6px!important}.p2p-home-brand .currency-code{min-width:84px!important;padding:0 6px!important;font-size:14px!important}}
+
+/* Currency chips use identical circular geometry and typography */
+.p2p-home-brand .currency-code{min-width:94px!important;height:32px!important;gap:8px!important;padding:0 8px!important;font-size:15px!important;letter-spacing:.11em!important}
+.p2p-home-brand .currency-code i{flex:0 0 24px!important;width:24px!important;height:24px!important;border-radius:50%!important;font-family:Arial,sans-serif!important;font-size:13px!important;font-weight:700!important;line-height:24px!important;text-align:center!important;letter-spacing:0!important}
+.p2p-home-brand .pair-separator{flex-basis:32px!important;width:32px!important;height:32px!important}
+.p2p-home-brand>.brand-mark-svg,.brand-mark-svg{mix-blend-mode:normal!important;filter:drop-shadow(0 0 9px rgba(0,125,255,.32))!important;object-fit:contain!important}
