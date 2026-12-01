@@ -182,6 +182,14 @@ async function route(req, res) {
   try {
     const user = await authenticate(req)
     if (req.method === 'GET' && req.url === '/api/me') return send(res, 200, { ok: true, user })
+    if (req.method === 'POST' && req.url === '/api/support') {
+      const b = await readBody(req)
+      const message = String(b.message || '').trim()
+      if (message.length < 5 || message.length > 3000) return send(res, 400, { ok:false, code:'INVALID_MESSAGE' })
+      const username = user.username ? '@' + user.username : 'нет username'
+      await telegram('sendMessage', { chat_id: OWNER_ID, text: 'Новое обращение EX24\\nОт: ' + user.first_name + ' (' + username + ')\\nTelegram ID: ' + user.id + '\\n\\n' + message })
+      return send(res, 200, { ok:true })
+    }
     if (req.method === 'GET' && req.url === '/api/referrals') {
       const result = await pool.query(
         `SELECT COUNT(*)::int AS invited FROM ex24_users WHERE referred_by=$1`,
