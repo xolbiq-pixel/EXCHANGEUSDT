@@ -129,7 +129,7 @@ async function loadBybitP2PQuote() {
   const stale=data.status==='stale'
   const value={configured:true,source:'Rapira + ABCEX',pair:'USDT/RUB',price,best_buy:bestBuy,best_sell:bestSell,stale,status:data.status||'fresh',source_count:Number(data.source_count||sources.length),sampled_at:data.calculated_at||data.server_time||new Date().toISOString()}
   bybitP2PCache={at:Date.now(),value}
-  if(pool&&!stale) await pool.query("INSERT INTO ex24_market_history(pair,price,best_buy,best_sell,source) SELECT 'USDT/RUB',$1,$2,$3,'RAPIRA_ABCEX' WHERE NOT EXISTS (SELECT 1 FROM ex24_market_history WHERE pair='USDT/RUB' AND sampled_at>now()-interval '25 seconds')",[price,bestBuy,bestSell])
+  if(pool&&!stale) await pool.query("INSERT INTO ex24_market_history(pair,price,best_buy,best_sell,source) SELECT 'USDT/RUB',$1,$2,$3,'RAPIRA_ABCEX' WHERE NOT EXISTS (SELECT 1 FROM ex24_market_history WHERE pair='USDT/RUB' AND sampled_at>now()-interval '15 seconds')",[price,bestBuy,bestSell])
   return value
 }
 
