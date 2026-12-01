@@ -65,7 +65,7 @@ function App() {
   const [tab, setTab] = useState<Tab>('Обмен')
   const [notice, setNotice] = useState('')
   const brandVariant = 8
-  const swapVariant = 5
+  const swapVariant = 4
   const [showFaq, setShowFaq] = useState(false)
   const [profileStats, setProfileStats] = useState({turnover_rub:0,turnover_usdt:0,completed_orders:0,referrals:0,active_referrals:0,level:'Новичок',rating_average:0,rating_count:0,role:'user',verified_maker:false})
   const [marketSide, setMarketSide] = useState<'all'|'buy'|'sell'>('sell')
@@ -391,10 +391,19 @@ function App() {
     <div className="home-info-note"><ShieldCheck size={17}/><span>Чат доступен только участникам сделки. Не переходи в сторонние мессенджеры и не сообщай коды Telegram.</span></div>
   </section>
 
-  const visibleOffers = offers.filter(o=>(marketSide==='all'||(marketSide==='sell'?o.side==='sell':o.side==='buy')) && (!marketSearch.trim() || [o.owner_username,o.owner_name,o.terms,String(o.price),String(o.id)].join(' ').toLowerCase().includes(marketSearch.toLowerCase())) && (!marketAmountFilter||Number(o.min_amount)*Number(o.price)<=Number(marketAmountFilter.replace(',','.'))&&Number(o.max_amount)*Number(o.price)>=Number(marketAmountFilter.replace(',','.')))).sort((a,b)=>marketSort==='price'?(marketSide==='sell'?Number(a.price)-Number(b.price):Number(b.price)-Number(a.price)):Number(b.owner_total_orders||0)-Number(a.owner_total_orders||0))
+  const matchesOfferSearch = (offer: Offer, query: string) => {
+    const source = [offer.owner_username,offer.owner_name,offer.terms,String(offer.price),String(offer.id),...(offer.payment_methods||[])].join(' ').toLocaleLowerCase('ru').replace(/ё/g,'е')
+    const compactSource = source.replace(/[^a-zа-я0-9]/g,'')
+    return query.toLocaleLowerCase('ru').replace(/ё/g,'е').trim().split(/\\s+/).filter(Boolean).every(token => {
+      if (/^\\d+$/.test(token)) return new RegExp('(^|[^0-9])'+token+'(?=$|[^0-9])').test(source)
+      if (/[0-9]/.test(token)) return compactSource.includes(token.replace(/[^a-zа-я0-9]/g,''))
+      return source.includes(token)
+    })
+  }
+  const visibleOffers = offers.filter(o=>(marketSide==='all'||(marketSide==='sell'?o.side==='sell':o.side==='buy')) && (!marketSearch.trim() || matchesOfferSearch(o,marketSearch)) && (!marketAmountFilter||Number(o.min_amount)*Number(o.price)<=Number(marketAmountFilter.replace(',','.'))&&Number(o.max_amount)*Number(o.price)>=Number(marketAmountFilter.replace(',','.')))).sort((a,b)=>marketSort==='price'?(marketSide==='sell'?Number(a.price)-Number(b.price):Number(b.price)-Number(a.price)):Number(b.owner_total_orders||0)-Number(a.owner_total_orders||0))
   const renderMarket = () => <section className="page-section bybit-market">
     <div className="page-heading"><span className="section-kicker">ZENVEX · P2P MARKET</span><h1>P2P<span>.</span></h1><p>Выбирай встречное предложение напрямую у участника.</p></div>
-    <input className="market-search-input" value={marketSearch} onChange={e=>setMarketSearch(e.target.value)} placeholder="Поиск по @нику или условиям…"/>
+    <input className="market-search-input" value={marketSearch} onChange={e=>setMarketSearch(e.target.value)} placeholder="Поиск: @ник, 1–3 лица, 3 лица, условия…"/>
     <div className="p2p-market-tabs"><button className={marketSide==='sell'?'active':''} onClick={()=>setMarketSide('sell')}>Покупка</button><button className={marketSide==='buy'?'active':''} onClick={()=>setMarketSide('buy')}>Продажа</button></div>
     <div className="bybit-market-filters"><label>Сумма RUB<input className="market-input" inputMode="decimal" value={marketAmountFilter} onChange={e=>setMarketAmountFilter(e.target.value)} placeholder="Любая сумма"/></label><label>Сортировка<select className="market-input" value={marketSort} onChange={e=>setMarketSort(e.target.value as 'price'|'orders')}><option value="price">По цене</option><option value="orders">По числу сделок</option></select></label></div>
     <div className="market-list-heading"><b>{marketSide==='sell'?'Купить USDT':marketSide==='buy'?'Продать USDT':'Все предложения'}</b><span>{visibleOffers.length} объявлений</span></div>
