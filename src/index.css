@@ -786,3 +786,34 @@ button,a,.p2p-ad-card,.bybit-order,.referral-person-card,.profile-menu-list>butt
 .bybit-maker-bottom>button{min-height:43px;min-width:116px;padding:11px 14px;border:0;border-radius:12px;background:#8650b4;color:#fff;font-size:11px;font-weight:850;box-shadow:none}
 .bybit-maker-bottom>button:active{transform:scale(.98)}
 @media(max-width:390px){.bybit-maker-card{padding:13px}.bybit-maker-top{align-items:flex-start;flex-wrap:wrap}.bybit-maker-identity{flex:1 1 100%;width:100%;flex-wrap:wrap}.bybit-maker-identity>div{flex:1 1 110px}.bybit-maker-top>.profile-name-link{margin-left:auto}.bybit-maker-price>b{font-size:25px}.bybit-maker-stats{gap:7px}.bybit-maker-stats>div{padding:9px}.bybit-maker-bottom{align-items:stretch;flex-direction:column}.bybit-maker-bottom>button{width:100%}}
+
+
+/* ZENVEX order desk refinement — compact offer management and verified badge */
+.verified-maker-icon{display:inline-grid!important;place-items:center!important;width:25px!important;height:25px!important;flex:0 0 25px!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;color:#fff!important;box-shadow:none!important;line-height:0!important}
+.verified-maker-icon svg{display:block;filter:drop-shadow(0 1px 3px #1688d955)}
+.profile-hero .verified-maker-icon{width:28px!important;height:28px!important;flex-basis:28px!important}
+.bybit-maker-identity .verified-maker-icon{width:22px!important;height:22px!important;flex-basis:22px!important}
+.order-ads-management{padding:15px!important;margin-top:22px!important;border:1px solid #342b3e!important;border-radius:18px!important;background:linear-gradient(145deg,#17141d,#100f16)!important;box-shadow:none!important}
+.offer-management-heading{display:flex!important;align-items:center!important;justify-content:space-between!important;margin:0 0 12px!important;padding:0 1px!important}
+.offer-management-heading>div{display:flex;align-items:center;gap:12px}
+.offer-management-heading>div>span{color:#aa91c4;font-size:11px;font-weight:800}
+.offer-create-button{display:grid;place-items:center;width:38px;height:38px;border:1px solid #8650b4;border-radius:12px;background:linear-gradient(145deg,#8b4bc9,#6533a4);color:#fff;box-shadow:0 5px 15px #793acb33}
+.offer-create-button:active{transform:scale(.94)}
+.offer-management-list{display:flex;flex-direction:column;gap:10px}
+.offer-management-card{margin:0!important;padding:15px 13px!important;border:1px solid #342b3e!important;border-radius:16px!important;background:linear-gradient(145deg,#18141e,#100f16)!important;box-shadow:none!important;cursor:default!important}
+.offer-management-card:active{transform:none!important}
+.offer-management-card .bybit-order-title{margin-bottom:13px}
+.offer-management-card .bybit-order-title>b{font-size:13px}
+.offer-management-values{grid-template-columns:1.2fr 1fr .8fr!important;margin-bottom:12px!important}
+.offer-management-values b{font-size:10px!important}
+.offer-management-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:11px;border-top:1px solid #2d2634}
+.offer-management-actions button,.offer-management-actions select{width:100%;min-width:0;min-height:39px;padding:8px 10px;border:1px solid #43364f;border-radius:10px;background:#17131e;color:#d9c8e8;font-size:10px;font-weight:750}
+.offer-management-actions .delete-offer-button{grid-column:1/-1;border-color:#69404e;background:#26151d;color:#ed9cad}
+.offer-management-actions select{appearance:auto}
+.offer-composer-backdrop{z-index:10020!important;align-items:flex-end!important;padding:0!important}
+.offer-composer-modal{width:min(100%,560px)!important;max-height:92dvh!important;overflow-y:auto!important;padding:21px 16px calc(22px + env(safe-area-inset-bottom))!important;border-radius:24px 24px 0 0!important}
+.offer-composer-modal .p2p-create-panel{margin:0!important;padding:15px!important;border:1px solid #3b3047!important;border-radius:16px!important;background:#14111a!important}
+.offer-composer-modal .p2p-create-panel label{margin:13px 0 7px!important}
+.offer-composer-modal .market-input{min-height:45px}
+.offer-composer-modal .p2p-side-switch{margin-bottom:14px}
+@media(max-width:390px){.order-ads-management{padding:12px!important}.offer-management-card{padding:13px 11px!important}.offer-management-values{grid-template-columns:1fr 1fr!important}.offer-management-values>div:last-child{grid-column:1/-1}.offer-management-actions{grid-template-columns:1fr 1fr}.offer-management-actions button,.offer-management-actions select{font-size:9px;padding:8px 7px}}
