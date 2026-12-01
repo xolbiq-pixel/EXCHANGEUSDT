@@ -757,14 +757,14 @@ async function expireP2POrders() {
   const client = await pool.connect()
   try {
     await client.query('BEGIN')
-    const expired = await client.query("SELECT * FROM ex24_orders WHERE status IN ('created','accepted') AND expires_at IS NOT NULL AND expires_at<=now() FOR UPDATE SKIP LOCKED LIMIT 50")
+    const expired = await client.query("SELECT * FROM ex24_orders WHERE status IN ('created','accepted') AND expires_at IS NOT NULL AND expires_at<=now() LIMIT 50 FOR UPDATE SKIP LOCKED")
     for (const order of expired.rows) {
       if (order.escrow_status === 'held' && Number(order.escrow_amount)>0) {
         await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[order.seller_id])
         await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.seller_id,order.escrow_amount])
       }
       await client.query("UPDATE ex24_offers SET available_amount=available_amount+$1,status=CASE WHEN deleted_at IS NULL THEN 'active' ELSE status END WHERE id=$2",[order.amount,order.offer_id])
-      await client.query("UPDATE ex24_orders SET status='cancelled',escrow_status=CASE WHEN escrow_status='held' THEN 'refunded' ELSE status END,updated_at=now() WHERE id=$1",[order.id])
+      await client.query("UPDATE ex24_orders SET status='cancelled',escrow_status=CASE WHEN escrow_status='held' THEN 'refunded' ELSE escrow_status END,updated_at=now() WHERE id=$1",[order.id])
       await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[order.id,order.seller_id,'Время оплаты истекло. Ордер автоматически отменён, резерв тестовых USDT возвращён продавцу.'])
       await client.query("INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,'order_auto_expired',$2,$3)",[order.seller_id,String(order.id),JSON.stringify({reason:'45_minute_timeout'})])
     }
