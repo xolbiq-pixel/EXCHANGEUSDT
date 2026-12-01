@@ -93,6 +93,9 @@ function App() {
   const [offerMax, setOfferMax] = useState('')
   const [offerAvailable, setOfferAvailable] = useState('')
   const [offerTerms, setOfferTerms] = useState('')
+  const [orderOffer,setOrderOffer] = useState<Offer|null>(null)
+  const [orderRubAmount,setOrderRubAmount] = useState('')
+  const [orderSubmitting,setOrderSubmitting] = useState(false)
   const [marketLoading, setMarketLoading] = useState(false)
   const [marketQuote, setMarketQuote] = useState<MarketQuote | null>(null)
   const [marketQuoteError, setMarketQuoteError] = useState('')
@@ -183,20 +186,21 @@ function App() {
 
 
   const showNotice = (message: string) => { setNotice(message); window.setTimeout(() => setNotice(''), 2800) }
-  const createServerOrder = async (offer: Offer) => {
-    const price=Number(offer.price), minRub=Number(offer.min_amount)*price, maxRub=Math.min(Number(offer.max_amount),Number(offer.available_amount))*price
-    const entered = window.prompt('Сумма в RUB. Лимит: '+money(minRub)+'–'+money(maxRub)+' ₽', String(Math.ceil(minRub)))
-    if (entered === null) return
-    const rub=Number(entered.replace(',', '.'))
-    if (!Number.isFinite(rub) || rub <= 0) { showNotice('Укажи корректную сумму в RUB'); return }
+  const createServerOrder = (offer: Offer) => { setOrderOffer(offer); setOrderRubAmount('') }
+  const submitServerOrder = async () => {
+    if(!orderOffer || orderSubmitting) return
+    const rub=Number(orderRubAmount.replace(',','.')),price=Number(orderOffer.price)
+    const minRub=Number(orderOffer.min_amount)*price,maxRub=Math.min(Number(orderOffer.max_amount),Number(orderOffer.available_amount))*price
     const usdt=Number((rub/price).toFixed(2))
-    if (rub<minRub || rub>maxRub || usdt<Number(offer.min_amount) || usdt>Number(offer.max_amount) || usdt>Number(offer.available_amount)) { showNotice('Сумма не входит в лимиты объявления'); return }
+    if(!Number.isFinite(rub)||rub<=0||rub<minRub||rub>maxRub||usdt<Number(orderOffer.min_amount)||usdt>Number(orderOffer.max_amount)||usdt>Number(orderOffer.available_amount)){showNotice('Сумма должна быть в пределах '+money(minRub)+'–'+money(maxRub)+' ₽');return}
+    setOrderSubmitting(true)
     try {
-      await apiRequest('/api/orders', 'POST', { offer_id: offer.id, amount: usdt })
-      const [o, r] = await Promise.all([apiRequest('/api/offers'), apiRequest('/api/orders')])
-      setOffers(o.offers || []); setServerOrders(r.orders || []); setTab('Ордера')
+      await apiRequest('/api/orders', 'POST', { offer_id: orderOffer.id, amount: usdt })
+      const [o,r]=await Promise.all([apiRequest('/api/offers'),apiRequest('/api/orders')])
+      setOffers(o.offers||[]);setServerOrders(r.orders||[]);setTab('Ордера');setOrderOffer(null);setOrderRubAmount('')
       showNotice('Ордер создан: '+money(usdt)+' USDT · '+money(rub)+' ₽. Оплата выполняется отдельно.')
-    } catch (error: any) { showNotice('Ошибка заявки: ' + (error.message || 'API')) }
+    } catch(error:any){showNotice('Ошибка заявки: '+(error.message||'API'))}
+    finally{setOrderSubmitting(false)}
   }
   const publishOffer = async () => {
     const price=Number(offerPrice.replace(',','.')), minRub=Number(offerMin.replace(',','.')), maxRub=Number(offerMax.replace(',','.')), availableRub=Number(offerAvailable.replace(',','.'))
@@ -379,6 +383,7 @@ function App() {
 
 
     {brandPickerOpen&&<div className="zenvex-modal-backdrop brand-picker-backdrop" onClick={()=>setBrandPickerOpen(false)}><section className="brand-picker-modal" onClick={e=>e.stopPropagation()}><button className="zenvex-modal-close" onClick={()=>setBrandPickerOpen(false)} aria-label="Закрыть"><X size={18}/></button><span className="section-kicker">ZENVEX · BRAND LAB</span><h2>Выбери стиль ZENVEX</h2><p className="brand-picker-intro">Меняй варианты прямо здесь. Выбранный логотип и значок обмена применятся по всему приложению и сохранятся на этом устройстве.</p><div className="brand-picker-section"><div className="brand-picker-title"><b>10 вариантов логотипа</b><small>Выбери фирменный знак</small></div><div className="brand-picker-grid brand-picker-logos">{Array.from({length:10},(_,i)=><button key={i} className={'brand-option '+(brandVariant===i?'selected':'')} onClick={()=>setBrandVariant(i)}><BrandMark variant={i} size={52}/><span>Вариант {String(i+1).padStart(2,'0')}</span>{brandVariant===i&&<i><Check size={12}/></i>}</button>)}</div></div><div className="brand-picker-section"><div className="brand-picker-title"><b>10 значков RUB ⇄ USDT</b><small>Вместо эмодзи — фирменный символ</small></div><div className="brand-picker-grid brand-picker-swaps">{Array.from({length:10},(_,i)=><button key={i} className={'brand-option '+(swapVariant===i?'selected':'')} onClick={()=>setSwapVariant(i)}><SwapIcon variant={i}/><span>Вариант {String(i+1).padStart(2,'0')}</span>{swapVariant===i&&<i><Check size={12}/></i>}</button>)}</div></div><button className="primary-button brand-picker-done" onClick={()=>setBrandPickerOpen(false)}>Сохранить выбор</button></section></div>}
+    {orderOffer&&<div className="zenvex-modal-backdrop order-amount-backdrop" onClick={()=>{if(!orderSubmitting)setOrderOffer(null)}}><section className="zenvex-order-amount-modal" onClick={e=>e.stopPropagation()}><button className="zenvex-modal-close" onClick={()=>setOrderOffer(null)} aria-label="Закрыть"><X size={18}/></button><span className="section-kicker">ZENVEX · P2P ORDER</span><h2>{orderOffer.side==='sell'?'Купить USDT':'Продать USDT'}</h2><p className="order-amount-subtitle">Укажи сумму в рублях. Количество USDT рассчитается автоматически по курсу объявления.</p><div className="order-amount-rate"><span>Курс объявления</span><b>{money(Number(orderOffer.price))} ₽ <small>/ 1 USDT</small></b></div><label className="order-amount-label">Сумма к оплате · RUB</label><input autoFocus className="market-input order-rub-input" value={orderRubAmount} onChange={e=>setOrderRubAmount(e.target.value)} inputMode="decimal" placeholder="Например, 10 000"/><div className="order-amount-conversion"><span>Количество USDT</span><b>{Number(orderRubAmount)>0&&Number(orderOffer.price)>0?money(Number((Number(orderRubAmount.replace(',','.'))/Number(orderOffer.price)).toFixed(2))):'0'} USDT</b></div><div className="order-amount-limits">Лимиты: {money(Number(orderOffer.min_amount)*Number(orderOffer.price))}–{money(Math.min(Number(orderOffer.max_amount),Number(orderOffer.available_amount))*Number(orderOffer.price))} ₽</div><button className="primary-button" disabled={orderSubmitting||!orderRubAmount.trim()} onClick={submitServerOrder}>{orderSubmitting?'Создаём ордер…':'Продолжить'} <ArrowRight size={16}/></button></section></div>}
     {publicProfile&&<div className="zenvex-modal-backdrop" onClick={()=>setPublicProfile(null)}><section className="zenvex-profile-modal" onClick={e=>e.stopPropagation()}><button className="zenvex-modal-close" onClick={()=>setPublicProfile(null)} aria-label="Закрыть"><X size={18}/></button>{publicProfile.loading||profileLoading?<div className="empty-state">Загружаем профиль…</div>:publicProfile.error?<div className="empty-state">{publicProfile.error}</div>:<><div className="public-profile-head"><div className="profile-avatar-large">{(publicProfile.first_name||'U').slice(0,1).toUpperCase()}</div><div><span className="section-kicker">ZENVEX MEMBER</span><h2>{publicProfile.first_name||'Участник'}</h2><p>{publicProfile.username?'@'+publicProfile.username:'Участник Telegram'}</p></div></div><div className="profile-badges public-profile-badges">{publicProfile.verified_maker&&<button className="verified-maker-icon badge-trigger" title="Проверенный мейкер" aria-label="Проверенный мейкер" onClick={()=>setBadgeInfo('verified')}><VerifiedIcon size={18}/></button>}{['admin','superadmin'].includes(publicProfile.role)&&<button className="staff-badge staff-admin badge-trigger" onClick={()=>setBadgeInfo('admin')}><AdminIcon/> ADMIN</button>}{publicProfile.role==='operator'&&<span className="staff-badge staff-operator">◆ TEAM</span>}</div><div className="profile-rank-card"><div><span className="section-kicker">СТАТУС УЧАСТНИКА</span><b>{publicProfile.level}</b></div></div><div className="profile-kpi-grid"><div><small>ОБОРОТ</small><b>{money(Number(publicProfile.turnover_usdt||0))} USDT</b></div><div><small>ЗАВЕРШЕНО</small><b>{publicProfile.completed_orders}</b></div><div><small>РЕЙТИНГ</small><b>{publicProfile.rating_count?Number(publicProfile.rating_average).toFixed(1)+' ★':'—'}</b></div><div><small>АКТИВНЫЕ ПАРТНЁРЫ</small><b>{publicProfile.active_referrals}</b></div></div><div className="public-profile-footer">Участник ZENVEX · профиль открыт из P2P-сделки</div></>}</section></div>}
     {badgeInfo&&<div className="zenvex-modal-backdrop badge-modal-backdrop" onClick={()=>setBadgeInfo(null)}><section className="zenvex-badge-modal" onClick={e=>e.stopPropagation()}><button className="zenvex-modal-close" onClick={()=>setBadgeInfo(null)} aria-label="Закрыть"><X size={18}/></button><div className={'badge-modal-icon '+(badgeInfo==='verified'?'verified':'admin')}>{badgeInfo==='verified'?<VerifiedIcon size={34}/>:<AdminIcon size={34}/>}</div><span className="section-kicker">ZENVEX ACCOUNT BADGE</span><h2>{badgeInfo==='verified'?'Проверенный мейкер':'Администратор ZENVEX'}</h2><p>{badgeInfo==='verified'?'Подтверждённый активный участник партнёрской программы. Значок выдаётся автоматически, когда 25 приглашённых участников создали объявления и провели хотя бы по одной завершённой сделке с ненулевым оборотом.':'Сотрудник команды ZENVEX с административными правами. Может выполнять разрешённые действия по управлению ордерами и поддержке. Значок не означает, что пользователь является контрагентом или гарантом оплаты.'}</p><button className="secondary-button" onClick={()=>setBadgeInfo(null)}>Понятно</button></section></div>}
     {notice&&<div className="toast-panel" role="status"><Check size={15}/>{notice}</div>}
