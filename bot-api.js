@@ -137,7 +137,7 @@ async function handleUpdate(update) {
   const text = message.text.trim()
   if (text.startsWith('/start')) {
     if (pool && message.from?.id) {
-      const referralCode = text.split(/\\s+/)[1]?.slice(0,40) || null
+      const referralCode = text.split(' ')[1]?.slice(0,40) || null
       const telegramId = String(message.from.id)
       await pool.query(
         `INSERT INTO ex24_users (telegram_id,first_name,username,referral_code,referred_by)
