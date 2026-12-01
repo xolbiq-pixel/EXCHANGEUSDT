@@ -77,6 +77,7 @@ function App() {
   const [offerMax, setOfferMax] = useState('')
   const [offerAvailable, setOfferAvailable] = useState('')
   const [offerTerms, setOfferTerms] = useState('')
+  const [editingOfferId, setEditingOfferId] = useState<number|null>(null)
   const [orderOffer,setOrderOffer] = useState<Offer|null>(null)
   const [selectedOrder,setSelectedOrder] = useState<ServerOrder|null>(null)
   const [orderMessages,setOrderMessages] = useState<OrderMessage[]>([])
@@ -258,12 +259,27 @@ function App() {
     const min=Number((minRub/price).toFixed(6)), max=Number((maxRub/price).toFixed(6)), available=Number((availableRub/price).toFixed(6))
     if(min<=0||max<min||available<min){showNotice('После пересчёта по курсу лимиты должны быть не меньше 0,01 USDT');return}
     try {
-      await apiRequest('/api/offers', 'POST', { side: offerSide, price, min_amount:min, max_amount:max, available_amount:available, payment_methods: [], terms: offerTerms })
+      const payload = { side: offerSide, price, min_amount:min, max_amount:max, available_amount:available, payment_methods: [], terms: offerTerms }
+      if (editingOfferId) await apiRequest('/api/offers/'+editingOfferId,'PUT',payload)
+      else await apiRequest('/api/offers', 'POST', payload)
       const [o,m] = await Promise.all([apiRequest('/api/offers'),apiRequest('/api/offers?mine=1')])
       setOffers(o.offers || []); setMyOffers(m.offers || [])
-      setOfferPrice(''); setOfferMin(''); setOfferMax(''); setOfferAvailable(''); setOfferTerms('')
-      showNotice('Объявление опубликовано')
+      setOfferPrice(''); setOfferMin(''); setOfferMax(''); setOfferAvailable(''); setOfferTerms(''); setEditingOfferId(null)
+      showNotice(editingOfferId?'Объявление обновлено':'Объявление опубликовано')
     } catch (error: any) { showNotice('Не удалось опубликовать: ' + (error.message || 'API')) }
+  }
+  const editOffer = (offer: Offer) => {
+    setEditingOfferId(offer.id)
+    setOfferSide(offer.side)
+    setOfferPrice(String(offer.price))
+    setOfferMin(String(Number(offer.min_amount)*Number(offer.price)))
+    setOfferMax(String(Number(offer.max_amount)*Number(offer.price)))
+    setOfferAvailable(String(Number(offer.available_amount)*Number(offer.price)))
+    setOfferTerms(offer.terms||'')
+    document.querySelector('.p2p-create-panel')?.scrollIntoView({behavior:'smooth',block:'start'})
+  }
+  const cancelOfferEdit = () => {
+    setEditingOfferId(null);setOfferPrice('');setOfferMin('');setOfferMax('');setOfferAvailable('');setOfferTerms('')
   }
   const deleteOffer = async (offer: Offer) => {
     if (!window.confirm('Удалить объявление №'+offer.id+'? Оно исчезнет с рынка.')) return
@@ -385,18 +401,18 @@ function App() {
         <button className="order-open-button" onClick={e=>{e.stopPropagation();void openOrder(o)}}>Открыть ордер <ChevronRight size={14}/></button>
       </article>
     })}</div>
-    <details className="order-ads-management"><summary>Мои объявления · создать и управлять</summary>
+    <section className="order-ads-management"><div className="list-heading"><b>Мои объявления</b><span>{myOffers.length} · управление</span></div>
       <div className="p2p-create-panel">
-        <div className="p2p-panel-heading"><div><b>Создать объявление</b><small>Установи собственный курс и RUB-лимиты</small></div><span>НОВОЕ</span></div>
+        <div className="p2p-panel-heading"><div><b>{editingOfferId?`Редактировать объявление №${editingOfferId}`:'Новое объявление'}</b><small>Курс, лимиты и объём задаются в рублях</small></div><span>{editingOfferId?'ИЗМЕНЕНИЕ':'P2P'}</span></div>
         <div className="p2p-side-switch"><button className={offerSide==='buy'?'active':''} onClick={()=>setOfferSide('buy')}>Покупаю USDT</button><button className={offerSide==='sell'?'active':''} onClick={()=>setOfferSide('sell')}>Продаю USDT</button></div>
         <label>Цена за 1 USDT · RUB</label><input className="market-input" value={offerPrice} onChange={e=>setOfferPrice(e.target.value)} inputMode="decimal" placeholder="Укажи свой курс"/>
         <div className="offer-form-grid"><div><label>Мин. сумма · RUB</label><input className="market-input" value={offerMin} onChange={e=>setOfferMin(e.target.value)} inputMode="decimal" placeholder="Минимум ₽"/><small className="amount-convert-hint">≈ {Number(offerPrice)>0&&Number(offerMin)>0?money(Number(offerMin.replace(',','.'))/Number(offerPrice))+' USDT':'— USDT'}</small></div><div><label>Макс. сумма · RUB</label><input className="market-input" value={offerMax} onChange={e=>setOfferMax(e.target.value)} inputMode="decimal" placeholder="Максимум ₽"/><small className="amount-convert-hint">≈ {Number(offerPrice)>0&&Number(offerMax)>0?money(Number(offerMax.replace(',','.'))/Number(offerPrice))+' USDT':'— USDT'}</small></div></div>
         <label>Объём объявления · RUB</label><input className="market-input" value={offerAvailable} onChange={e=>setOfferAvailable(e.target.value)} inputMode="decimal" placeholder="Сколько рублей доступно"/><small className="amount-convert-hint">Объём в USDT: {Number(offerPrice)>0&&Number(offerAvailable)>0?money(Number(offerAvailable.replace(',','.'))/Number(offerPrice))+' USDT':'—'}</small>
         <label>Условия сделки</label><textarea className="market-input" rows={3} value={offerTerms} onChange={e=>setOfferTerms(e.target.value)} placeholder="Опиши условия обмена и важные детали"/>
-        <button className="primary-button" onClick={publishOffer}>Опубликовать объявление <ArrowRight size={16}/></button>
+        <div className="offer-form-actions"><button className="primary-button" onClick={publishOffer}>{editingOfferId?'Сохранить изменения':'Опубликовать объявление'} <ArrowRight size={16}/></button>{editingOfferId&&<button className="secondary-button" onClick={cancelOfferEdit}>Отмена</button>}</div>
       </div>
       <div className="list-heading"><b>Мои объявления</b><span>{myOffers.length}</span></div>
-      <div className="order-list">{myOffers.length===0?<div className="empty-state">У тебя пока нет объявлений.</div>:myOffers.map(o=><article className="staff-offer-row" key={o.id}><div className="staff-offer-info"><b>{o.side==='buy'?'Покупаю':'Продаю'} USDT · {money(Number(o.price))} ₽</b><small>Лимит {money(Number(o.min_amount)*Number(o.price))}–{money(Number(o.max_amount)*Number(o.price))} ₽ · доступно {money(Number(o.available_amount))} USDT</small><small>Статус: {o.status==='active'?'Активно':o.status==='paused'?'Пауза':'Закрыто'}</small></div><div className="staff-offer-actions"><select value={o.status} onChange={e=>apiRequest('/api/offers/'+o.id+'/status','POST',{status:e.target.value}).then(async()=>{const [m,f]=await Promise.all([apiRequest('/api/offers?mine=1'),apiRequest('/api/offers')]);setMyOffers(m.offers||[]);setOffers(f.offers||[]);showNotice('Статус объявления обновлён')}).catch(err=>showNotice('Не удалось изменить объявление: '+err.message))}><option value="active">Активно</option><option value="paused">Пауза</option><option value="closed">Закрыть</option></select><button className="delete-offer-button" onClick={()=>deleteOffer(o)} title="Удалить объявление"><LogOut size={14}/> Удалить</button></div></article>)}</div>
+      <div className="order-list">{myOffers.length===0?<div className="empty-state">У тебя пока нет объявлений.</div>:myOffers.map(o=><article className="staff-offer-row" key={o.id}><div className="staff-offer-info"><b>{o.side==='buy'?'Покупаю':'Продаю'} USDT · {money(Number(o.price))} ₽</b><small>Лимит {money(Number(o.min_amount)*Number(o.price))}–{money(Number(o.max_amount)*Number(o.price))} ₽ · доступно {money(Number(o.available_amount))} USDT</small><small>Статус: {o.status==='active'?'Активно':o.status==='paused'?'Пауза':'Закрыто'}</small></div><div className="staff-offer-actions"><button className="secondary-button" onClick={()=>editOffer(o)}>Редактировать</button><select value={o.status} onChange={e=>apiRequest('/api/offers/'+o.id+'/status','POST',{status:e.target.value}).then(async()=>{const [m,f]=await Promise.all([apiRequest('/api/offers?mine=1'),apiRequest('/api/offers')]);setMyOffers(m.offers||[]);setOffers(f.offers||[]);showNotice('Статус объявления обновлён')}).catch(err=>showNotice('Не удалось изменить объявление: '+err.message))}><option value="active">Активно</option><option value="paused">Пауза</option><option value="closed">Закрыть</option></select><button className="delete-offer-button" onClick={()=>deleteOffer(o)} title="Удалить объявление"><LogOut size={14}/> Удалить</button></div></article>)}</div>
     </details>
     <div className="home-info-note"><ShieldCheck size={17}/><span>Чат доступен только участникам сделки. Не переходи в сторонние мессенджеры и не сообщай коды Telegram.</span></div>
   </section>
