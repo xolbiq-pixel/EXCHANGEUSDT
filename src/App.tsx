@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Activity, ArrowDownUp, ArrowRight, Bell, Check, ChevronRight, CircleHelp, Copy, Headphones, Home, LogOut, ShieldCheck, Users, Wallet, X } from 'lucide-react'
+import { Activity, ArrowDownUp, ArrowRight, Bell, Check, ChevronRight, CircleHelp, ClipboardList, Copy, Headphones, Home, LogOut, ShieldCheck, Users, Wallet, X } from 'lucide-react'
 
 declare global {
   interface Window {
@@ -14,11 +14,12 @@ type ServerOrder = { id: number; offer_id: number; buyer_id: string; seller_id: 
 type ReferralPerson = { first_name: string; username?: string | null; created_at: string; published_offer?: boolean; turnover_rub?: string | number; is_active?: boolean }
 type SupportConversation = {telegram_id:string;first_name:string;username?:string|null;last_message:string;last_direction:'in'|'out';last_at:string;message_count:number}
 type SupportMessage = {id:number;direction:'in'|'out';message:string;created_at:string}
+type MarketQuote = { configured?: boolean; price?: number; best_buy?: number | null; best_sell?: number | null; source?: string; stale?: boolean; status?: string; sampled_at?: string; history?: Array<{price: string | number; best_buy?: string | number | null; best_sell?: string | number | null; sampled_at: string}> }
 type AdminUser = { telegram_id: string; first_name: string; username?: string | null; role: string; level_override?: string | null; created_at: string; turnover_rub: string; turnover_usdt?: string; completed_orders: number; referrals: number; rating_average: string; rating_count: number; verified_maker_override?: boolean; effective_verified_maker?: boolean; active_referrals?: number; effective_level?: string }
 const API_URL = 'https://ex24-telegram-api.onrender.com'
 
 const navItems: { label: Tab; icon: typeof Home }[] = [
-  { label: 'Обмен', icon: Home }, { label: 'Ордера', icon: Activity }, { label: 'Объявления', icon: ArrowDownUp }, { label: 'Рефералы', icon: Users }, { label: 'Профиль', icon: Wallet },
+  { label: 'Обмен', icon: Home }, { label: 'Ордера', icon: ClipboardList }, { label: 'Объявления', icon: ArrowDownUp }, { label: 'Рефералы', icon: Users }, { label: 'Профиль', icon: Wallet },
 ]
 const money = (n: number, digits = 2) => n.toLocaleString('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: digits })
 const dateTime = (n: number) => new Date(n).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
@@ -33,19 +34,19 @@ const BrandMark = ({variant=0,className='',size=64}:{variant?:number;className?:
 {variant===4&&<><circle cx="50" cy="50" r="43" stroke="#9D5AFF" strokeWidth="3"/><circle cx="50" cy="50" r="34" stroke="#63349A" strokeWidth="1.5"/><path d="M26 30H77L40 64H72L62 75H23L60 41H21L26 30Z" fill="url(#brand-grad)"/></>}
 {variant===5&&<><path d="M20 24H80M20 24 80 76M80 76H20" stroke="url(#brand-grad)" strokeWidth="9" strokeLinecap="square"/><path d="M80 24 20 76" stroke="#E6C5FF" strokeWidth="3"/></>}
 {variant===6&&<><path d="M50 6 91 29V71L50 94 9 71V29L50 6Z" fill="#171020" stroke="#7845B5" strokeWidth="2"/><path d="M26 29H76L38 50 76 71H26L64 50 26 29Z" fill="url(#brand-grad)"/></>}
-{variant===7&&<><path d="M50 5 91 28V72L50 95 9 72V28L50 5Z" fill="#130D1D" stroke="#B879FF" strokeWidth="3" strokeLinejoin="round"/><path d="M50 12 84 31V69L50 88 16 69V31L50 12Z" stroke="#6D39B4" strokeWidth="1.4"/><path d="M27 29H73L27 71H73" stroke="#4B2477" strokeWidth="15" strokeLinecap="square" strokeLinejoin="miter"/><path d="M27 27H73L27 69H73" stroke="url(#brand-grad)" strokeWidth="10" strokeLinecap="square" strokeLinejoin="miter"/><path d="M29 25H69" stroke="#F8E6FF" strokeWidth="1.8" opacity=".95"/></>}
+{variant===7&&<><path d="M50 5 91 28V72L50 95 9 72V28L50 5Z" fill="#130D1D" stroke="#B879FF" strokeWidth="3" strokeLinejoin="round"/><path d="M50 12 84 31V69L50 88 16 69V31L50 12Z" stroke="#6D39B4" strokeWidth="1.4"/><path d="M27 28H73V37L43 63H73V72H27V63L57 37H27Z" fill="url(#brand-grad)" stroke="#F8E6FF" strokeWidth="1.1" strokeLinejoin="miter"/></>}
 {variant===8&&<><path d="M50 7 87 22V52C87 72 71 86 50 94 29 86 13 72 13 52V22L50 7Z" fill="#20132E" stroke="#9E5BE8" strokeWidth="3"/><path d="M29 31H73L40 63H70L61 73H26L60 41H25L29 31Z" fill="url(#brand-grad)"/></>}
 {variant===9&&<><path d="M15 21 50 6 85 21V79L50 94 15 79V21Z" stroke="#A96BFF" strokeWidth="3"/><path d="M26 28H76L39 50 76 72H26L63 50 26 28Z" fill="url(#brand-grad)"/><circle cx="50" cy="50" r="5" fill="#F5DDFF"/></>}
 </svg>
 const SwapIcon = ({variant=0}:{variant?:number}) => <svg className={'pair-swap-icon pair-swap-v'+variant} width="25" height="25" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-<circle cx="16" cy="16" r="14.5" fill="#1B1028" stroke="#8650B8" strokeWidth="1.2"/>
+{variant!==6&&<circle cx="16" cy="16" r="14.5" fill="#1B1028" stroke="#8650B8" strokeWidth="1.2"/>}
 {variant===0&&<><path d="M7 11h17l-4-4m4 4-4 4M25 21H8l4 4m-4-4 4-4" stroke="#D3A5FF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></>}
 {variant===1&&<><path d="M7 12c0-4 4-6 8-6h9m0 0-4-4m4 4-4 4M25 20c0 4-4 6-8 6H8m0 0 4-4m-4 4 4 4" stroke="#D3A5FF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></>}
 {variant===2&&<><path d="M11 7v17m0 0-4-4m4 4 4-4M21 25V8m0 0-4 4m4-4 4 4" stroke="#D3A5FF" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></>}
 {variant===3&&<><path d="M6 12h19m0 0-5-5m5 5-5 5M26 20H7m0 0 5-5m-5 5 5 5" stroke="#D3A5FF" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"/></>}
 {variant===4&&<><path d="M8 11a9 9 0 0 1 16-4l2 3m0 0-5-1m5 1-1-5M24 21a9 9 0 0 1-16 4l-2-3m0 0 5 1m-5-1 1 5" stroke="#D3A5FF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></>}
 {variant===5&&<><path d="M8 10h16m0 0-4-4m4 4-4 4M24 22H8m0 0 4 4m-4-4 4-4" stroke="#D3A5FF" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" transform="rotate(-35 16 16)"/></>}
-{variant===6&&<><path d="M7 10h18m0 0-4-4m4 4-4 4M25 22H7m0 0 4 4m-4-4 4-4" stroke="#D3A5FF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><path d="M16 4v24" stroke="#8650B8" strokeWidth="1" strokeDasharray="2 3"/></>}
+{variant===6&&<><path d="M24.5 12.5a9.2 9.2 0 0 0-15.8-5.8L6 9.5m0 0V4.8m0 4.7h4.7M7.5 19.5a9.2 9.2 0 0 0 15.8 5.8L26 22.5m0 0v4.7m0-4.7h-4.7" stroke="#DDB7FF" strokeWidth="2.35" strokeLinecap="round" strokeLinejoin="round"/></>}
 {variant===7&&<><path d="M7 13h13m0 0-3-3m3 3-3 3M25 19H12m0 0 3-3m-3 3 3 3" stroke="#D3A5FF" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"/><circle cx="16" cy="16" r="3" fill="#A96BFF"/></>}
 {variant===8&&<><path d="M8 12h16m0 0-4-4m4 4-4 4M24 20H8m0 0 4 4m-4-4 4-4" stroke="#D3A5FF" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/><circle cx="16" cy="16" r="14.5" stroke="#B56BFF" strokeWidth="1.4" strokeDasharray="3 3"/></>}
 {variant===9&&<><path d="M9 8h14l-4-4m4 4-4 4M23 24H9l4 4m-4-4 4-4" stroke="#D3A5FF" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/><path d="M16 3v26" stroke="#A96BFF" strokeWidth="1.4" opacity=".7"/></>}
@@ -93,6 +94,8 @@ function App() {
   const [offerAvailable, setOfferAvailable] = useState('')
   const [offerTerms, setOfferTerms] = useState('')
   const [marketLoading, setMarketLoading] = useState(false)
+  const [marketQuote, setMarketQuote] = useState<MarketQuote | null>(null)
+  const [marketQuoteError, setMarketQuoteError] = useState('')
   const [supportOpen, setSupportOpen] = useState(false)
   const [supportMessage, setSupportMessage] = useState('')
   const [supportSending, setSupportSending] = useState(false)
@@ -133,6 +136,21 @@ function App() {
       .finally(() => { if (alive) setMarketLoading(false) })
     return () => { alive = false }
   }, [authStatus, authUser?.role])
+  useEffect(() => {
+    if (authStatus !== 'verified') return
+    let alive = true
+    const refreshQuote = async () => {
+      try {
+        const quote = await apiRequest('/api/market/usdt-rub')
+        if (alive) { setMarketQuote(quote); setMarketQuoteError('') }
+      } catch (error: any) {
+        if (alive) setMarketQuoteError(error?.message || 'Рыночные данные временно недоступны')
+      }
+    }
+    void refreshQuote()
+    const timer = window.setInterval(refreshQuote, 15000)
+    return () => { alive = false; window.clearInterval(timer) }
+  }, [authStatus])
   useEffect(() => {
     if(authStatus!=='verified') return
     let alive=true
@@ -227,12 +245,37 @@ function App() {
   if (!window.Telegram?.WebApp || (authStatus === 'failed' && authError === 'Telegram не передал initData')) return <main className="telegram-only-screen"><div className="telegram-only-card"><div className="brand-mark">Z</div><div className="eyebrow">ZENVEX · DIGITAL ASSETS</div><h1>Открой ZENVEX в Telegram</h1><p>Для входа нужен защищённый запуск из бота. Вернись в бот @ZENVEXagent и нажми «Открыть ZENVEX».</p><a className="secondary-button" href="https://t.me/ZENVEXagent">Открыть основной бот</a><button className="secondary-button auth-retry" onClick={()=>{setAuthStatus('checking');setAuthError('');setAuthRetry(x=>x+1)}}>Повторить вход</button><span className="demo-pill"><span /> TELEGRAM MINI APP</span></div></main>
 
   const visibleOrders = orderFilter==='all' ? serverOrders : serverOrders.filter(o=>orderFilter==='open'?['created','accepted'].includes(o.status):['completed','cancelled','disputed'].includes(o.status))
-  const renderExchange = () => <section className="page-section trading-home">
+  const renderExchange = () => {
+    const history = (marketQuote?.history || []).map(point => Number(point.price)).filter(value => Number.isFinite(value) && value > 0)
+    const currentPrice = Number(marketQuote?.price || 0)
+    if (currentPrice > 0 && (!history.length || Math.abs(history[history.length - 1] - currentPrice) > 0.000001)) history.push(currentPrice)
+    const minPrice = history.length ? Math.min(...history) : 0
+    const maxPrice = history.length ? Math.max(...history) : 0
+    const spread = Math.max(maxPrice - minPrice, currentPrice * 0.0008, 0.01)
+    const chartCoords = history.map((value, index) => {
+      const x = history.length < 2 ? 160 : 8 + index * (304 / (history.length - 1))
+      const y = 84 - ((value - (minPrice - spread * 0.12)) / (spread * 1.24)) * 70
+      return [x, Math.max(8, Math.min(92, y))]
+    })
+    const chartLine = chartCoords.map(([x,y],index) => (index ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1)).join(' ')
+    const chartArea = chartLine ? chartLine + ' L 312 100 L 8 100 Z' : ''
+    const firstPrice = history[0] || currentPrice
+    const changePct = firstPrice > 0 && currentPrice > 0 ? ((currentPrice - firstPrice) / firstPrice) * 100 : 0
+    const quoteTime = marketQuote?.sampled_at ? new Date(marketQuote.sampled_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',second:'2-digit'}) : '—'
+    return <section className="page-section trading-home">
     <div className="p2p-home-hero">
       <div className="p2p-home-brand"><BrandMark variant={brandVariant} size={86}/><div><span className="section-kicker">ZENVEX · P2P EXCHANGE</span><h1>P2P <em>ОБМЕН</em></h1><p>RUB <b><SwapIcon variant={swapVariant}/></b> USDT</p></div></div>
       <div className="p2p-home-tags"><span><i/> Быстрый обмен</span><span><ShieldCheck size={12}/> Сделки между участниками</span><span><ArrowDownUp size={12}/> TRC20 · USDT</span></div>
       <button className="brand-picker-open" onClick={()=>setBrandPickerOpen(true)}>ВЫБРАТЬ ЛОГОТИП И ЗНАЧОК <ChevronRight size={13}/></button>
     </div>
+    <section className="p2p-live-chart" aria-label="Рыночный курс USDT к рублю">
+      <div className="p2p-chart-head"><div><span className="section-kicker">LIVE MARKET DATA</span><h2>USDT <i>/</i> RUB</h2></div><span className={'p2p-chart-status '+(marketQuote?.price&&!marketQuote.stale?'live':'stale')}><i/>{marketQuote?.price?(marketQuote.stale?'ЗАДЕРЖКА':'LIVE'):'НЕТ ДАННЫХ'}</span></div>
+      {marketQuote?.price ? <>
+        <div className="p2p-chart-price"><b>{money(currentPrice,2)} ₽</b><span className={changePct>=0?'up':'down'}>{changePct>=0?'+':''}{changePct.toFixed(2)}% <small>за период графика</small></span></div>
+        <div className="p2p-chart-canvas"><svg viewBox="0 0 320 100" preserveAspectRatio="none" role="img" aria-label="История реальных рыночных котировок"><defs><linearGradient id="market-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ad6bff" stopOpacity=".34"/><stop offset="1" stopColor="#ad6bff" stopOpacity="0"/></linearGradient></defs><path className="p2p-chart-area" d={chartArea} fill="url(#market-area)"/><path className="p2p-chart-line" d={chartLine} fill="none" stroke="#b879ff" strokeWidth="2.2" vectorEffect="non-scaling-stroke"/><circle className="p2p-chart-last-dot" cx={chartCoords.length?chartCoords[chartCoords.length-1][0]:160} cy={chartCoords.length?chartCoords[chartCoords.length-1][1]:50} r="3"/></svg></div>
+        <div className="p2p-chart-foot"><span>Покупка: <b>{marketQuote.best_buy?money(Number(marketQuote.best_buy),2)+' ₽':'—'}</b></span><span>Продажа: <b>{marketQuote.best_sell?money(Number(marketQuote.best_sell),2)+' ₽':'—'}</b></span><small>Источник: {marketQuote.source||'Рыночные котировки'} · обновлено {quoteTime}</small></div>
+      </> : <div className="p2p-chart-empty"><b>{marketQuoteError?'Котировки временно недоступны':'Загружаем реальные котировки'}</b><p>{marketQuoteError||'График появится после получения первых рыночных данных. Значения не подменяются фиксированным курсом.'}</p></div>}
+    </section>
     <div className="p2p-home-actions">
       <button className="p2p-home-action p2p-home-buy" onClick={()=>{setMarketSide('sell');setTab('Объявления')}}><span className="p2p-action-index">01 / BUY</span><span className="p2p-action-main"><b>Купить USDT</b><ArrowRight size={20}/></span><small>Оплата RUB · выбрать продавца</small></button>
       <button className="p2p-home-action p2p-home-sell" onClick={()=>{setMarketSide('buy');setTab('Объявления')}}><span className="p2p-action-index">02 / SELL</span><span className="p2p-action-main"><b>Продать USDT</b><ArrowRight size={20}/></span><small>Получить RUB · выбрать покупателя</small></button>
@@ -247,8 +290,9 @@ function App() {
       </article>)}
       {!offers.length&&<div className="p2p-home-empty"><div className="p2p-empty-mark"><BrandMark variant={brandVariant} size={38}/></div><b>Пока нет активных объявлений</b><p>Новые предложения участников появятся здесь.</p><button className="secondary-button" onClick={()=>setTab('Объявления')}>Открыть объявления</button></div>}
     </div>
-    <div className="p2p-home-shortcuts"><button onClick={()=>setTab('Ордера')}><Activity size={18}/><span><b>Мои ордера</b><small>{serverOrders.length} сделок и заявок</small></span><ChevronRight size={17}/></button><button onClick={()=>setTab('Рефералы')}><Users size={18}/><span><b>Партнёрская программа</b><small>{referralCount} приглашённых</small></span><ChevronRight size={17}/></button></div>
+    <div className="p2p-home-shortcuts"><button onClick={()=>setTab('Ордера')}><ClipboardList size={18}/><span><b>Мои ордера</b><small>{serverOrders.length} сделок и заявок</small></span><ChevronRight size={17}/></button><button onClick={()=>setTab('Рефералы')}><Users size={18}/><span><b>Партнёрская программа</b><small>{referralCount} приглашённых</small></span><ChevronRight size={17}/></button></div>
   </section>
+  }
   const renderOrders = () => <section className="page-section orders-page bybit-page">
     <div className="page-heading"><span className="section-kicker">ZENVEX · P2P P2P</span><h1>Ордера<span>.</span></h1><p>Создавай объявления или управляй своими сделками.</p></div>
     <div className="p2p-create-panel">
