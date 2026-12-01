@@ -233,7 +233,7 @@ async function route(req, res) {
         : await pool.query(`SELECT o.*, u.first_name AS owner_name FROM ex24_offers o JOIN ex24_users u ON u.telegram_id=o.owner_id WHERE o.status='active' ORDER BY o.created_at DESC LIMIT 100`)
       return send(res, 200, { ok: true, offers: result.rows })
     }
-    const offerStatusMatch = req.url.match(/^\\/api\\/offers\\/(\\d+)\\/status$/)
+    const offerStatusMatch = req.url.match(/^\/api\/offers\/(\d+)\/status$/)
     if (req.method === 'POST' && offerStatusMatch) {
       if (!['operator','admin','superadmin'].includes(user.role)) return send(res,403,{ok:false,code:'STAFF_REQUIRED'})
       const b = await readBody(req)
