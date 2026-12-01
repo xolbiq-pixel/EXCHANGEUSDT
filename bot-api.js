@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS ex24_offers (
   status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','paused','closed')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+ALTER TABLE ex24_offers ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
 CREATE TABLE IF NOT EXISTS ex24_orders (
   id BIGSERIAL PRIMARY KEY, offer_id BIGINT NOT NULL REFERENCES ex24_offers(id),
   buyer_id TEXT NOT NULL REFERENCES ex24_users(telegram_id),
