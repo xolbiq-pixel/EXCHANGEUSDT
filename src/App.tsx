@@ -348,6 +348,17 @@ function App() {
         </article>)}
       </div>
       <div className="p2p-home-shortcuts"><button onClick={()=>setTab('Ордера')}><ClipboardList size={18}/><span><b>Мои ордера</b><small>{serverOrders.length} сделок и заявок</small></span><ChevronRight size={17}/></button><button onClick={()=>setTab('Рефералы')}><Users size={18}/><span><b>Партнёрская программа</b><small>{referralCount} приглашённых</small></span><ChevronRight size={17}/></button></div>
+      <section className="zenvex-home-faq">
+        <div className="zenvex-section-label"><span>HELP CENTER / 04</span><i>ANSWERS</i></div>
+        <h2>Частые вопросы</h2>
+        <p className="zenvex-faq-intro">Коротко о том, как устроена торговля на ZENVEX.</p>
+        <details className="zenvex-faq-item"><summary>Как начать торговать?</summary><p>Открой «Объявления», выбери покупку или продажу USDT, сравни курс и лимиты. Выбери подходящее предложение и создай ордер.</p></details>
+        <details className="zenvex-faq-item"><summary>Как разместить своё объявление?</summary><p>Перейди в раздел «Ордера» и открой создание объявления. Укажи направление, курс, лимиты, доступный объём и условия для контрагента.</p></details>
+        <details className="zenvex-faq-item"><summary>Как проходит сделка?</summary><p>После создания ордера следуй его статусам, общайся с контрагентом во встроенном чате и подтверждай действия только после самостоятельной проверки оплаты.</p></details>
+        <details className="zenvex-faq-item"><summary>Платформа хранит мои деньги?</summary><p>Нет. ZENVEX в текущем режиме помогает находить контрагентов и вести ордера. Не отправляй средства на адреса или реквизиты, которые не проверил самостоятельно.</p></details>
+        <details className="zenvex-faq-item"><summary>Что делать, если возник спор?</summary><p>Открой нужный ордер и используй доступное действие апелляции. Сохрани подтверждения и переписку по сделке.</p></details>
+        <div className="zenvex-faq-support"><span><Headphones size={18}/></span><div><b>Нужна помощь?</b><small>Команда поддержки на связи через Telegram</small></div><button onClick={()=>setSupportOpen(true)}>Написать <ArrowRight size={15}/></button></div>
+      </section>
     </section>
   }
   const updateOrderStatus = async (orderId:number,status:'accepted'|'completed'|'cancelled'|'disputed') => {
@@ -361,17 +372,7 @@ function App() {
   }
   const renderOrders = () => <section className="page-section orders-page bybit-page">
     <div className="page-heading"><span className="section-kicker">ZENVEX · P2P DESK</span><h1>Ордера<span>.</span></h1><p>Все твои сделки, сообщения и статусы в одном месте.</p></div>
-      <section className="zenvex-home-faq">
-        <div className="zenvex-section-label"><span>HELP CENTER / 04</span><i>ANSWERS</i></div>
-        <h2>Частые вопросы</h2>
-        <p className="zenvex-faq-intro">Коротко о том, как устроена торговля на ZENVEX.</p>
-        <details className="zenvex-faq-item"><summary>Как начать торговать?</summary><p>Открой «Объявления», выбери покупку или продажу USDT, сравни курс и лимиты. Выбери подходящее предложение и создай ордер.</p></details>
-        <details className="zenvex-faq-item"><summary>Как разместить своё объявление?</summary><p>Перейди в раздел «Ордера» и открой создание объявления. Укажи направление, курс, лимиты, доступный объём и условия для контрагента.</p></details>
-        <details className="zenvex-faq-item"><summary>Как проходит сделка?</summary><p>После создания ордера следуй его статусам, общайся с контрагентом во встроенном чате и подтверждай действия только после самостоятельной проверки оплаты.</p></details>
-        <details className="zenvex-faq-item"><summary>Платформа хранит мои деньги?</summary><p>Нет. ZENVEX в текущем режиме помогает находить контрагентов и вести ордера. Не отправляй средства на адреса или реквизиты, которые не проверил самостоятельно.</p></details>
-        <details className="zenvex-faq-item"><summary>Что делать, если возник спор?</summary><p>Открой нужный ордер и используй доступное действие апелляции. Сохрани подтверждения и переписку по сделке.</p></details>
-        <div className="zenvex-faq-support"><span><Headphones size={18}/></span><div><b>Нужна помощь?</b><small>Команда поддержки на связи через Telegram</small></div><button onClick={()=>setSupportOpen(true)}>Написать <ArrowRight size={15}/></button></div>
-      </section>
+
 
     <div className="orders-tabs bybit-status-tabs"><button className={orderFilter==='open'?'active':''} onClick={()=>setOrderFilter('open')}>Открытые <i>{serverOrders.filter(o=>['created','accepted','paid'].includes(o.status)).length}</i></button><button className={orderFilter==='closed'?'active':''} onClick={()=>setOrderFilter('closed')}>Закрытые <i>{serverOrders.filter(o=>['completed','cancelled'].includes(o.status)).length}</i></button><button className={orderFilter==='appeals'?'active':''} onClick={()=>setOrderFilter('appeals')}>На апелляции <i>{serverOrders.filter(o=>o.status==='disputed').length}</i></button></div>
     <div className="orders-subfilters"><span>Все сделки</span><span>Покупка и продажа USDT</span></div>
