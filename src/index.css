@@ -681,3 +681,9 @@ button,a,.p2p-ad-card,.bybit-order,.referral-person-card,.profile-menu-list>butt
   .bybit-maker-identity{flex:1 1 auto;width:auto;flex-wrap:nowrap}
   .bybit-maker-identity>div{flex:0 1 auto}
 }
+
+
+/* Keep the order amount dialog above Telegram Mini App navigation and cards */
+.order-amount-backdrop{z-index:10000!important;align-items:center;overflow-y:auto;overscroll-behavior:contain}
+.zenvex-order-amount-modal{max-height:calc(100dvh - 40px);overflow-y:auto;overscroll-behavior:contain}
+.bybit-maker-bottom>button{position:relative;z-index:2;min-height:42px;touch-action:manipulation;cursor:pointer}
