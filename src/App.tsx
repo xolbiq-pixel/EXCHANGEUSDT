@@ -139,7 +139,7 @@ function App() {
     </div>
     <div className="home-summary-row"><div><small>Мои сделки</small><b>{serverOrders.length}</b><button onClick={()=>setTab('Ордера')}>Открыть ордера <ChevronRight size={14}/></button></div><div><small>Мои объявления</small><b>{myOffers.filter(o=>o.status==='active').length}</b><button onClick={()=>setTab('Ордера')}>Управлять <ChevronRight size={14}/></button></div></div>
     <div className="home-level-card"><div><span className="section-kicker">ТВОЙ СТАТУС</span><b>{profileStats.level}</b><small>Оборот по завершённым сделкам: {money(profileStats.turnover_rub)} ₽</small></div><div className="level-mark">✦</div></div>
-    <div className="home-links-grid"><button onClick={()=>setTab('Рефералы')}><Users size={19}/><span><b>Рефералы</b><small>{referralCount} приглашено</small></span><ChevronRight size={16}/></button><button onClick={()=>setSupportOpen(true)}><Headphones size={19}/><span><b>Поддержка</b><small>Связаться с командой</small></span><ChevronRight size={16}/></button></div>
+    <div className="home-links-grid"><button onClick={()=>setTab('Рефералы')}><Users size={19}/><span><b>Рефералы</b><small>{referralCount} приглашено</small></span><ChevronRight size={16}/></button><button onClick={()=>{setTab('Профиль');setSupportOpen(true)}}><Headphones size={19}/><span><b>Поддержка</b><small>Связаться с командой</small></span><ChevronRight size={16}/></button></div>
     <div className="home-info-note"><ShieldCheck size={17}/><span>Курс и лимиты задаёт автор каждого объявления. Проверяй условия перед созданием заявки.</span></div>
   </section>
     const renderOrders = () => <section className="page-section orders-page bybit-page">
