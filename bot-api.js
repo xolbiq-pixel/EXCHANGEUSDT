@@ -136,7 +136,7 @@ async function handleUpdate(update) {
   if (!message.text) return
   const text = message.text.trim()
   if (text === '/id') {
-    await telegram('sendMessage', { chat_id: message.chat.id, text: 'Твой Telegram ID: ' + String(message.from.id) + '\\nОн нужен для настройки прав владельца.' })
+    await telegram('sendMessage', { chat_id: message.chat.id, text: 'Твой Telegram ID: ' + String(message.from.id) + '\nОн нужен для настройки прав владельца.' })
     return
   }
   if (text.startsWith('/grantadmin')) {
@@ -144,8 +144,8 @@ async function handleUpdate(update) {
       await telegram('sendMessage', { chat_id: message.chat.id, text: 'Команда доступна только владельцу проекта.' })
       return
     }
-    const targetId = text.split(/\\s+/)[1]
-    if (!/^\\d{5,20}$/.test(targetId || '')) {
+    const targetId = text.split(/\s+/)[1]
+    if (!/^\d{5,20}$/.test(targetId || '')) {
       await telegram('sendMessage', { chat_id: message.chat.id, text: 'Формат: /grantadmin TELEGRAM_ID' })
       return
     }
