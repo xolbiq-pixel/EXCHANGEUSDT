@@ -58,6 +58,14 @@ CREATE TABLE IF NOT EXISTS ex24_orders (
 );
 ALTER TABLE ex24_orders DROP CONSTRAINT IF EXISTS ex24_orders_status_check;
 ALTER TABLE ex24_orders ADD CONSTRAINT ex24_orders_status_check CHECK (status IN ('created','accepted','paid','completed','cancelled','disputed'));
+ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ;
+ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS fee_rate NUMERIC(8,6) NOT NULL DEFAULT 0.001;
+ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS fee_amount NUMERIC(18,6) NOT NULL DEFAULT 0;
+ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS escrow_amount NUMERIC(18,6) NOT NULL DEFAULT 0;
+ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS escrow_status TEXT NOT NULL DEFAULT 'none';
+UPDATE ex24_orders SET expires_at=created_at + interval '45 minutes' WHERE expires_at IS NULL AND status IN ('created','accepted');
+CREATE INDEX IF NOT EXISTS ex24_orders_expiry_idx ON ex24_orders(status,expires_at);
+CREATE TABLE IF NOT EXISTS ex24_p2p_fees (id BIGSERIAL PRIMARY KEY, order_id BIGINT NOT NULL UNIQUE REFERENCES ex24_orders(id), amount NUMERIC(18,6) NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now());
 CREATE TABLE IF NOT EXISTS ex24_order_messages (
   id BIGSERIAL PRIMARY KEY,
   order_id BIGINT NOT NULL REFERENCES ex24_orders(id) ON DELETE CASCADE,
@@ -617,25 +625,26 @@ async function route(req, res) {
     }
     if (req.method === 'POST' && req.url === '/api/orders') {
       const b = await readBody(req), offerId = Number(b.offer_id), amount = safeNumber(b.amount)
-      if (!Number.isSafeInteger(offerId)) return send(res, 400, { ok: false, code: 'INVALID_OFFER' })
+      if (!Number.isSafeInteger(offerId) || amount <= 0) return send(res, 400, { ok: false, code: 'INVALID_ORDER' })
       const client = await pool.connect()
       try {
         await client.query('BEGIN')
-        const result = await client.query("SELECT * FROM ex24_offers WHERE id=$1 AND status='active' FOR UPDATE", [offerId])
+        const result = await client.query("SELECT * FROM ex24_offers WHERE id=$1 AND status='active' AND deleted_at IS NULL FOR UPDATE", [offerId])
         if (!result.rows.length) { await client.query('ROLLBACK'); return send(res, 404, { ok: false, code: 'OFFER_NOT_FOUND' }) }
         const offer = result.rows[0]
         if (offer.owner_id === user.id) { await client.query('ROLLBACK'); return send(res, 400, { ok: false, code: 'OWN_OFFER' }) }
         if (amount < Number(offer.min_amount) || amount > Number(offer.max_amount) || amount > Number(offer.available_amount)) { await client.query('ROLLBACK'); return send(res, 400, { ok: false, code: 'AMOUNT_OUT_OF_RANGE' }) }
         const buyer = offer.side === 'sell' ? user.id : offer.owner_id
         const seller = offer.side === 'sell' ? offer.owner_id : user.id
-        const created = await client.query('INSERT INTO ex24_orders (offer_id,buyer_id,seller_id,amount,price) VALUES ($1,$2,$3,$4,$5) RETURNING *', [offerId,buyer,seller,amount,offer.price])
+        await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[seller])
+        const reserve = await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance-$2,updated_at=now() WHERE telegram_id=$1 AND test_balance >= $2 RETURNING telegram_id',[seller,amount])
+        if (!reserve.rowCount) { await client.query('ROLLBACK'); return send(res, 409, { ok:false, code:'INSUFFICIENT_SELLER_TEST_BALANCE', message:'Недостаточно тестовых USDT для резерва. Пополните тестовый баланс.' }) }
+        const created = await client.query("INSERT INTO ex24_orders (offer_id,buyer_id,seller_id,amount,price,expires_at,fee_rate,escrow_amount,escrow_status) VALUES ($1,$2,$3,$4,$5,now()+interval '45 minutes',0.001,$4,'held') RETURNING *", [offerId,buyer,seller,amount,offer.price])
         await client.query("UPDATE ex24_offers SET available_amount=available_amount-$1, status=CASE WHEN available_amount-$1=0 THEN 'closed' ELSE status END WHERE id=$2", [amount,offerId])
+        await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[created.rows[0].id,user.id,'Сделка создана. На оплату отведено 45 минут. USDT продавца зарезервированы в тестовом режиме.'])
         await client.query('COMMIT')
-        return send(res, 201, { ok: true, order: created.rows[0], notice: 'Заявка сохранена. Оплата и перевод USDT не выполняются приложением; статус заявки не подтверждает оплату.' })
-      } catch (error) {
-        await client.query('ROLLBACK')
-        throw error
-      } finally { client.release() }
+        return send(res, 201, { ok: true, order: created.rows[0], notice: 'Тестовый резерв создан. RUB переводятся напрямую между участниками; реальный USDT-перевод пока не подключён.' })
+      } catch (error) { await client.query('ROLLBACK'); throw error } finally { client.release() }
     }
     const orderMessagesMatch = req.url.match(/^\/api\/orders\/(\d+)\/messages$/)
     if (orderMessagesMatch && ['GET','POST'].includes(req.method)) {
@@ -671,7 +680,22 @@ async function route(req, res) {
         else if (action === 'cancel' && ['created','accepted'].includes(order.status)) next = 'cancelled'
         else if (action === 'appeal' && ['created','accepted','paid'].includes(order.status)) next = 'disputed'
         else { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'ACTION_NOT_ALLOWED'}) }
-        if (action === 'cancel') await client.query('UPDATE ex24_offers SET available_amount=available_amount+$1 WHERE id=$2',[order.amount,order.offer_id])
+        if (action === 'cancel') {
+          if (order.escrow_status === 'held' && Number(order.escrow_amount)>0) {
+            await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[order.seller_id])
+            await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.seller_id,order.escrow_amount])
+          }
+          await client.query("UPDATE ex24_offers SET available_amount=available_amount+$1, status=CASE WHEN deleted_at IS NULL THEN 'active' ELSE status END WHERE id=$2",[order.amount,order.offer_id])
+        }
+        if (action === 'complete') {
+          if (order.escrow_status !== 'held' || Number(order.escrow_amount) < Number(order.amount)) { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'ESCROW_NOT_HELD'}) }
+          const fee = Number((Number(order.amount)*0.001).toFixed(6)), buyerCredit = Number((Number(order.amount)-fee).toFixed(6))
+          await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[order.buyer_id])
+          await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.buyer_id,buyerCredit])
+          await client.query('INSERT INTO ex24_p2p_fees(order_id,amount) VALUES($1,$2)',[order.id,fee])
+          await client.query("UPDATE ex24_orders SET escrow_status='released',fee_amount=$2 WHERE id=$1",[order.id,fee])
+        }
+        if (action === 'cancel') await client.query("UPDATE ex24_orders SET escrow_status=CASE WHEN escrow_status='held' THEN 'refunded' ELSE escrow_status END WHERE id=$1",[order.id])
         const updated = await client.query('UPDATE ex24_orders SET status=$1,updated_at=now() WHERE id=$2 RETURNING *',[next,order.id])
         await client.query('INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,$2,$3,$4)',[user.id,'order_action',String(order.id),JSON.stringify({action,from:order.status,to:next})])
         await client.query('COMMIT')
@@ -727,6 +751,28 @@ async function route(req, res) {
     return send(res, 500, { ok: false, code: 'INTERNAL_ERROR' })
   }
 }
+
+async function expireP2POrders() {
+  if (!pool) return
+  const client = await pool.connect()
+  try {
+    await client.query('BEGIN')
+    const expired = await client.query("SELECT * FROM ex24_orders WHERE status IN ('created','accepted') AND expires_at IS NOT NULL AND expires_at<=now() FOR UPDATE SKIP LOCKED LIMIT 50")
+    for (const order of expired.rows) {
+      if (order.escrow_status === 'held' && Number(order.escrow_amount)>0) {
+        await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[order.seller_id])
+        await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.seller_id,order.escrow_amount])
+      }
+      await client.query("UPDATE ex24_offers SET available_amount=available_amount+$1,status=CASE WHEN deleted_at IS NULL THEN 'active' ELSE status END WHERE id=$2",[order.amount,order.offer_id])
+      await client.query("UPDATE ex24_orders SET status='cancelled',escrow_status=CASE WHEN escrow_status='held' THEN 'refunded' ELSE status END,updated_at=now() WHERE id=$1",[order.id])
+      await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[order.id,order.seller_id,'Время оплаты истекло. Ордер автоматически отменён, резерв тестовых USDT возвращён продавцу.'])
+      await client.query("INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,'order_auto_expired',$2,$3)",[order.seller_id,String(order.id),JSON.stringify({reason:'45_minute_timeout'})])
+    }
+    await client.query('COMMIT')
+  } catch (error) { await client.query('ROLLBACK'); console.error('P2P_ORDER_EXPIRY_FAILED:',error.message) } finally { client.release() }
+}
+
+setInterval(() => { void expireP2POrders() }, 30000).unref?.()
 
 const server = http.createServer((req,res) => { void route(req,res) })
 server.listen(PORT, '0.0.0.0', async () => {
