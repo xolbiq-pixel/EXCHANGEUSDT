@@ -118,21 +118,7 @@ async function authenticate(req) {
 async function handleUpdate(update) {
   const message = update.message
   if (!message?.chat?.id) return
-  if (message.contact) {
-    const contact = message.contact
-    if (contact.user_id && String(contact.user_id) === String(message.from?.id) && pool) {
-      await pool.query(
-        `INSERT INTO ex24_users (telegram_id, first_name, username, phone, phone_shared_at)
-         VALUES ($1,$2,$3,$4,now())
-         ON CONFLICT (telegram_id) DO UPDATE SET phone=EXCLUDED.phone, phone_shared_at=now(), updated_at=now()`,
-        [String(message.from.id), String(message.from.first_name || ''), message.from.username || null, contact.phone_number]
-      )
-      await telegram('sendMessage', { chat_id: message.chat.id, text: 'Номер успешно привязан к твоему аккаунту EX24. Теперь можно открыть приложение.', reply_markup: { inline_keyboard: [[{ text: 'Открыть EX24', web_app: { url: APP_URL } }]] }, });
-    } else {
-      await telegram('sendMessage', { chat_id: message.chat.id, text: 'Поделиться можно только собственным контактом. Нажми кнопку ниже и отправь свой номер.', reply_markup: { keyboard: [[{ text: 'Поделиться номером', request_contact: true }]], resize_keyboard: true, one_time_keyboard: true } })
-    }
-    return
-  }
+  // EX24 does not collect or require phone numbers. Ignore shared contacts.
   if (!message.text) return
   const text = message.text.trim()
   if (text === '/id') {
@@ -279,7 +265,7 @@ async function route(req, res) {
         throw error
       } finally { client.release() }
     }
-    const orderStatusMatch = req.url.match(/^\\/api\\/orders\\/(\\d+)\\/status$/)
+    const orderStatusMatch = req.url.match(/^\/api\/orders\/(\d+)\/status$/)
     if (req.method === 'POST' && orderStatusMatch) {
       if (!['operator','admin','superadmin'].includes(user.role)) return send(res,403,{ok:false,code:'STAFF_REQUIRED'})
       const b = await readBody(req)
