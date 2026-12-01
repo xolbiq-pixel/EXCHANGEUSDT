@@ -206,23 +206,36 @@ function App() {
     catch { showNotice(value) }
   }
 
-  if (!window.Telegram?.WebApp || (authStatus === 'failed' && authError === 'Telegram не передал initData')) return <main className="telegram-only-screen"><div className="telegram-only-card"><div className="brand-mark">Z</div><div className="eyebrow">ZENVEX · DIGITAL ASSETS</div><h1>Открой ZENVEX в Telegram</h1><p>Для входа нужен защищённый запуск из бота. Вернись в основной бот @EXCHANGEUSDTagent и нажми «Открыть ZENVEX».</p><a className="secondary-button" href="https://t.me/EXCHANGEUSDTagent">Открыть основной бот</a><button className="secondary-button auth-retry" onClick={()=>{setAuthStatus('checking');setAuthError('');setAuthRetry(x=>x+1)}}>Повторить вход</button><span className="demo-pill"><span /> TELEGRAM MINI APP</span></div></main>
+  if (!window.Telegram?.WebApp || (authStatus === 'failed' && authError === 'Telegram не передал initData')) return <main className="telegram-only-screen"><div className="telegram-only-card"><div className="brand-mark">Z</div><div className="eyebrow">ZENVEX · DIGITAL ASSETS</div><h1>Открой ZENVEX в Telegram</h1><p>Для входа нужен защищённый запуск из бота. Вернись в бот @ZENVEXagent и нажми «Открыть ZENVEX».</p><a className="secondary-button" href="https://t.me/ZENVEXagent">Открыть основной бот</a><button className="secondary-button auth-retry" onClick={()=>{setAuthStatus('checking');setAuthError('');setAuthRetry(x=>x+1)}}>Повторить вход</button><span className="demo-pill"><span /> TELEGRAM MINI APP</span></div></main>
 
   const visibleOrders = orderFilter==='all' ? serverOrders : serverOrders.filter(o=>orderFilter==='open'?['created','accepted'].includes(o.status):['completed','cancelled','disputed'].includes(o.status))
   const renderExchange = () => <section className="page-section new-home">
-    <div className="exchange-hero"><div className="home-brandline"><span className="section-kicker">ZENVEX · DIGITAL ASSETS</span><span className="online-indicator"><i/> P2P MARKET</span></div><div className="hero-copy"><h1>Обменивай.<br/><span>Свободно.</span></h1><p>Покупай и продавай USDT напрямую у участников рынка.</p></div><div className="hero-coin">₮<span>USDT</span></div><div className="hero-bottom"><span><i/> Сделки между пользователями</span><span>RUB / USDT</span></div></div>
-    <div className="home-title"><span className="section-kicker">БЫСТРЫЙ ДОСТУП</span><h2>Начни обмен</h2><p>Выбери направление — рынок покажет доступные объявления.</p></div>
-    <div className="home-actions-grid">
-      <button className="home-action buy-action" onClick={()=>{setMarketSide('sell');setTab('Объявления')}}><span>01 / BUY</span><b>Купить USDT <ArrowRight size={18}/></b><small>Выбрать продавца · RUB → USDT</small></button>
-      <button className="home-action sell-action" onClick={()=>{setMarketSide('buy');setTab('Объявления')}}><span>02 / SELL</span><b>Продать USDT <ArrowRight size={18}/></b><small>Выбрать покупателя · USDT → RUB</small></button>
+    <div className="home-welcome">
+      <div><span className="section-kicker">P2P · RUB / USDT</span><h1>Обмен без лишнего.<br/><em>На твоих условиях.</em></h1><p>Покупай и продавай USDT напрямую у других участников ZENVEX.</p></div>
+      <div className="home-orb">₮<small>USDT</small></div>
     </div>
-    <div className="wallet-home-card"><div className="wallet-home-head"><span className="section-kicker">ZENVEX WALLET</span><span className="wallet-status">TRON · TEST MODE</span></div><div className="wallet-balance"><small>Тестовый баланс</small><b>{money(Number(walletBalance),6)} TEST USDT</b><span>Учебный баланс · не имеет денежной стоимости</span></div><div className="wallet-actions"><button disabled={walletBusy} onClick={testCredit}><ArrowDownUp size={18}/><span><b>Тестовое пополнение</b><small>Начислить учебные токены</small></span><ChevronRight size={16}/></button><button disabled={walletBusy} onClick={testWithdraw}><Wallet size={18}/><span><b>Тестовый вывод</b><small>Списать токены из симулятора</small></span><ChevronRight size={16}/></button></div><p>Сеть TRON Shasta: {shastaStatus===null?'проверяем…':shastaStatus.online?'подключена · блок #'+shastaStatus.block:'нет ответа'}. Только чтение сети. Это пока симулятор: адресов, on-chain депозитов и переводов нет.</p>{walletTransactions.length>0&&<div className="wallet-test-history"><b>Последние операции</b>{walletTransactions.slice(0,5).map((tx:any)=><div key={tx.id}><span>{tx.kind==='test_credit'?'Тестовое пополнение':'Тестовый вывод'}<small>{dateTime(new Date(tx.created_at).getTime())}</small></span><strong>{tx.kind==='test_credit'?'+':'−'}{money(Number(tx.amount),6)} TEST USDT</strong></div>)}</div>}</div>
-    <div className="home-summary-row"><div><small>Мои сделки</small><b>{serverOrders.length}</b><button onClick={()=>setTab('Ордера')}>Открыть ордера <ChevronRight size={14}/></button></div><div><small>Мои объявления</small><b>{myOffers.filter(o=>o.status==='active').length}</b><button onClick={()=>setTab('Ордера')}>Управлять <ChevronRight size={14}/></button></div></div>
-    <div className="home-level-card"><div><span className="section-kicker">ТВОЙ СТАТУС</span><b>{profileStats.level}</b><small>Оборот по завершённым сделкам: {money(profileStats.turnover_rub)} ₽</small></div><div className="level-mark">✦</div></div>
-    <div className="home-links-grid"><button onClick={()=>setTab('Рефералы')}><Users size={19}/><span><b>Рефералы</b><small>{referralCount} приглашено</small></span><ChevronRight size={16}/></button><button onClick={()=>{setTab('Профиль');setSupportOpen(true)}}><Headphones size={19}/><span><b>Поддержка</b><small>Связаться с командой</small></span><ChevronRight size={16}/></button></div>
-    <div className="home-info-note"><ShieldCheck size={17}/><span>Курс и лимиты задаёт автор каждого объявления. Проверяй условия перед созданием заявки.</span></div>
+    <div className="home-quick-label"><span>БЫСТРЫЙ СТАРТ</span><span>01 — 02</span></div>
+    <div className="home-actions-grid">
+      <button className="home-action buy-action" onClick={()=>{setMarketSide('sell');setTab('Объявления')}}><span>01 / BUY USDT</span><b>Купить USDT <ArrowRight size={18}/></b><small>Оплатить рублями · выбрать продавца</small></button>
+      <button className="home-action sell-action" onClick={()=>{setMarketSide('buy');setTab('Объявления')}}><span>02 / SELL USDT</span><b>Продать USDT <ArrowRight size={18}/></b><small>Получить рубли · выбрать покупателя</small></button>
+    </div>
+    <div className="home-section-head"><div><span className="section-kicker">LIVE P2P MARKET</span><h2>Свежие объявления</h2></div><button className="text-link" onClick={()=>setTab('Объявления')}>Все объявления <ArrowRight size={15}/></button></div>
+    <div className="home-offers">
+      {offers.slice(0,3).map(offer=><article className="home-offer" key={offer.id}>
+        <div className="home-offer-top"><span className={offer.side==='sell'?'offer-kind buy-kind':'offer-kind sell-kind'}>{offer.side==='sell'?'ПРОДАЁТ USDT':'ПОКУПАЕТ USDT'}</span><span className="home-maker">{offer.verified_maker?'✓ Проверен':'P2P участник'}</span></div>
+        <div className="home-offer-price"><b>{money(Number(offer.price))} ₽</b><span>за 1 USDT</span></div>
+        <div className="home-offer-meta"><span>Лимит {money(Number(offer.min_amount))}–{money(Number(offer.max_amount))} USDT</span><span>Доступно {money(Number(offer.available_amount))}</span></div>
+        <button onClick={()=>createServerOrder(offer)}>Открыть предложение <ArrowRight size={15}/></button>
+      </article>)}
+      {!offers.length&&<div className="empty-state"><b>Пока нет активных объявлений</b><span>Здесь появятся предложения участников рынка.</span><button className="secondary-button" onClick={()=>setTab('Объявления')}>Перейти к объявлениям</button></div>}
+    </div>
+    <div className="home-stats">
+      <button onClick={()=>setTab('Ордера')}><span>МОИ СДЕЛКИ</span><b>{serverOrders.length}</b><small>История и статусы <ArrowRight size={13}/></small></button>
+      <button onClick={()=>setTab('Объявления')}><span>МОИ ОБЪЯВЛЕНИЯ</span><b>{myOffers.filter(o=>o.status==='active').length}</b><small>Управление P2P <ArrowRight size={13}/></small></button>
+    </div>
+    <div className="home-bottom-card"><div className="home-bottom-icon"><ShieldCheck size={21}/></div><div><b>Проверяй условия до сделки</b><p>Курс, лимиты и способы оплаты задаёт автор объявления. Общайся и подтверждай действия только внутри понятного процесса сделки.</p></div></div>
   </section>
-    const renderOrders = () => <section className="page-section orders-page bybit-page">
+  const renderOrders = () => <section className="page-section orders-page bybit-page">
     <div className="page-heading"><span className="section-kicker">ZENVEX · P2P EXCHANGE</span><h1>Ордера<span>.</span></h1><p>Создавай объявления или управляй своими сделками.</p></div>
     <div className="p2p-create-panel">
       <div className="p2p-panel-heading"><div><b>Создать объявление</b><small>Установи собственный курс и лимиты</small></div><span>НОВОЕ</span></div>
