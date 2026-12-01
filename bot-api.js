@@ -254,7 +254,7 @@ async function route(req, res) {
       const result = await pool.query(`SELECT o.*, b.first_name AS buyer_name, s.first_name AS seller_name FROM ex24_orders o JOIN ex24_users b ON b.telegram_id=o.buyer_id JOIN ex24_users s ON s.telegram_id=o.seller_id ORDER BY o.created_at DESC LIMIT 200`)
       return send(res,200,{ok:true,orders:result.rows})
     }
-    const levelMatch = req.url.match(/^\\/api\\/admin\\/users\\/(\\d+)\\/level$/)
+    const levelMatch = req.url.match(/^\/api\/admin\/users\/(\d+)\/level$/)
     if (req.method === 'POST' && levelMatch) {
       if (user.role !== 'superadmin') return send(res,403,{ok:false,code:'SUPERADMIN_REQUIRED'})
       const b = await readBody(req)
