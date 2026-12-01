@@ -37,6 +37,7 @@ function App() {
   const [rate, setRate] = useState<number | null>(null)
   const [rateUpdated, setRateUpdated] = useState(Date.now())
   const [offers, setOffers] = useState<Offer[]>([])
+  const [myOffers, setMyOffers] = useState<Offer[]>([])
   const [serverOrders, setServerOrders] = useState<ServerOrder[]>([])
   const [referralPeople, setReferralPeople] = useState<ReferralPerson[]>([])
   const [referralCount, setReferralCount] = useState(0)
@@ -52,6 +53,7 @@ function App() {
   const [supportOpen, setSupportOpen] = useState(false)
   const [supportMessage, setSupportMessage] = useState('')
   const [supportSending, setSupportSending] = useState(false)
+  const [authRetry, setAuthRetry] = useState(0)
 
   useEffect(() => {
     const initData = (window.Telegram?.WebApp as any)?.initData
@@ -65,7 +67,7 @@ function App() {
       })
       .catch((error) => { if (active) { setAuthError(error instanceof TypeError ? 'Сервер недоступен или CORS' : String(error?.message || 'NETWORK_ERROR')); setAuthStatus('failed') } })
     return () => { active = false }
-  }, [])
+  }, [authRetry])
   const initDataValue = () => (window.Telegram?.WebApp as any)?.initData || ''
   const apiRequest = async (path: string, method = 'GET', body?: unknown) => {
     const response = await fetch(API_URL + path, { method, headers: { 'content-type': 'application/json', 'X-Telegram-Init-Data': initDataValue() }, ...(body ? { body: JSON.stringify(body) } : {}) })
@@ -77,12 +79,12 @@ function App() {
     if (authStatus !== 'verified') return
     let alive = true
     setMarketLoading(true)
-    Promise.all([apiRequest('/api/offers'), apiRequest('/api/orders'), apiRequest('/api/referrals').catch(()=>null)])
-      .then(([offersResult, ordersResult, referralResult]) => { if (alive) { setOffers(offersResult.offers || []); setServerOrders(ordersResult.orders || []); if(referralResult){setReferralCount(referralResult.invited||0);setReferralPeople(referralResult.people||[])} } })
+    Promise.all([apiRequest('/api/offers'), apiRequest('/api/orders'), apiRequest('/api/referrals').catch(()=>null), ['operator','admin','superadmin'].includes(authUser?.role||'') ? apiRequest('/api/offers?mine=1').catch(()=>({offers:[]})) : Promise.resolve({offers:[]})])
+      .then(([offersResult, ordersResult, referralResult, mineResult]) => { if (alive) { setOffers(offersResult.offers || []); setMyOffers(mineResult.offers || []); setServerOrders(ordersResult.orders || []); if(referralResult){setReferralCount(referralResult.invited||0);setReferralPeople(referralResult.people||[])} } })
       .catch(error => { if (alive) showNotice('Не удалось загрузить рынок: ' + (error.message || 'ошибка API')) })
       .finally(() => { if (alive) setMarketLoading(false) })
     return () => { alive = false }
-  }, [authStatus])
+  }, [authStatus, authUser?.role])
   const userId = authUser?.id || (authStatus === 'checking' ? 'Проверка…' : 'Не подтверждён')
   const firstName = authUser?.first_name || 'Гость'
   const referralCode = authUser?.id ? 'EX24' + authUser.id.slice(-6) : 'EX24DEMO'
@@ -121,10 +123,14 @@ function App() {
     } catch (error: any) { showNotice('Ошибка заявки: ' + (error.message || 'API')) }
   }
   const publishOffer = async () => {
+    const price=Number(offerPrice.replace(',','.')), min=Number(offerMin.replace(',','.')), max=Number(offerMax.replace(',','.')), available=Number(offerAvailable.replace(',','.'))
+    if (![price,min,max,available].every(n=>Number.isFinite(n)&&n>0) || max<min || available<min) { showNotice('Проверь цену, лимиты и доступный объём'); return }
     try {
-      await apiRequest('/api/offers', 'POST', { side: offerSide, price: offerPrice, min_amount: offerMin, max_amount: offerMax, available_amount: offerAvailable, payment_methods: [], terms: offerTerms })
-      const o = await apiRequest('/api/offers'); setOffers(o.offers || []); setOfferTerms('')
-      showNotice('Объявление опубликовано в общем рынке')
+      await apiRequest('/api/offers', 'POST', { side: offerSide, price, min_amount:min, max_amount:max, available_amount:available, payment_methods: [], terms: offerTerms })
+      const [o,m] = await Promise.all([apiRequest('/api/offers'),apiRequest('/api/offers?mine=1')])
+      setOffers(o.offers || []); setMyOffers(m.offers || [])
+      setOfferPrice(''); setOfferMin(''); setOfferMax(''); setOfferAvailable(''); setOfferTerms('')
+      showNotice('Объявление опубликовано')
     } catch (error: any) { showNotice('Не удалось опубликовать: ' + (error.message || 'API')) }
   }
   const sendSupport = async () => {
@@ -163,6 +169,7 @@ function App() {
   </>  const visibleOrders = orderFilter==='all' ? serverOrders : serverOrders.filter(o=>orderFilter==='open'?['created','accepted'].includes(o.status):['completed','cancelled','disputed'].includes(o.status))
   const renderOrders = () => <section className="page-section orders-page">
     <div className="orders-title"><div><span className="section-kicker">LLOYD · P2P</span><h1>Ордера</h1></div><span className="orders-total">{serverOrders.length} всего</span></div>
+    {['operator','admin','superadmin'].includes(authUser?.role||'')&&<><div className="staff-order-heading"><div><b>Публикация ордера</b><small>Создай предложение для клиентов</small></div><span>СОТРУДНИК</span></div><div className="offer-create-card"><div className="home-trade-tabs"><button className={offerSide==='sell'?'selected':''} onClick={()=>setOfferSide('sell')}>Продаю USDT</button><button className={offerSide==='buy'?'selected':''} onClick={()=>setOfferSide('buy')}>Покупаю USDT</button></div><label>Курс за 1 USDT · RUB</label><input className="market-input" value={offerPrice} onChange={e=>setOfferPrice(e.target.value)} inputMode="decimal" placeholder="Например, 92.50"/><div className="offer-form-grid"><div><label>Минимум USDT</label><input className="market-input" value={offerMin} onChange={e=>setOfferMin(e.target.value)} inputMode="decimal" placeholder="100"/></div><div><label>Максимум USDT</label><input className="market-input" value={offerMax} onChange={e=>setOfferMax(e.target.value)} inputMode="decimal" placeholder="5000"/></div></div><label>Доступный объём USDT</label><input className="market-input" value={offerAvailable} onChange={e=>setOfferAvailable(e.target.value)} inputMode="decimal" placeholder="Общий объём"/><label>Условия сделки</label><textarea className="market-input" rows={3} value={offerTerms} onChange={e=>setOfferTerms(e.target.value)} placeholder="Способ оплаты, сроки и дополнительные условия"/><button className="primary-button" onClick={publishOffer}>Опубликовать ордер <ArrowRight size={16}/></button></div><div className="list-heading"><b>Мои объявления</b><span>{myOffers.length}</span></div><div className="order-list">{myOffers.length===0?<div className="empty-state">У тебя пока нет опубликованных объявлений.</div>:myOffers.map(o=><article className="staff-offer-row" key={o.id}><div><b>{o.side==='sell'?'Продажа':'Покупка'} USDT · {money(Number(o.price))} ₽</b><small>Лимит {money(Number(o.min_amount))}–{money(Number(o.max_amount))} USDT · доступно {money(Number(o.available_amount))}</small><small>Статус: {o.status==='active'?'Активно':o.status==='paused'?'Пауза':'Закрыто'}</small></div><select value={o.status} onChange={e=>apiRequest('/api/offers/'+o.id+'/status','POST',{status:e.target.value}).then(async()=>{const [m,f]=await Promise.all([apiRequest('/api/offers?mine=1'),apiRequest('/api/offers')]);setMyOffers(m.offers||[]);setOffers(f.offers||[]);showNotice('Статус объявления обновлён')}).catch(err=>showNotice('Не удалось изменить объявление: '+err.message))}><option value="active">Активно</option><option value="paused">Пауза</option><option value="closed">Закрыть</option></select></article>)}</div></>}
     <div className="orders-tabs"><button className={orderFilter==='all'?'active':''} onClick={()=>setOrderFilter('all')}>Все</button><button className={orderFilter==='open'?'active':''} onClick={()=>setOrderFilter('open')}>Активные</button><button className={orderFilter==='history'?'active':''} onClick={()=>setOrderFilter('history')}>История</button></div>
     <div className="orders-columns"><span>Ордер / дата</span><span>Сумма</span><span>Статус</span></div>
     <div className="order-list bybit-order-list">{visibleOrders.length===0?<div className="empty-state">Здесь появятся твои заявки после создания</div>:visibleOrders.map(o=><article className="bybit-order" key={o.id}>
@@ -172,7 +179,7 @@ function App() {
     </article>)}</div>
   </section>
 
-  const renderMarket = () => <section className="page-section"><div className="page-heading"><span className="section-kicker">P2P MARKET</span><h1>Рынок<span>.</span></h1><p>Общие объявления пользователей EX24.</p></div><div className="market-feature"><span className="section-kicker">TETHER · USDT/RUB</span><strong>{rate ? money(rate) + ' ₽' : '—'}</strong><span className="rate-caption">Справочная котировка · не цена объявления</span></div>{['operator','admin','superadmin'].includes(authUser?.role || '')&&<div className="inline-panel"><b>Опубликовать объявление</b><p>Доступно операторам и администраторам.</p><div className="mode-switch"><button className={offerSide==='sell'?'selected':''} onClick={()=>setOfferSide('sell')}>Продаю USDT</button><button className={offerSide==='buy'?'selected':''} onClick={()=>setOfferSide('buy')}>Покупаю USDT</button></div><label>Цена за 1 USDT</label><input className="market-input" value={offerPrice} onChange={e=>setOfferPrice(e.target.value)} inputMode="decimal"/><label>Мин. сумма USDT</label><input className="market-input" value={offerMin} onChange={e=>setOfferMin(e.target.value)} inputMode="decimal"/><label>Макс. сумма USDT</label><input className="market-input" value={offerMax} onChange={e=>setOfferMax(e.target.value)} inputMode="decimal"/><label>Общий доступный объём USDT</label><input className="market-input" value={offerAvailable} onChange={e=>setOfferAvailable(e.target.value)} inputMode="decimal"/><label>Условия (необязательно)</label><input className="market-input" value={offerTerms} onChange={e=>setOfferTerms(e.target.value)} placeholder="Условия сделки"/><button className="primary-button" onClick={publishOffer}>Опубликовать объявление <ArrowRight size={16}/></button></div>}<div className="list-heading"><b>Активные объявления</b><span>{offers.length} · SERVER</span></div>{marketLoading?<div className="empty-state">Загружаем объявления…</div>:offers.length===0?<div className="empty-state">Пока нет активных объявлений.</div>:<div className="order-list">{offers.map(o=><article className="order-item" key={o.id}><div className="order-icon"><ArrowDownUp size={17}/></div><div className="order-main"><b>{o.side==='sell'?'Продажа':'Покупка'} USDT · {money(Number(o.price))} ₽</b><span>{o.owner_name || 'Участник'} · объявление #{o.id}</span><span>Лимиты: {money(Number(o.min_amount))}–{money(Number(o.max_amount))} USDT · доступно {money(Number(o.available_amount))}</span>{o.terms&&<span>{o.terms}</span>}</div><div className="order-side"><button className="cancel-order" onClick={()=>createServerOrder(o)}>{o.side==='sell'?'Купить':'Продать'}</button></div></article>)}</div>}<div className="disclaimer-card"><ShieldCheck size={18}/><p>Заявки фиксируются в базе. Оплата и перевод USDT происходят вне приложения и не подтверждаются автоматически.</p></div></section>
+  const renderMarket = () => <section className="page-section"><div className="page-heading"><span className="section-kicker">P2P MARKET</span><h1>Рынок<span>.</span></h1><p>Общие объявления пользователей EX24.</p></div><div className="market-feature"><span className="section-kicker">TETHER · USDT/RUB</span><strong>{rate ? money(rate) + ' ₽' : '—'}</strong><span className="rate-caption">Справочная котировка · не цена объявления</span></div><div className="list-heading"><b>Активные объявления</b><span>{offers.length} · SERVER</span></div>{marketLoading?<div className="empty-state">Загружаем объявления…</div>:offers.length===0?<div className="empty-state">Пока нет активных объявлений.</div>:<div className="order-list">{offers.map(o=><article className="order-item" key={o.id}><div className="order-icon"><ArrowDownUp size={17}/></div><div className="order-main"><b>{o.side==='sell'?'Продажа':'Покупка'} USDT · {money(Number(o.price))} ₽</b><span>{o.owner_name || 'Участник'} · объявление #{o.id}</span><span>Лимиты: {money(Number(o.min_amount))}–{money(Number(o.max_amount))} USDT · доступно {money(Number(o.available_amount))}</span>{o.terms&&<span>{o.terms}</span>}</div><div className="order-side"><button className="cancel-order" onClick={()=>createServerOrder(o)}>{o.side==='sell'?'Купить':'Продать'}</button></div></article>)}</div>}<div className="disclaimer-card"><ShieldCheck size={18}/><p>Заявки фиксируются в базе. Оплата и перевод USDT происходят вне приложения и не подтверждаются автоматически.</p></div></section>
 
   const renderReferrals = () => <section className="page-section"><div className="page-heading"><span className="section-kicker">INVITE PROGRAM</span><h1>Рефералы<span>.</span></h1><p>Твой личный код приглашения и статистика.</p></div><div className="partner-hero"><div className="partner-symbol"><Users size={25}/></div><span className="section-kicker">YOUR INVITE CODE</span><h2>{referralCode}</h2><p>Приглашай друзей через Telegram. Новые регистрации по ссылке учитываются сервером. Денежные бонусы пока не начисляются.</p><button className="secondary-button" onClick={()=>copy('https://t.me/ll0yd_agent?start='+referralCode,'Реферальная ссылка')}><Copy size={15}/> Скопировать ссылку</button></div><div className="summary-card partner-stats"><div><span>Приглашённые</span><b>{referralCount}</b></div><div><span>Начислено</span><b>—</b></div></div><div className="list-heading"><b>Твои приглашения</b><span>{referralPeople.length} · SERVER</span></div><div className="order-list">{referralPeople.length===0?<div className="empty-state">Пока никто не зарегистрировался по твоей ссылке. Отправь её друзьям.</div>:referralPeople.map((p,i)=><article className="order-item" key={p.username||p.created_at+i}><div className="order-icon"><Users size={17}/></div><div className="order-main"><b>{p.first_name||'Пользователь Telegram'}</b><span>{p.username?'@'+p.username:'Без username'}</span><span>Регистрация: {new Date(p.created_at).toLocaleDateString('ru-RU')}</span></div><div className="order-side"><b className="green-text">Приглашён</b></div></article>)}</div><div className="inline-panel"><b>Правила реферальной программы</b><p>Сейчас считается факт регистрации по твоей ссылке. Денежные начисления и выплаты не включены, поэтому баланс бонусов не отображается как реальные деньги.</p></div></section>
 
