@@ -333,3 +333,26 @@ body{background:#020711;color:#f4f8ff}
 .inline-panel label{display:block;margin-top:10px;color:#a8c0d8;font-size:11px}
 .order-status-select{max-width:120px;padding:7px;border:1px solid #267eb6;border-radius:8px;background:#06182c;color:#8ce5ff;font-size:10px}
 @media(max-width:390px){.home-head{gap:8px}.home-head h1{font-size:25px}.home-rate{min-width:116px;padding:10px}.home-rate b{font-size:18px}.home-shortcuts{gap:6px}.home-shortcuts button{padding:11px 8px}}
+
+/* Staff order publishing: dedicated, mobile-first form */
+.staff-order-heading{display:flex;align-items:center;justify-content:space-between;margin:22px 0 10px;padding:0 2px}
+.staff-order-heading>div{display:flex;flex-direction:column;gap:4px}
+.staff-order-heading b{font:700 15px Manrope,sans-serif;color:#f1f8ff}
+.staff-order-heading small{font-size:10px;color:#8da8c4}
+.staff-order-heading>span{padding:6px 8px;border:1px solid #1c659a;border-radius:7px;background:#082746;color:#7bdcff;font-size:8px;font-weight:800;letter-spacing:.1em}
+.offer-create-card{padding:15px;border:1px solid #1b5687;border-radius:16px;background:linear-gradient(145deg,#0b2039,#061326);box-shadow:0 12px 30px #0005}
+.offer-create-card label{display:block;margin:13px 0 6px;color:#a8c0d8;font-size:11px;font-weight:600}
+.offer-create-card .market-input{margin:0;min-height:46px;background:#020c19!important;border:1px solid #20547e!important;color:#f4faff!important;font-size:14px;box-shadow:inset 0 1px 5px #0005}
+.offer-create-card textarea.market-input{min-height:78px;resize:vertical;line-height:1.45}
+.offer-create-card .market-input::placeholder{color:#607f9f;opacity:1}
+.offer-create-card .market-input:focus{border-color:#48c9ff!important;outline:none;box-shadow:0 0 0 2px #168bff28}
+.offer-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.staff-offer-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px;border-bottom:1px solid #153b60}
+.staff-offer-row:last-child{border-bottom:0}
+.staff-offer-row>div{display:flex;flex-direction:column;gap:5px;min-width:0}
+.staff-offer-row b{color:#edf7ff;font-size:11px}
+.staff-offer-row small{color:#86a3c2;font-size:9px;overflow-wrap:anywhere}
+.staff-offer-row select{max-width:118px;padding:9px 7px;border:1px solid #267eb6;border-radius:9px;background:#06182c;color:#8ce5ff;font-size:10px}
+.admin-panel .admin-howto{padding:11px;border:1px solid #17466f;border-radius:10px;background:#06172a;color:#a9c5df;font-size:10px;line-height:1.6}
+.auth-retry{margin-top:12px}
+@media(max-width:390px){.offer-form-grid{gap:7px}.offer-create-card{padding:12px}.staff-offer-row{align-items:flex-start}.staff-offer-row select{max-width:105px}}
