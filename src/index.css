@@ -532,3 +532,19 @@ button,a,.p2p-ad-card,.bybit-order,.referral-person-card,.profile-menu-list>butt
 .bybit-status-tabs button.active i{background:#7040a5;color:#fff}
 .bybit-order-grid>div:last-child b{color:#d9b7ff}
 @media(max-width:370px){.bybit-status-tabs button{font-size:10px;gap:4px;padding:10px 3px}}
+
+.order-amount-backdrop{z-index:120;align-items:center;padding:20px}
+.zenvex-order-amount-modal{position:relative;width:min(100%,430px);padding:24px 20px 20px;border:1px solid #68458b;border-radius:24px;background:radial-gradient(ellipse at 100% 0%,#8c4de52b,transparent 48%),linear-gradient(145deg,#1c1627,#100f18);box-shadow:0 24px 70px #000b,0 0 34px #914ee51e;animation:zenvex-rise .24s both}
+.zenvex-order-amount-modal h2{margin:8px 0 7px;font-family:Manrope,sans-serif;font-size:25px;letter-spacing:-.04em}
+.order-amount-subtitle{margin:0 0 17px;color:#a89db5;font-size:12px;line-height:1.55}
+.order-amount-rate{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 18px;padding:13px;border:1px solid #392c49;border-radius:13px;background:#14111c}
+.order-amount-rate span,.order-amount-conversion span{color:#a89db5;font-size:11px}
+.order-amount-rate b{color:#e6d3ff;font-size:14px;font-variant-numeric:tabular-nums}
+.order-amount-rate small{color:#a89db5;font-size:10px;font-weight:500}
+.order-amount-label{display:block;margin:0 0 7px;color:#d7c8e6;font-size:11px;font-weight:800}
+.order-rub-input{font-size:23px!important;font-weight:800!important;font-variant-numeric:tabular-nums}
+.order-amount-conversion{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:14px;border:1px solid #6d4692;border-radius:13px;background:linear-gradient(110deg,#281a38,#191322)}
+.order-amount-conversion b{color:#d5a9ff;font-family:Manrope,sans-serif;font-size:22px;font-variant-numeric:tabular-nums}
+.order-amount-limits{margin:10px 1px 17px;color:#92879f;font-size:10px}
+.zenvex-order-amount-modal .primary-button{width:100%;justify-content:center}
+.zenvex-order-amount-modal .primary-button:disabled{opacity:.5;cursor:not-allowed}
