@@ -8,7 +8,6 @@ declare global {
 }
 
 type Tab = 'Обмен' | 'Ордера' | 'Рынок' | 'Рефералы' | 'Профиль'
-type Mode = 'Покупка' | 'Продажа'
 type AuthUser = { id: string; first_name: string; username?: string | null; role?: string }
 type Offer = { id: number; owner_id: string; owner_name: string; side: 'buy' | 'sell'; price: string; min_amount: string; max_amount: string; available_amount: string; payment_methods: string[]; terms: string }
 type ServerOrder = { id: number; offer_id: number; buyer_id: string; seller_id: string; amount: string; price: string; status: string; created_at: string }
@@ -32,11 +31,9 @@ function App() {
   const [authStatus, setAuthStatus] = useState<'checking' | 'verified' | 'failed'>('checking')
   const [authError, setAuthError] = useState('')
   const [tab, setTab] = useState<Tab>('Обмен')
-  const [mode, setMode] = useState<Mode>('Покупка')
   const [amount, setAmount] = useState('100')
   const [notice, setNotice] = useState('')
   const [showFaq, setShowFaq] = useState(false)
-  const [clock, setClock] = useState(Date.now())
   const [rate, setRate] = useState<number | null>(null)
   const [rateUpdated, setRateUpdated] = useState(Date.now())
   const [offers, setOffers] = useState<Offer[]>([])
@@ -94,7 +91,6 @@ function App() {
     return Number.isFinite(n) && n > 0 && rate ? n * rate : 0
   }, [amount, rate])
 
-  useEffect(() => { const t = window.setInterval(() => setClock(Date.now()), 1000); return () => window.clearInterval(t) }, [])
 
   // A public indicative quote is informational only; it is not an executable exchange price.
   useEffect(() => {
