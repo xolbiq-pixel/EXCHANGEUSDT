@@ -430,3 +430,24 @@ body{background:#020711;color:#f4f8ff}
 .market-amount-field>div{display:flex;align-items:center;gap:8px}
 .market-amount-field input{width:100%;min-width:0;padding:8px 0;border:0;outline:0;background:transparent;color:#f4faff;font-size:22px;font-weight:700}
 .market-amount-field b{padding:8px 10px;border:1px solid #245e8b;border-radius:8px;color:#7adfff;font-size:10px}
+
+.order-rating-box{display:flex;flex-direction:column;gap:9px;margin-top:12px;padding:12px;border:1px solid #285d48;border-radius:12px;background:#0b2118}
+.order-rating-box>b{font-size:12px;color:#d9f7e8}
+.rating-stars{display:flex;gap:7px}
+.rating-stars button{border:0;background:transparent;color:#52645a;font-size:26px;padding:0 3px}
+.rating-stars button.selected{color:#ffd36b}
+.order-rating-box .market-input{width:100%;min-height:40px;padding:10px;border:1px solid #285d48;border-radius:9px;background:#08150f;color:#eef8f1;font-size:12px}
+.order-rating-box .secondary-button{width:100%;justify-content:center}
+.rating-sent{margin-top:10px;color:#7ed9a9;font-size:11px}
+.admin-overview{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.admin-overview b{padding:10px;border:1px solid #244c3b;border-radius:10px;background:#0b1711;color:#b8d8c6;font-size:10px}
+.admin-user-expanded{align-items:flex-start;gap:12px;padding:13px 0}
+.admin-user-main{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px}
+.admin-user-main b{color:#effaf3;font-size:12px}
+.admin-user-main span,.admin-user-main small{color:#91aa9b;font-size:9px;overflow-wrap:anywhere}
+.admin-user-controls{display:flex;flex-direction:column;gap:7px;width:132px;flex-shrink:0}
+.admin-user-controls select{width:100%;padding:8px 6px;border:1px solid #285b45;border-radius:8px;background:#0a1a12;color:#bfe9d0;font-size:9px}
+.admin-order-row{display:flex;flex-direction:column;gap:5px;padding:11px 0;border-bottom:1px solid #1d382b}
+.admin-order-row b{font-size:11px;color:#effaf3}
+.admin-order-row span,.admin-order-row small{font-size:9px;color:#9bb2a3}
+@media(max-width:370px){.admin-user-controls{width:112px}.admin-overview{grid-template-columns:1fr 1fr}}
