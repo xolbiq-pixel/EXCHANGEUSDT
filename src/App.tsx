@@ -255,7 +255,7 @@ function App() {
   const publishOffer = async () => {
     const price=Number(offerPrice.replace(',','.')), minRub=Number(offerMin.replace(',','.')), maxRub=Number(offerMax.replace(',','.')), availableRub=Number(offerAvailable.replace(',','.'))
     if (![price,minRub,maxRub,availableRub].every(n=>Number.isFinite(n)&&n>0) || maxRub<minRub || availableRub<minRub) { showNotice('Проверь курс, RUB-лимиты и доступный объём'); return }
-    const min=Number((minRub/price).toFixed(2)), max=Number((maxRub/price).toFixed(2)), available=Number((availableRub/price).toFixed(2))
+    const min=Number((minRub/price).toFixed(6)), max=Number((maxRub/price).toFixed(6)), available=Number((availableRub/price).toFixed(6))
     if(min<=0||max<min||available<min){showNotice('После пересчёта по курсу лимиты должны быть не меньше 0,01 USDT');return}
     try {
       await apiRequest('/api/offers', 'POST', { side: offerSide, price, min_amount:min, max_amount:max, available_amount:available, payment_methods: [], terms: offerTerms })
