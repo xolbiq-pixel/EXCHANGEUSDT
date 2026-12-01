@@ -135,13 +135,23 @@ async function handleUpdate(update) {
   if (!message.text) return
   const text = message.text.trim()
   if (text.startsWith('/start')) {
+    if (pool && message.from?.id) {
+      const referralCode = text.split(/\\s+/)[1]?.slice(0,40) || null
+      const telegramId = String(message.from.id)
+      await pool.query(
+        `INSERT INTO ex24_users (telegram_id,first_name,username,referral_code,referred_by)
+         VALUES ($1,$2,$3,$4,(SELECT telegram_id FROM ex24_users WHERE referral_code=$5 AND telegram_id<>$1 LIMIT 1))
+         ON CONFLICT (telegram_id) DO UPDATE SET first_name=EXCLUDED.first_name, username=EXCLUDED.username,
+         referred_by=COALESCE(ex24_users.referred_by,EXCLUDED.referred_by), updated_at=now()`,
+        [telegramId,String(message.from.first_name||''),message.from.username||null,'EX24'+telegramId.slice(-6),referralCode]
+      )
+    }
     await telegram('sendMessage', {
       chat_id: message.chat.id,
-      text: 'Добро пожаловать в EX24!\n\nНажми кнопку ниже, чтобы открыть приложение. Номер телефона не требуется. В приложении доступны аккаунт, P2P-объявления и заявки. Денежные переводы и хранение средств пока не подключены.',
+      text: 'Добро пожаловать в EX24!\\n\\nНажми кнопку ниже, чтобы открыть приложение. Номер телефона не требуется. В приложении доступны аккаунт, P2P-объявления и заявки. Денежные переводы и хранение средств пока не подключены.',
       reply_markup: { inline_keyboard: [[{ text: 'Открыть EX24', web_app: { url: APP_URL } }]] }
     })
-  }
-}
+  }}
 
 async function route(req, res) {
   const origin = req.headers.origin
