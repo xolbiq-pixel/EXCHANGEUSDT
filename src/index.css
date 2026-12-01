@@ -968,3 +968,37 @@ html,body,#root{background:#070b13!important;color:#f4f8ff!important}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* ZENVEX home refresh — balanced mark, richer blue/violet identity and visible motion */
+.p2p-home-brand{gap:16px!important;align-items:center!important}
+.p2p-home-brand>.brand-mark-svg{width:58px!important;height:58px!important;flex:0 0 58px!important;border-radius:17px;filter:drop-shadow(0 5px 16px #168bff55)!important}
+.p2p-home-brand h1{font-size:clamp(29px,7vw,39px)!important;letter-spacing:-.055em!important}
+.p2p-home-hero{padding:22px 19px!important;border-radius:25px!important;background:radial-gradient(ellipse at 86% 0%,#8d4cff30,transparent 42%),radial-gradient(ellipse at 4% 100%,#13c9ee1c,transparent 44%),linear-gradient(145deg,#101d32,#101426 68%,#17132a)!important;border-color:#31517b!important}
+.p2p-hero-copy{margin-top:20px!important;padding:14px 15px!important;border-left:3px solid #a56bff!important;background:linear-gradient(100deg,#8b4cff20,#168bff0b 70%,transparent)!important}
+.p2p-hero-eyebrow{color:#c39bff!important}
+.p2p-hero-copy>p{font-size:14px!important;line-height:1.62!important;color:#d4d9e8!important}
+.p2p-home-tags{gap:8px!important;flex-wrap:wrap!important}
+.p2p-home-tags>span{border-color:#514078!important;background:linear-gradient(135deg,#211b35,#121a2a)!important;color:#d9c8ff!important}
+.p2p-home-tags>span:first-child i{background:#b16cff!important;box-shadow:0 0 12px #a45bff!important}
+.p2p-benefits-panel{border-color:#3a3158!important;background:radial-gradient(ellipse at 100% 0%,#7942b326,transparent 42%),linear-gradient(145deg,#171426,#10131f 75%)!important}
+.p2p-trust-heading .section-kicker{color:#b78aff!important}
+.p2p-trust-grid article{border-color:#39304e!important;background:linear-gradient(145deg,#211a30,#131521)!important}
+.p2p-trust-icon{border-color:#7651a2!important;background:linear-gradient(145deg,#34234c,#17243a)!important;color:#c49aff!important}
+.p2p-trust-note{border-color:#51406c!important;background:#1a1728!important;color:#c8bfd8!important}
+.p2p-home-action{border-color:#3e5484!important;background:linear-gradient(140deg,#172b48,#17152c)!important;box-shadow:0 12px 30px #0005,inset 0 1px #ffffff12!important}
+.p2p-home-buy{background:radial-gradient(ellipse at 100% 0%,#168bff35,transparent 55%),linear-gradient(140deg,#142c48,#111827)!important}
+.p2p-home-sell{background:radial-gradient(ellipse at 100% 0%,#9c52ff30,transparent 55%),linear-gradient(140deg,#241a38,#151624)!important;border-color:#64447f!important}
+.p2p-home-buy .p2p-action-index,.p2p-home-buy .p2p-action-main svg{color:#65d9ff!important}
+.p2p-home-sell .p2p-action-index,.p2p-home-sell .p2p-action-main svg{color:#c18aff!important}
+.p2p-home-hero,.p2p-benefits-panel,.p2p-home-action{position:relative;overflow:hidden}
+.p2p-home-hero:after,.p2p-benefits-panel:after{content:"";position:absolute;inset:-1px;pointer-events:none;background:linear-gradient(112deg,transparent 20%,#ffffff0b 42%,transparent 60%);transform:translateX(-120%);animation:zenvex-home-sheen 8s ease-in-out infinite}
+.p2p-home-brand>.brand-mark-svg{animation:zenvex-home-mark 7s ease-in-out infinite!important}
+.p2p-benefits-panel{animation:zenvex-card-enter .7s .12s both}
+.p2p-trust-grid article{animation:zenvex-card-enter .55s both}
+.p2p-trust-grid article:nth-child(2){animation-delay:.08s}
+.p2p-trust-grid article:nth-child(3){animation-delay:.16s}
+@keyframes zenvex-home-mark{0%,100%{transform:translateY(0) rotate(-2deg);filter:drop-shadow(0 5px 12px #168bff44)}50%{transform:translateY(-3px) rotate(2deg);filter:drop-shadow(0 7px 19px #a45bff66)}}
+@keyframes zenvex-home-sheen{0%,15%{transform:translateX(-120%)}55%,100%{transform:translateX(120%)}}
+@media(max-width:390px){.p2p-home-brand{gap:13px!important}.p2p-home-brand>.brand-mark-svg{width:52px!important;height:52px!important;flex-basis:52px!important}.p2p-home-hero{padding:19px 15px!important}.p2p-hero-copy>p{font-size:13px!important}.p2p-trust-grid{gap:8px!important}.p2p-trust-grid article{padding:12px 9px!important}}
+@media(prefers-reduced-motion:reduce){.p2p-home-brand>.brand-mark-svg,.p2p-home-hero:after,.p2p-benefits-panel:after{animation:none!important}}
