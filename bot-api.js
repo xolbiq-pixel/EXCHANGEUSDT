@@ -48,6 +48,10 @@ CREATE TABLE IF NOT EXISTS ex24_audit_log (
 );
 CREATE INDEX IF NOT EXISTS ex24_offers_feed_idx ON ex24_offers(status, side, created_at DESC);
 CREATE INDEX IF NOT EXISTS ex24_orders_user_idx ON ex24_orders(buyer_id, seller_id, created_at DESC);
+ALTER TABLE ex24_users ADD COLUMN IF NOT EXISTS referral_code TEXT;
+ALTER TABLE ex24_users ADD COLUMN IF NOT EXISTS referred_by TEXT REFERENCES ex24_users(telegram_id);
+CREATE UNIQUE INDEX IF NOT EXISTS ex24_users_referral_code_idx ON ex24_users(referral_code) WHERE referral_code IS NOT NULL;
+UPDATE ex24_users SET referral_code='EX24'||right(telegram_id,6) WHERE referral_code IS NULL;
 `
 
 async function telegram(method, body = {}) {
@@ -106,7 +110,7 @@ async function authenticate(req) {
        role=CASE WHEN ex24_users.telegram_id=$1 AND $4='superadmin' THEN 'superadmin' ELSE ex24_users.role END,
        updated_at=now()
      RETURNING telegram_id, first_name, username, phone, role`,
-    [user.id, user.first_name, user.username, user.id === OWNER_ID ? 'superadmin' : 'user']
+    [user.id, user.first_name, user.username, user.id === OWNER_ID ? 'superadmin' : 'user', 'EX24' + user.id.slice(-6)]
   )
   return { ...user, ...result.rows[0], id: result.rows[0].telegram_id, databaseReady: true }
 }
@@ -167,6 +171,22 @@ async function route(req, res) {
   try {
     const user = await authenticate(req)
     if (req.method === 'GET' && req.url === '/api/me') return send(res, 200, { ok: true, user })
+    if (req.method === 'GET' && req.url === '/api/referrals') {
+      const result = await pool.query(
+        `SELECT COUNT(*)::int AS invited FROM ex24_users WHERE referred_by=$1`,
+        [user.id]
+      )
+      const people = await pool.query(
+        `SELECT first_name,username,created_at FROM ex24_users WHERE referred_by=$1 ORDER BY created_at DESC LIMIT 50`,
+        [user.id]
+      )
+      return send(res, 200, { ok:true, invited:result.rows[0]?.invited || 0, people:people.rows, code:user.referral_code || ('EX24'+user.id.slice(-6)) })
+    }
+    if (req.method === 'GET' && req.url === '/api/admin/users') {
+      if (!['admin','superadmin'].includes(user.role)) return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
+      const result = await pool.query(`SELECT telegram_id,first_name,username,role,created_at FROM ex24_users ORDER BY created_at DESC LIMIT 100`)
+      return send(res,200,{ok:true,users:result.rows})
+    }
     if (req.method === 'GET' && req.url === '/api/offers') {
       const result = await pool.query(`SELECT o.*, u.first_name AS owner_name FROM ex24_offers o JOIN ex24_users u ON u.telegram_id=o.owner_id WHERE o.status='active' ORDER BY o.created_at DESC LIMIT 100`)
       return send(res, 200, { ok: true, offers: result.rows })
