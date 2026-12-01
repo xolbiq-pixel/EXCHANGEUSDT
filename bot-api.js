@@ -9,6 +9,7 @@ const PORT = Number(process.env.PORT || 10000)
 const API = TOKEN ? `https://api.telegram.org/bot${TOKEN}` : ''
 const BYBIT_API_KEY = process.env.BYBIT_API_KEY || ''
 const BYBIT_API_SECRET = process.env.BYBIT_API_SECRET || ''
+const BYBIT_API_BASE_URL = (process.env.BYBIT_API_BASE_URL || 'https://api.bybit.eu').replace(/\\/$/, '')
 const BYBIT_RECV_WINDOW = '5000'
 let bybitP2PCache = { at: 0, value: null }
 const OWNER_ID = process.env.EX24_OWNER_TELEGRAM_ID || '8537353519'
@@ -96,7 +97,7 @@ async function getBybitP2PAds(side) {
   const body = { tokenId: 'USDT', currencyId: 'RUB', side, page: '1', size: '20' }
   const payload = JSON.stringify(body)
   const signature = createHmac('sha256', BYBIT_API_SECRET).update(timestamp + BYBIT_API_KEY + BYBIT_RECV_WINDOW + payload).digest('hex')
-  const response = await fetch('https://api.bybit.com/v5/p2p/item/online', { method:'POST', headers:{'Content-Type':'application/json','X-BAPI-API-KEY':BYBIT_API_KEY,'X-BAPI-TIMESTAMP':timestamp,'X-BAPI-RECV-WINDOW':BYBIT_RECV_WINDOW,'X-BAPI-SIGN-TYPE':'2','X-BAPI-SIGN':signature}, body:payload, signal:AbortSignal.timeout(12000) })
+  const response = await fetch(BYBIT_API_BASE_URL + '/v5/p2p/item/online', { method:'POST', headers:{'Content-Type':'application/json','X-BAPI-API-KEY':BYBIT_API_KEY,'X-BAPI-TIMESTAMP':timestamp,'X-BAPI-RECV-WINDOW':BYBIT_RECV_WINDOW,'X-BAPI-SIGN-TYPE':'2','X-BAPI-SIGN':signature}, body:payload, signal:AbortSignal.timeout(12000) })
   const data = await response.json()
   if (!response.ok || data.retCode !== 0) throw new Error('BYBIT_P2P_' + (data.retCode || response.status))
   return Array.isArray(data.result?.items) ? data.result.items : []
