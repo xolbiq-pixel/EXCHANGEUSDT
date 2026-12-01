@@ -161,7 +161,7 @@ async function handleUpdate(update) {
     }
     await telegram('sendMessage', {
       chat_id: message.chat.id,
-      text: 'Добро пожаловать в LLOYD EXCHANGE!\n\nПокупай и продавай USDT за рубли, размещай P2P-объявления и находи подходящие предложения.\n\nНажми кнопку ниже, чтобы открыть приложение. Регистрация по номеру телефона не требуется.',
+      text: 'Добро пожаловать в LLOYD EXCHANGE!\n\nПокупай и продавай USDT за рубли через P2P. Сравнивай предложения участников, размещай собственные объявления и отслеживай сделки в одном приложении.\n\nНажми кнопку ниже, чтобы начать.',
       reply_markup: { inline_keyboard: [[{ text: 'Открыть LLOYD EXCHANGE', web_app: { url: APP_URL } }]] }
     })
   }}
@@ -218,14 +218,29 @@ async function route(req, res) {
     }
     if (req.method === 'GET' && req.url === '/api/referrals') {
       const result = await pool.query(
-        `SELECT COUNT(*)::int AS invited FROM ex24_users WHERE referred_by=$1`,
-        [user.id]
-      )
+        `SELECT COUNT(*)::int AS invited,
+           COUNT(*) FILTER (WHERE activity.has_offer)::int AS published,
+           COUNT(*) FILTER (WHERE activity.has_offer AND activity.turnover_rub > 0)::int AS active,
+           COALESCE(SUM(activity.turnover_rub),0)::numeric(24,2) AS referred_turnover_rub
+         FROM ex24_users u
+         LEFT JOIN LATERAL (
+           SELECT EXISTS(SELECT 1 FROM ex24_offers o WHERE o.owner_id=u.telegram_id AND o.deleted_at IS NULL) AS has_offer,
+             COALESCE((SELECT SUM(ord.amount*ord.price) FROM ex24_orders ord WHERE ord.status='completed' AND (ord.buyer_id=u.telegram_id OR ord.seller_id=u.telegram_id)),0)::numeric(24,2) AS turnover_rub
+         ) activity ON true
+         WHERE u.referred_by=$1`, [user.id])
       const people = await pool.query(
-        `SELECT first_name,username,created_at FROM ex24_users WHERE referred_by=$1 ORDER BY created_at DESC LIMIT 50`,
-        [user.id]
-      )
-      return send(res, 200, { ok:true, invited:result.rows[0]?.invited || 0, people:people.rows, code:user.referral_code || ('EX24'+user.id.slice(-6)) })
+        `SELECT u.first_name,u.username,u.created_at,activity.has_offer AS published_offer,activity.turnover_rub,
+           (activity.has_offer AND activity.turnover_rub > 0) AS is_active
+         FROM ex24_users u
+         LEFT JOIN LATERAL (
+           SELECT EXISTS(SELECT 1 FROM ex24_offers o WHERE o.owner_id=u.telegram_id AND o.deleted_at IS NULL) AS has_offer,
+             COALESCE((SELECT SUM(ord.amount*ord.price) FROM ex24_orders ord WHERE ord.status='completed' AND (ord.buyer_id=u.telegram_id OR ord.seller_id=u.telegram_id)),0)::numeric(24,2) AS turnover_rub
+         ) activity ON true
+         WHERE u.referred_by=$1 ORDER BY u.created_at DESC LIMIT 100`, [user.id])
+      const stats = result.rows[0] || {}, active = Number(stats.active || 0)
+      return send(res,200,{ok:true,invited:Number(stats.invited||0),published:Number(stats.published||0),active,
+        referred_turnover_rub:Number(stats.referred_turnover_rub||0),verified_maker:active>=25,goal:25,people:people.rows,
+        code:user.referral_code||('EX24'+user.id.slice(-6))})
     }
     if (req.method === 'GET' && req.url === '/api/admin/users') {
       if (!['admin','superadmin'].includes(user.role)) return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
@@ -261,9 +276,17 @@ async function route(req, res) {
       const url = new URL(req.url, 'http://localhost')
       const mine = url.searchParams.get('mine') === '1'
       if (mine && !user.id) return send(res,403,{ok:false,code:'AUTH_REQUIRED'})
+      const ownerSelect = `SELECT o.*, u.first_name AS owner_name,
+          (SELECT COUNT(*) FROM ex24_users ref
+            WHERE ref.referred_by=u.telegram_id
+              AND EXISTS(SELECT 1 FROM ex24_offers ro WHERE ro.owner_id=ref.telegram_id AND ro.deleted_at IS NULL)
+              AND EXISTS(SELECT 1 FROM ex24_orders rr WHERE rr.status='completed' AND (rr.buyer_id=ref.telegram_id OR rr.seller_id=ref.telegram_id) AND rr.amount*rr.price>0)
+          )::int AS active_referrals
+        FROM ex24_offers o JOIN ex24_users u ON u.telegram_id=o.owner_id`
       const result = mine
-        ? await pool.query(`SELECT o.*, u.first_name AS owner_name FROM ex24_offers o JOIN ex24_users u ON u.telegram_id=o.owner_id WHERE o.owner_id=$1 AND o.deleted_at IS NULL ORDER BY o.created_at DESC LIMIT 100`,[user.id])
-        : await pool.query(`SELECT o.*, u.first_name AS owner_name FROM ex24_offers o JOIN ex24_users u ON u.telegram_id=o.owner_id WHERE o.status='active' AND o.deleted_at IS NULL AND o.owner_id<>$1 ORDER BY o.created_at DESC LIMIT 100`,[user.id])
+        ? await pool.query(ownerSelect+` WHERE o.owner_id=$1 AND o.deleted_at IS NULL ORDER BY o.created_at DESC LIMIT 100`,[user.id])
+        : await pool.query(ownerSelect+` WHERE o.status='active' AND o.deleted_at IS NULL AND o.owner_id<>$1 ORDER BY o.created_at DESC LIMIT 100`,[user.id])
+      for (const offer of result.rows) offer.verified_maker = Number(offer.active_referrals||0) >= 25
       return send(res, 200, { ok: true, offers: result.rows })
     }
     const offerDeleteMatch = req.url.match(/^\/api\/offers\/(\d+)$/)
