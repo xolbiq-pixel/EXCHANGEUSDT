@@ -209,7 +209,7 @@ async function route(req, res) {
       )
       const referrals = await pool.query('SELECT COUNT(*)::int AS count FROM ex24_users WHERE referred_by=$1',[user.id])
       const turnover = Number(result.rows[0]?.turnover_rub || 0)
-      const level = turnover >= 10000000 ? 'VIP' : turnover >= 5000000 ? 'Эксперт' : turnover >= 1000000 ? 'Опытный' : 'Новичок'
+      const level = turnover > 10000000 ? 'VIP' : turnover >= 5000000 ? 'Эксперт' : turnover >= 1000000 ? 'Опытный' : 'Новичок'
       return send(res,200,{ok:true,turnover_rub:turnover,completed_orders:result.rows[0]?.completed_orders||0,referrals:referrals.rows[0]?.count||0,level})
     }
     if (req.method === 'GET' && req.url === '/api/referrals') {
