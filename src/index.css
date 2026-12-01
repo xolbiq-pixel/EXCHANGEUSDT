@@ -1009,7 +1009,7 @@ html,body,#root{background:#070b13!important;color:#f4f8ff!important}
 html,body,#root{background:#040d1d!important;color:#f4f9ff!important}
 .app-shell{background:radial-gradient(ellipse at 50% 8%,#087bff30,transparent 34%),radial-gradient(ellipse at 100% 48%,#00c9ff12,transparent 30%),linear-gradient(180deg,#07172f 0%,#061329 48%,#040d1d 100%)!important;border-color:#123a62!important}
 .app-shell:before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.34;background-image:linear-gradient(#2a8bda12 1px,transparent 1px),linear-gradient(90deg,#2a8bda12 1px,transparent 1px);background-size:38px 38px;mask-image:linear-gradient(180deg,#000 0%,#000 45%,transparent 100%)}
-.app-shell>*{position:relative;z-index:1}
+.app-shell> :not(.ambient){position:relative;z-index:1}.app-shell>.ambient{position:absolute;z-index:0;pointer-events:none}
 .topbar,.bottom-nav{background:#061329ed!important;border-color:#174c7b!important;backdrop-filter:blur(22px)!important}
 .topbar{box-shadow:0 5px 30px #0005,0 1px #43caff24!important}
 .brand-mark-svg{filter:drop-shadow(0 0 16px #00aaff99)!important}
@@ -1078,3 +1078,10 @@ html,body,#root{background:#040d1d!important;color:#f4f9ff!important}
 @keyframes zenvex-faq-open{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:390px){.p2p-home-hero{padding:18px 14px!important}.p2p-home-brand>.brand-mark-svg{width:44px!important;height:44px!important;flex-basis:44px!important}.zenvex-home-faq{padding:17px 13px}.zenvex-faq-support{gap:7px}.zenvex-faq-support>button{padding:8px}}
 @media(prefers-reduced-motion:reduce){.home-action:after,.p2p-home-action:after,.p2p-home-offer:after,.bybit-maker-card:after,.bybit-order-row:after,.offer-management-card:after{animation:none!important}}
+
+/* Fix ambient background layers being placed in document flow */
+.app-shell{position:relative;isolation:isolate;overflow-x:hidden}
+.app-shell>.ambient{position:absolute!important;inset:0 auto auto 0!important;width:100%!important;height:100%!important;max-height:100vh!important;z-index:0!important;pointer-events:none!important}
+.app-shell> :not(.ambient){position:relative;z-index:1}
+.p2p-home-brand>.brand-mark-svg{width:44px!important;height:44px!important;flex:0 0 44px!important;border-radius:12px!important}
+.brand-button .brand-mark-svg{width:36px!important;height:36px!important}
