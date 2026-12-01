@@ -33,7 +33,7 @@ const BrandMark = ({variant=0,className='',size=64}:{variant?:number;className?:
 {variant===4&&<><circle cx="50" cy="50" r="43" stroke="#9D5AFF" strokeWidth="3"/><circle cx="50" cy="50" r="34" stroke="#63349A" strokeWidth="1.5"/><path d="M26 30H77L40 64H72L62 75H23L60 41H21L26 30Z" fill="url(#brand-grad)"/></>}
 {variant===5&&<><path d="M20 24H80M20 24 80 76M80 76H20" stroke="url(#brand-grad)" strokeWidth="9" strokeLinecap="square"/><path d="M80 24 20 76" stroke="#E6C5FF" strokeWidth="3"/></>}
 {variant===6&&<><path d="M50 6 91 29V71L50 94 9 71V29L50 6Z" fill="#171020" stroke="#7845B5" strokeWidth="2"/><path d="M26 29H76L38 50 76 71H26L64 50 26 29Z" fill="url(#brand-grad)"/></>}
-{variant===7&&<><rect x="15" y="15" width="70" height="70" rx="18" fill="#171020" stroke="#8E4BDB" strokeWidth="3"/><path d="M29 30H75L40 63H70L61 73H25L60 40H24L29 30Z" fill="url(#brand-grad)"/></>}
+{variant===7&&<><path d="M50 5 89 27.5V72.5L50 95 11 72.5V27.5L50 5Z" fill="#171020" stroke="#C18AFF" strokeWidth="3.2" strokeLinejoin="round"/><path d="M50 9 85 29V71L50 91 15 71V29L50 9Z" stroke="#7132DB" strokeWidth="1.2" opacity=".8"/><path d="M29 31H72L38 69H71" stroke="url(#brand-grad)" strokeWidth="8" strokeLinecap="square" strokeLinejoin="miter"/><path d="M30 30H71L38 67" stroke="#F4D6FF" strokeWidth="1.6" opacity=".85"/></>}
 {variant===8&&<><path d="M50 7 87 22V52C87 72 71 86 50 94 29 86 13 72 13 52V22L50 7Z" fill="#20132E" stroke="#9E5BE8" strokeWidth="3"/><path d="M29 31H73L40 63H70L61 73H26L60 41H25L29 31Z" fill="url(#brand-grad)"/></>}
 {variant===9&&<><path d="M15 21 50 6 85 21V79L50 94 15 79V21Z" stroke="#A96BFF" strokeWidth="3"/><path d="M26 28H76L39 50 76 72H26L63 50 26 28Z" fill="url(#brand-grad)"/><circle cx="50" cy="50" r="5" fill="#F5DDFF"/></>}
 </svg>
@@ -63,9 +63,9 @@ function App() {
   const [tab, setTab] = useState<Tab>('Обмен')
   const [notice, setNotice] = useState('')
   const [brandPickerOpen,setBrandPickerOpen] = useState(false)
-  const [brandVariant,setBrandVariant] = useState(()=>Math.max(0,Math.min(9,Number(window.localStorage.getItem('zenvex-brand-variant')||0))))
-  const [swapVariant,setSwapVariant] = useState(()=>Math.max(0,Math.min(9,Number(window.localStorage.getItem('zenvex-swap-variant')||0))))
-  useEffect(()=>{window.localStorage.setItem('zenvex-brand-variant',String(brandVariant));window.localStorage.setItem('zenvex-swap-variant',String(swapVariant))},[brandVariant,swapVariant])
+  const [brandVariant,setBrandVariant] = useState(()=>Math.max(0,Math.min(9,Number(window.localStorage.getItem('zenvex-brand-variant-v2')||7))))
+  const [swapVariant,setSwapVariant] = useState(()=>Math.max(0,Math.min(9,Number(window.localStorage.getItem('zenvex-swap-variant-v2')||5))))
+  useEffect(()=>{window.localStorage.setItem('zenvex-brand-variant-v2',String(brandVariant));window.localStorage.setItem('zenvex-swap-variant-v2',String(swapVariant))},[brandVariant,swapVariant])
   const [showFaq, setShowFaq] = useState(false)
   const [profileStats, setProfileStats] = useState({turnover_rub:0,turnover_usdt:0,completed_orders:0,referrals:0,active_referrals:0,level:'Новичок',rating_average:0,rating_count:0,role:'user',verified_maker:false})
   const [marketSide, setMarketSide] = useState<'all'|'buy'|'sell'>('all')
