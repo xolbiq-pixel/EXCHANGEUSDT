@@ -421,7 +421,7 @@ function App() {
       <div className="bybit-maker-top"><div className="bybit-maker-identity"><span className="bybit-maker-avatar">{(o.owner_username||o.owner_name||'U').slice(0,1).toUpperCase()}</span><div><b>@{o.owner_username||'telegram_user'}</b><small>{o.owner_total_orders||0} ордеров · {o.owner_completion_rate||0}% завершено {Number(o.owner_rating)>0?'· ★ '+o.owner_rating:''}</small></div>{o.verified_maker&&<button className="verified-maker-icon badge-trigger" onClick={()=>setBadgeInfo('verified')} title="Проверенный мейкер"><VerifiedIcon size={16}/></button>}{['admin','superadmin'].includes(o.owner_role||'')&&<button className="staff-badge staff-admin badge-trigger" onClick={()=>setBadgeInfo('admin')}><AdminIcon/> ADMIN</button>}</div>
       <button className="profile-name-link" onClick={()=>openPublicProfile(o.owner_id)}>Профиль</button></div>
       <div className="bybit-maker-price"><b>{money(Number(o.price),2)} ₽</b><span>за 1 USDT</span></div>
-      <div className="bybit-maker-stats"><div><small>Лимиты</small><b>{money(Number(o.min_amount)*Number(o.price))} – {money(Number(o.max_amount)*Number(o.price))} RUB</b></div><div><small>Доступно</small><b>{money(Number(o.available_amount),4)} USDT</b></div></div>
+      <div className="bybit-maker-stats"><div><small>Лимиты</small><b>{money(Number(o.min_amount)*Number(o.price),0)} – {money(Number(o.max_amount)*Number(o.price),0)} RUB</b></div><div><small>Доступно</small><b>{money(Number(o.available_amount),4)} USDT</b></div></div>
       {o.terms&&<p className="bybit-maker-terms">{o.terms}</p>}
       <div className="bybit-maker-bottom"><span>Условия сделки · USDT / RUB</span><button className={o.side==='sell'?'buy-ad':'sell-ad'} onClick={()=>createServerOrder(o)}>{o.side==='sell'?'Купить USDT':'Продать USDT'}</button></div>
     </article>)}</div>}
@@ -467,7 +467,7 @@ function App() {
       <div className="order-amount-rate"><span>Курс за 1 USDT</span><b>{money(Number(orderOffer.price),2)} RUB</b></div>
       <label className="order-amount-label">Сумма в RUB</label><input className="market-input order-rub-input" value={orderRubAmount} onChange={e=>setOrderRubAmount(e.target.value)} inputMode="decimal" placeholder="Введи сумму в рублях"/>
       <div className="order-amount-conversion"><span>Ты получишь / передашь</span><b>{Number(orderRubAmount.replace(',','.'))>0?money(Number((Number(orderRubAmount.replace(',','.'))/Number(orderOffer.price)).toFixed(6)),4)+' USDT':'— USDT'}</b></div>
-      <p className="order-amount-limits">Лимиты: {money(Number(orderOffer.min_amount)*Number(orderOffer.price))} – {money(Math.min(Number(orderOffer.max_amount),Number(orderOffer.available_amount))*Number(orderOffer.price))} RUB · доступно {money(Number(orderOffer.available_amount),4)} USDT</p>
+      <p className="order-amount-limits">Лимиты: {money(Number(orderOffer.min_amount)*Number(orderOffer.price),0)} – {money(Math.min(Number(orderOffer.max_amount),Number(orderOffer.available_amount))*Number(orderOffer.price),0)} RUB · доступно {money(Number(orderOffer.available_amount),4)} USDT</p>
       <button className="primary-button" disabled={orderSubmitting||!orderRubAmount.trim()} onClick={submitServerOrder}>{orderSubmitting?'Создаём ордер…':'Создать ордер'} <ArrowRight size={16}/></button>
       <p className="order-detail-disclaimer">Создание ордера не означает оплату. Сумма и статус будут видны в карточке сделки.</p>
     </section></div>}
