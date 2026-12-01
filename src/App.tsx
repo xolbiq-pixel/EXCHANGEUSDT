@@ -55,6 +55,7 @@ function App() {
   const [walletBalance,setWalletBalance] = useState('0')
   const [walletTransactions,setWalletTransactions] = useState<any[]>([])
   const [walletBusy,setWalletBusy] = useState(false)
+  const [shastaStatus,setShastaStatus] = useState<{online:boolean;block?:number}|null>(null)
   const [ratingDrafts, setRatingDrafts] = useState<Record<number,{score:number;comment:string}>>({})
   const [orderFilter, setOrderFilter] = useState('all')
   const [offerSide, setOfferSide] = useState<'buy' | 'sell'>('buy')
@@ -96,6 +97,14 @@ function App() {
     catch(e:any) { showNotice('Кошелёк: '+(e.message||'ошибка загрузки')) }
   }
   useEffect(() => { if(authStatus==='verified') void loadWallet() }, [authStatus])
+  useEffect(() => {
+    let alive = true
+    fetch(API_URL + '/api/network/shasta').then(async response => {
+      const result = await response.json()
+      if (alive) setShastaStatus({online:!!response.ok && !!result.ok,block:result.block_number})
+    }).catch(() => { if (alive) setShastaStatus({online:false}) })
+    return () => { alive = false }
+  }, [])
   const testCredit = async () => {
     const raw=window.prompt('Сколько TEST USDT добавить? Максимум 1000 за операцию. Это учебные токены, не реальные USDT.','100')
     if(raw===null)return
@@ -207,7 +216,7 @@ function App() {
       <button className="home-action buy-action" onClick={()=>{setMarketSide('sell');setTab('Рынок')}}><span>01 / BUY</span><b>Купить USDT <ArrowRight size={18}/></b><small>Выбрать продавца · RUB → USDT</small></button>
       <button className="home-action sell-action" onClick={()=>{setMarketSide('buy');setTab('Рынок')}}><span>02 / SELL</span><b>Продать USDT <ArrowRight size={18}/></b><small>Выбрать покупателя · USDT → RUB</small></button>
     </div>
-    <div className="wallet-home-card"><div className="wallet-home-head"><span className="section-kicker">EX24 WALLET</span><span className="wallet-status">TRON · TEST MODE</span></div><div className="wallet-balance"><small>Тестовый баланс</small><b>{money(Number(walletBalance),6)} TEST USDT</b><span>Учебный баланс · не имеет денежной стоимости</span></div><div className="wallet-actions"><button disabled={walletBusy} onClick={testCredit}><ArrowDownUp size={18}/><span><b>Тестовое пополнение</b><small>Начислить учебные токены</small></span><ChevronRight size={16}/></button><button disabled={walletBusy} onClick={testWithdraw}><Wallet size={18}/><span><b>Тестовый вывод</b><small>Списать токены из симулятора</small></span><ChevronRight size={16}/></button></div><p>Это симулятор кошелька. Адресов TRON, on-chain депозитов и реальных переводов пока нет.</p>{walletTransactions.length>0&&<div className="wallet-test-history"><b>Последние операции</b>{walletTransactions.slice(0,5).map((tx:any)=><div key={tx.id}><span>{tx.kind==='test_credit'?'Тестовое пополнение':'Тестовый вывод'}<small>{dateTime(new Date(tx.created_at).getTime())}</small></span><strong>{tx.kind==='test_credit'?'+':'−'}{money(Number(tx.amount),6)} TEST USDT</strong></div>)}</div>}</div>
+    <div className="wallet-home-card"><div className="wallet-home-head"><span className="section-kicker">EX24 WALLET</span><span className="wallet-status">TRON · TEST MODE</span></div><div className="wallet-balance"><small>Тестовый баланс</small><b>{money(Number(walletBalance),6)} TEST USDT</b><span>Учебный баланс · не имеет денежной стоимости</span></div><div className="wallet-actions"><button disabled={walletBusy} onClick={testCredit}><ArrowDownUp size={18}/><span><b>Тестовое пополнение</b><small>Начислить учебные токены</small></span><ChevronRight size={16}/></button><button disabled={walletBusy} onClick={testWithdraw}><Wallet size={18}/><span><b>Тестовый вывод</b><small>Списать токены из симулятора</small></span><ChevronRight size={16}/></button></div><p>Сеть TRON Shasta: {shastaStatus===null?'проверяем…':shastaStatus.online?'подключена · блок #'+shastaStatus.block:'нет ответа'}. Только чтение сети. Это пока симулятор: адресов, on-chain депозитов и переводов нет.</p>{walletTransactions.length>0&&<div className="wallet-test-history"><b>Последние операции</b>{walletTransactions.slice(0,5).map((tx:any)=><div key={tx.id}><span>{tx.kind==='test_credit'?'Тестовое пополнение':'Тестовый вывод'}<small>{dateTime(new Date(tx.created_at).getTime())}</small></span><strong>{tx.kind==='test_credit'?'+':'−'}{money(Number(tx.amount),6)} TEST USDT</strong></div>)}</div>}</div>
     <div className="home-summary-row"><div><small>Мои сделки</small><b>{serverOrders.length}</b><button onClick={()=>setTab('Ордера')}>Открыть ордера <ChevronRight size={14}/></button></div><div><small>Мои объявления</small><b>{myOffers.filter(o=>o.status==='active').length}</b><button onClick={()=>setTab('Ордера')}>Управлять <ChevronRight size={14}/></button></div></div>
     <div className="home-level-card"><div><span className="section-kicker">ТВОЙ СТАТУС</span><b>{profileStats.level}</b><small>Оборот по завершённым сделкам: {money(profileStats.turnover_rub)} ₽</small></div><div className="level-mark">✦</div></div>
     <div className="home-links-grid"><button onClick={()=>setTab('Рефералы')}><Users size={19}/><span><b>Рефералы</b><small>{referralCount} приглашено</small></span><ChevronRight size={16}/></button><button onClick={()=>{setTab('Профиль');setSupportOpen(true)}}><Headphones size={19}/><span><b>Поддержка</b><small>Связаться с командой</small></span><ChevronRight size={16}/></button></div>
