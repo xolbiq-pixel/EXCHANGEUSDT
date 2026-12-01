@@ -394,8 +394,8 @@ function App() {
   const matchesOfferSearch = (offer: Offer, query: string) => {
     const source = [offer.owner_username,offer.owner_name,offer.terms,String(offer.price),String(offer.id),...(offer.payment_methods||[])].join(' ').toLocaleLowerCase('ru').replace(/ё/g,'е')
     const compactSource = source.replace(/[^a-zа-я0-9]/g,'')
-    return query.toLocaleLowerCase('ru').replace(/ё/g,'е').trim().split(/\\s+/).filter(Boolean).every(token => {
-      if (/^\\d+$/.test(token)) return new RegExp('(^|[^0-9])'+token+'(?=$|[^0-9])').test(source)
+    return query.toLocaleLowerCase('ru').replace(/ё/g,'е').trim().split(/\s+/).filter(Boolean).every(token => {
+      if (/^\d+$/.test(token)) return new RegExp('(^|[^0-9])'+token+'(?=$|[^0-9])').test(source)
       if (/[0-9]/.test(token)) return compactSource.includes(token.replace(/[^a-zа-я0-9]/g,''))
       return source.includes(token)
     })
