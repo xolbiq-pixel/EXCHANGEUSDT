@@ -314,18 +314,18 @@ function App() {
     catch { showNotice(value) }
   }
 
-  if (!window.Telegram?.WebApp || (authStatus === 'failed' && authError === 'Telegram не передал initData')) return <main className="telegram-only-screen"><div className="telegram-only-card"><div className="brand-mark">Z</div><div className="eyebrow">ZENVEX · DIGITAL ASSETS</div><h1>Твоя площадка для свободного P2P-обмена</h1><p>ZENVEX — P2P-биржа USDT для прямой торговли между участниками. Без лишних уровней и посредников, с гибкими условиями объявлений и контролем каждой сделки. Чтобы начать, открой мини-приложение через Telegram-бота @ZENVEXagent.</p><a className="secondary-button" href="https://t.me/ZENVEXagent">Открыть основной бот</a><button className="secondary-button auth-retry" onClick={()=>{setAuthStatus('checking');setAuthError('');setAuthRetry(x=>x+1)}}>Повторить вход</button><span className="demo-pill"><span /> TELEGRAM MINI APP</span></div></main>
+  if (!window.Telegram?.WebApp || (authStatus === 'failed' && authError === 'Telegram не передал initData')) return <main className="telegram-only-screen"><div className="telegram-only-card"><div className="brand-mark">Z</div><div className="eyebrow">ZENVEX · DIGITAL ASSETS</div><h1>Твоя площадка для свободного P2P-обмена</h1><p>ZENVEX — P2P-биржа USDT для прямой торговли между участниками. Прямые сделки и посредников, с гибкими условиями объявлений и контролем каждой сделки. Чтобы начать, открой мини-приложение через Telegram-бота @ZENVEXagent.</p><a className="secondary-button" href="https://t.me/ZENVEXagent">Открыть основной бот</a><button className="secondary-button auth-retry" onClick={()=>{setAuthStatus('checking');setAuthError('');setAuthRetry(x=>x+1)}}>Повторить вход</button><span className="demo-pill"><span /> TELEGRAM MINI APP</span></div></main>
 
   const visibleOrders = serverOrders.filter(o=>orderFilter==='open'?['created','accepted','paid'].includes(o.status):orderFilter==='closed'?['completed','cancelled'].includes(o.status):o.status==='disputed')
   const renderExchange = () => {
     return <section className="page-section trading-home">
       <div className="p2p-home-hero">
-        <div className="p2p-home-brand"><BrandMark variant={brandVariant} size={58}/><div><span className="section-kicker">ZENVEX · PEER TO PEER</span><h1>P2P <em>ОБМЕН</em></h1><p>RUB <b className="pair-separator">/</b> USDT</p></div></div>
-        <div className="p2p-hero-copy"><span className="p2p-hero-eyebrow"><i/> ТОЛЬКО P2P. НИЧЕГО ЛИШНЕГО</span><p>ZENVEX — биржа для тех, кто ценит свободу и выгодные условия. Чистый P2P без лишних уровней, посредников и сложных схем: размещай объявления, находи контрагентов и торгуй на своих условиях.</p></div>
-        <div className="p2p-home-tags"><span><i/> Без лишних уровней</span><span><ShieldCheck size={12}/> Свои условия</span><span><ArrowDownUp size={12}/> USDT · TRC20</span></div>
+        <div className="p2p-home-brand"><BrandMark variant={brandVariant} size={58}/><div><span className="section-kicker">ZENVEX · PEER TO PEER</span><h1><em>СВОБОДА</em><br/>ТОРГОВЛИ</h1><p>RUB <b className="pair-separator">/</b> USDT</p></div></div>
+        <div className="p2p-hero-copy"><span className="p2p-hero-eyebrow"><i/> ZENVEX NETWORK · RUB / USDT</span><p>Создавай объявления, выбирай подходящий курс и находи контрагентов напрямую. Никаких лишних экранов — только инструменты для удобной P2P-торговли USDT.</p></div>
+        <div className="p2p-home-tags"><span><i/> Без лишних уровней</span><span><ShieldCheck size={12}/> Контроль ордера</span><span><ArrowDownUp size={12}/> USDT · TRC20</span></div>
       </div>
       <section className="p2p-trust-panel p2p-benefits-panel">
-        <div className="p2p-trust-heading"><span className="section-kicker">ZENVEX P2P</span><b>Биржа, на которой удобно работать</b><small>Максимум свободы для P2P-торговли. Только нужные инструменты — без перегруженного интерфейса.</small></div>
+        <div className="p2p-trust-heading"><span className="section-kicker">ZENVEX P2P</span><b>Торговля без лишнего шума</b><small>Всё важное для работы с объявлениями и сделками — в одном пространстве.</small></div>
         <div className="p2p-trust-grid">
           <article><span className="p2p-trust-icon"><ArrowDownUp size={19}/></span><b>Прямой обмен</b><small>Общайся и заключай сделки напрямую с другими участниками</small></article>
           <article><span className="p2p-trust-icon"><ShieldCheck size={19}/></span><b>Контроль сделки</b><small>Сам выбирай курс, сумму и условия каждого объявления</small></article>
@@ -361,6 +361,18 @@ function App() {
   }
   const renderOrders = () => <section className="page-section orders-page bybit-page">
     <div className="page-heading"><span className="section-kicker">ZENVEX · P2P DESK</span><h1>Ордера<span>.</span></h1><p>Все твои сделки, сообщения и статусы в одном месте.</p></div>
+      <section className="zenvex-home-faq">
+        <div className="zenvex-section-label"><span>HELP CENTER / 04</span><i>ANSWERS</i></div>
+        <h2>Частые вопросы</h2>
+        <p className="zenvex-faq-intro">Коротко о том, как устроена торговля на ZENVEX.</p>
+        <details className="zenvex-faq-item"><summary>Как начать торговать?</summary><p>Открой «Объявления», выбери покупку или продажу USDT, сравни курс и лимиты. Выбери подходящее предложение и создай ордер.</p></details>
+        <details className="zenvex-faq-item"><summary>Как разместить своё объявление?</summary><p>Перейди в раздел «Ордера» и открой создание объявления. Укажи направление, курс, лимиты, доступный объём и условия для контрагента.</p></details>
+        <details className="zenvex-faq-item"><summary>Как проходит сделка?</summary><p>После создания ордера следуй его статусам, общайся с контрагентом во встроенном чате и подтверждай действия только после самостоятельной проверки оплаты.</p></details>
+        <details className="zenvex-faq-item"><summary>Платформа хранит мои деньги?</summary><p>Нет. ZENVEX в текущем режиме помогает находить контрагентов и вести ордера. Не отправляй средства на адреса или реквизиты, которые не проверил самостоятельно.</p></details>
+        <details className="zenvex-faq-item"><summary>Что делать, если возник спор?</summary><p>Открой нужный ордер и используй доступное действие апелляции. Сохрани подтверждения и переписку по сделке.</p></details>
+        <div className="zenvex-faq-support"><span><Headphones size={18}/></span><div><b>Нужна помощь?</b><small>Команда поддержки на связи через Telegram</small></div><button onClick={()=>setSupportOpen(true)}>Написать <ArrowRight size={15}/></button></div>
+      </section>
+
     <div className="orders-tabs bybit-status-tabs"><button className={orderFilter==='open'?'active':''} onClick={()=>setOrderFilter('open')}>Открытые <i>{serverOrders.filter(o=>['created','accepted','paid'].includes(o.status)).length}</i></button><button className={orderFilter==='closed'?'active':''} onClick={()=>setOrderFilter('closed')}>Закрытые <i>{serverOrders.filter(o=>['completed','cancelled'].includes(o.status)).length}</i></button><button className={orderFilter==='appeals'?'active':''} onClick={()=>setOrderFilter('appeals')}>На апелляции <i>{serverOrders.filter(o=>o.status==='disputed').length}</i></button></div>
     <div className="orders-subfilters"><span>Все сделки</span><span>Покупка и продажа USDT</span></div>
     <div className="order-list bybit-order-list">{visibleOrders.map(o=>{
