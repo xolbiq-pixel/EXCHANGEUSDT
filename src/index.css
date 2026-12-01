@@ -631,3 +631,11 @@ body{background:#030914;color:#eef6ff}
 .wallet-actions button small{font-size:10px;color:#91aac4}
 .wallet-home-card>p{margin:12px 0 0;color:#829bb5;font-size:11px;line-height:1.5}
 @media(max-width:390px){.wallet-actions{grid-template-columns:1fr}}
+
+.wallet-actions button:disabled{opacity:.55;cursor:wait}
+.wallet-test-history{margin-top:16px;padding-top:13px;border-top:1px solid #24415d}
+.wallet-test-history>b{display:block;margin-bottom:9px;color:#d9ecff;font-size:12px}
+.wallet-test-history>div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #1b3852}
+.wallet-test-history>div span{display:flex;flex-direction:column;gap:3px;color:#d4e5f5;font-size:11px}
+.wallet-test-history>div small{color:#829bb5;font-size:10px}
+.wallet-test-history>div strong{color:#74d0ff;font-size:11px;white-space:nowrap}
