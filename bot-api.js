@@ -51,6 +51,22 @@ CREATE TABLE IF NOT EXISTS ex24_support_messages (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS ex24_support_user_idx ON ex24_support_messages(telegram_id,created_at DESC);
+CREATE TABLE IF NOT EXISTS ex24_wallet_accounts (
+  telegram_id TEXT PRIMARY KEY REFERENCES ex24_users(telegram_id) ON DELETE CASCADE,
+  test_balance NUMERIC(24,6) NOT NULL DEFAULT 0 CHECK (test_balance >= 0),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS ex24_wallet_transactions (
+  id BIGSERIAL PRIMARY KEY,
+  telegram_id TEXT NOT NULL REFERENCES ex24_users(telegram_id) ON DELETE CASCADE,
+  kind TEXT NOT NULL CHECK (kind IN ('test_credit','test_withdraw')),
+  amount NUMERIC(24,6) NOT NULL CHECK (amount > 0),
+  status TEXT NOT NULL DEFAULT 'completed' CHECK (status IN ('completed','rejected')),
+  destination TEXT,
+  note TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ex24_wallet_tx_user_idx ON ex24_wallet_transactions(telegram_id,created_at DESC);
 CREATE TABLE IF NOT EXISTS ex24_audit_log (
   id BIGSERIAL PRIMARY KEY, actor_id TEXT NOT NULL, action TEXT NOT NULL,
   target_id TEXT, details JSONB NOT NULL DEFAULT '{}', created_at TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -225,6 +241,42 @@ async function route(req, res) {
   try {
     const user = await authenticate(req)
     if (req.method === 'GET' && req.url === '/api/me') return send(res, 200, { ok: true, user })
+    if (req.method === 'GET' && req.url === '/api/wallet') {
+      await pool.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[user.id])
+      const [account, history] = await Promise.all([
+        pool.query('SELECT test_balance::text AS test_balance FROM ex24_wallet_accounts WHERE telegram_id=$1',[user.id]),
+        pool.query('SELECT id,kind,amount::text AS amount,status,destination,note,created_at FROM ex24_wallet_transactions WHERE telegram_id=$1 ORDER BY created_at DESC,id DESC LIMIT 50',[user.id])
+      ])
+      return send(res,200,{ok:true,network:'SIMULATOR',asset:'TEST USDT',balance:account.rows[0]?.test_balance||'0',transactions:history.rows})
+    }
+    if (req.method === 'POST' && req.url === '/api/wallet/test-credit') {
+      const b=await readBody(req), amount=safeNumber(b.amount)
+      if(amount>1000) return send(res,400,{ok:false,code:'TEST_CREDIT_LIMIT',message:'Максимум 1000 тестовых USDT за операцию'})
+      const client=await pool.connect()
+      try {
+        await client.query('BEGIN')
+        await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[user.id])
+        await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[user.id,amount])
+        const tx=await client.query("INSERT INTO ex24_wallet_transactions (telegram_id,kind,amount,note) VALUES ($1,'test_credit',$2,'Тестовое пополнение симулятора') RETURNING id,created_at",[user.id,amount])
+        const bal=await client.query('SELECT test_balance::text FROM ex24_wallet_accounts WHERE telegram_id=$1',[user.id])
+        await client.query('COMMIT')
+        return send(res,200,{ok:true,balance:bal.rows[0].test_balance,transaction:tx.rows[0]})
+      } catch(error) { await client.query('ROLLBACK'); throw error } finally { client.release() }
+    }
+    if (req.method === 'POST' && req.url === '/api/wallet/test-withdraw') {
+      const b=await readBody(req), amount=safeNumber(b.amount), destination=String(b.destination||'').trim()
+      if(amount>100000 || destination.length<8 || destination.length>128) return send(res,400,{ok:false,code:'INVALID_TEST_WITHDRAWAL'})
+      const client=await pool.connect()
+      try {
+        await client.query('BEGIN')
+        await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[user.id])
+        const debit=await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance-$2,updated_at=now() WHERE telegram_id=$1 AND test_balance >= $2 RETURNING test_balance::text',[user.id,amount])
+        if(!debit.rowCount){await client.query('ROLLBACK');return send(res,400,{ok:false,code:'INSUFFICIENT_TEST_BALANCE'})}
+        const tx=await client.query("INSERT INTO ex24_wallet_transactions (telegram_id,kind,amount,destination,note) VALUES ($1,'test_withdraw',$2,$3,'Тестовый вывод симулятора — без блокчейн-перевода') RETURNING id,created_at",[user.id,amount,destination])
+        await client.query('COMMIT')
+        return send(res,200,{ok:true,balance:debit.rows[0].test_balance,transaction:tx.rows[0]})
+      } catch(error) { await client.query('ROLLBACK'); throw error } finally { client.release() }
+    }
     if (req.method === 'POST' && req.url === '/api/support') {
       const b = await readBody(req), message = String(b.message || '').trim()
       if (message.length < 5 || message.length > 3000) return send(res,400,{ok:false,code:'INVALID_MESSAGE'})
