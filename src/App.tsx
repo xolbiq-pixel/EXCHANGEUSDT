@@ -84,7 +84,6 @@ function App() {
   const [supportTarget,setSupportTarget] = useState<{telegram_id:string;first_name:string;username?:string|null}|null>(null)
   const [supportReply,setSupportReply] = useState('')
   const [supportAdminLoading,setSupportAdminLoading] = useState(false)
-  const [ratingDrafts, setRatingDrafts] = useState<Record<number,{score:number;comment:string}>>({})
   const [orderFilter, setOrderFilter] = useState('open')
   const [offerSide, setOfferSide] = useState<'buy' | 'sell'>('buy')
   const [offerPrice, setOfferPrice] = useState('')
