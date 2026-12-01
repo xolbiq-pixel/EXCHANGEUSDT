@@ -185,6 +185,7 @@ async function handleUpdate(update) {
       text: 'Добро пожаловать в LLOYD EXCHANGE!\n\nПокупай и продавай USDT за рубли через P2P. Сравнивай предложения участников, размещай собственные объявления и отслеживай сделки в одном приложении.\n\nНажми кнопку ниже, чтобы начать.',
       reply_markup: { inline_keyboard: [[{ text: 'Открыть LLOYD EXCHANGE', web_app: { url: APP_URL } }]] }
     })
+    return
   }
   if (pool && String(message.from.id)!==OWNER_ID) {
     const telegramId=String(message.from.id)
