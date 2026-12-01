@@ -336,3 +336,8 @@ button,a,.p2p-ad-card,.bybit-order,.referral-person-card,.profile-menu-list>butt
 .p2p-home-offer,.p2p-ad-card,.bybit-order,.referral-person-card,.admin-user-expanded{animation:zenvex-rise .4s both}
 @media(max-width:390px){.p2p-chart-price b{font-size:24px}.p2p-chart-canvas{height:96px}.p2p-chart-foot{gap:8px}.p2p-chart-foot small{width:100%;margin-left:0}.zenvex-profile-modal,.zenvex-badge-modal{padding:18px;border-radius:19px}.zenvex-modal-backdrop{padding:14px}}
 @media(prefers-reduced-motion:reduce){.page-section>*,.p2p-live-chart,.p2p-home-offer,.p2p-ad-card,.bybit-order,.referral-person-card,.admin-user-expanded,.zenvex-modal-backdrop,.zenvex-profile-modal,.zenvex-badge-modal{animation:none!important;transition:none!important}}
+
+.verified-maker-icon{display:inline-grid;place-items:center;flex:0 0 auto;width:27px;height:27px;padding:4px;border:1.5px solid #5ccce5;border-radius:50%;background:linear-gradient(145deg,#123440,#10212a);color:#8cecff;box-shadow:0 0 12px #4bd7f322;vertical-align:middle}
+.verified-maker-icon svg{display:block;width:17px;height:17px;filter:drop-shadow(0 0 4px #5ddfff77)}
+.public-profile-badges .verified-maker-icon{width:31px;height:31px}
+.profile-badges .verified-maker-icon{width:31px;height:31px}
