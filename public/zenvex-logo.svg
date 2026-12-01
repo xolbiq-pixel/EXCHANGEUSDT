@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+<defs>
+ <linearGradient id="tile" x1="62" y1="28" x2="452" y2="488" gradientUnits="userSpaceOnUse"><stop stop-color="#35E6FF"/><stop offset=".42" stop-color="#087BFF"/><stop offset="1" stop-color="#052C91"/></linearGradient>
+ <linearGradient id="edge" x1="80" y1="35" x2="430" y2="470" gradientUnits="userSpaceOnUse"><stop stop-color="#C9FAFF"/><stop offset=".5" stop-color="#36DFFF"/><stop offset="1" stop-color="#167BFF"/></linearGradient>
+ <linearGradient id="arrow" x1="150" y1="135" x2="370" y2="385" gradientUnits="userSpaceOnUse"><stop stop-color="#FFFFFF"/><stop offset=".52" stop-color="#C7F8FF"/><stop offset="1" stop-color="#48DFFF"/></linearGradient>
+ <filter id="glow" x="-35%" y="-35%" width="170%" height="170%"><feGaussianBlur stdDeviation="13" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <linearGradient id="z" x1="180" y1="190" x2="335" y2="330" gradientUnits="userSpaceOnUse"><stop stop-color="#FFFFFF"/><stop offset="1" stop-color="#73E9FF"/></linearGradient>
+</defs>
+<rect x="30" y="30" width="452" height="452" rx="126" fill="#087BFF" opacity=".16" filter="url(#glow)"/>
+<rect x="42" y="42" width="428" height="428" rx="116" fill="url(#tile)"/>
+<rect x="45" y="45" width="422" height="422" rx="112" stroke="url(#edge)" stroke-width="8"/>
+<path d="M92 166C122 103 186 74 251 78c54 3 101 29 130 69" stroke="#8DEEFF" stroke-opacity=".35" stroke-width="15" stroke-linecap="round"/>
+<path d="M385 345c-30 61-94 93-159 89-54-3-101-29-130-69" stroke="#001F78" stroke-opacity=".35" stroke-width="16" stroke-linecap="round"/>
+<g filter="url(#glow)" stroke="url(#arrow)" stroke-width="31" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M355 205c-20-47-65-77-117-77-43 0-82 21-105 56"/>
+ <path d="M133 143l-8 49 49-7"/>
+ <path d="M157 307c20 47 65 77 117 77 43 0 82-21 105-56"/>
+ <path d="M379 369l8-49-49 7"/>
+</g>
+<path d="M190 199h143l-39 42h-74l-39 31h180l-39 42H179l40-42h74l39-31H151l39-42Z" fill="url(#z)" stroke="#E8FDFF" stroke-width="5" stroke-linejoin="round" filter="url(#glow)"/>
+<path d="M190 199h143l-39 42h-74" stroke="#FFFFFF" stroke-opacity=".8" stroke-width="5" stroke-linecap="round"/>
+</svg>
