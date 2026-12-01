@@ -833,3 +833,138 @@ button,a,.p2p-ad-card,.bybit-order,.referral-person-card,.profile-menu-list>butt
 .offer-management-card .offer-terms-visible{margin:12px 0 13px;}
 .p2p-home-offer .offer-terms-visible{grid-column:1/-1;margin:0;}
 .market-offer-terms{margin:0 0 13px;}
+
+
+/* ZENVEX 2.0 — blue-black neon identity, refined cards and pricing-page motion */
+:root{
+ --bg:#070b13!important;--panel:#0d1421!important;--panel2:#111c2c!important;
+ --line:#20344b!important;--purple:#168bff!important;--violet:#0754d8!important;
+ --cyan:#63dcff!important;--text:#f4f8ff!important;--muted:#91a3b8!important;
+ --green:#58dfbd!important;
+}
+html,body,#root{background:#070b13!important;color:#f4f8ff!important}
+.app-shell{
+ background:
+ radial-gradient(ellipse at 86% 4%,#087bff24,transparent 31%),
+ radial-gradient(ellipse at 0% 38%,#00c7ff10,transparent 35%),
+ linear-gradient(180deg,#0a1220 0%,#080e18 52%,#070b13 100%)!important;
+ border-color:#17283a!important;
+}
+.app-shell:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.22;background:repeating-linear-gradient(118deg,transparent 0 68px,#1c9cff0b 69px,#1c9cff0b 70px,transparent 71px 138px);mask-image:linear-gradient(180deg,#000,transparent 75%)}
+.ambient-one{background:#087bff!important;opacity:.18!important;animation:zenvex-blue-drift 12s ease-in-out infinite alternate}
+.ambient-two{background:#00c7e8!important;opacity:.13!important;animation:zenvex-blue-drift 15s ease-in-out infinite alternate-reverse}
+.topbar{border-color:#1b3047!important}
+.brand-wordmark b,.brand b{color:#f5f9ff!important;letter-spacing:.04em}
+.brand-wordmark small{color:#7e9ab6!important;letter-spacing:.2em!important}
+.brand-mark-svg{filter:drop-shadow(0 5px 16px #078bff66)!important;transform-origin:50% 50%;animation:zenvex-logo-hover 6s ease-in-out infinite}
+.demo-pill,.online-indicator{border-color:#155579!important;background:#0b2132!important;color:#8cecff!important}
+.demo-pill>span,.online-indicator i{background:#55dcff!important;box-shadow:0 0 13px #55dcff!important}
+.icon-button{border-color:#23405a!important;background:linear-gradient(145deg,#14253a,#0d1726)!important;color:#80dfff!important}
+.section-kicker,.eyebrow,.home-quick-label{color:#63caff!important}
+.page-heading h1 span,.home-welcome h1 em{color:#54bdff!important}
+.page-heading p,.home-welcome p{color:#9aadc2!important}
+.home-welcome,.p2p-home-hero,.profile-rank-card{
+ border-color:#1d527a!important;
+ background:radial-gradient(ellipse at 88% 8%,#087bff38,transparent 42%),linear-gradient(135deg,#10243a 0%,#0d1727 62%,#101b2a 100%)!important;
+ box-shadow:0 22px 55px #0008,inset 0 1px #b6eaff12!important;
+}
+.home-welcome:before{border-color:#2b9fff42!important;box-shadow:0 0 0 24px #168bff0b,0 0 0 54px #168bff08!important}
+.home-orb{border-color:#9beaffaa!important;background:linear-gradient(145deg,#42d8ff,#0878ef 58%,#0750c7)!important;box-shadow:0 0 0 9px #168bff12,0 0 45px #078bff66!important}
+.home-action,.p2p-create-panel,.inline-panel,.summary-card,.profile-card,.partner-hero,.order-list,.menu-card,.support-panel,.bybit-page,.partner-progress,.order-ads-management{
+ border-color:#1e3851!important;background:linear-gradient(145deg,#111f30 0%,#0c1421 78%)!important;box-shadow:0 12px 30px #0005,inset 0 1px #c5eaff08!important;
+}
+.home-action{transition:transform .28s,border-color .28s,box-shadow .28s!important}
+.home-action:after{border-color:#36b8ff40!important;box-shadow:0 0 0 15px #168bff0b,0 0 0 32px #168bff08!important}
+.home-action>span,.home-action b svg{color:#69ceff!important}
+.home-action:active{transform:translateY(-2px) scale(.985)!important}
+.sell-action{border-color:#176078!important;background:linear-gradient(145deg,#102c3b,#0d1724 80%)!important}
+.sell-action>span,.sell-action b svg{color:#63e4ef!important}
+.home-section-head h2,.home-title h1{color:#f4f8ff!important}
+.home-offer,.p2p-home-offer,.bybit-maker-card,.bybit-order,.bybit-order-row,.offer-management-card,.staff-offer-row{
+ border-color:#1e3a55!important;background:linear-gradient(145deg,#122236 0%,#0c1522 80%)!important;box-shadow:0 12px 28px #0005,inset 0 1px #c7eaff08!important;
+}
+.p2p-home-offer:before{background:linear-gradient(180deg,#57dfff,#0878ef)!important}
+.p2p-home-avatar,.bybit-maker-avatar,.profile-avatar-large,.avatar{border-color:#27618a!important;background:linear-gradient(145deg,#1d6592,#10243b)!important;color:#eafaff!important}
+.p2p-home-rate b,.bybit-maker-price>b,.home-offer-price b{color:#f5fbff!important}
+.p2p-home-limits span,.bybit-maker-stats>div,.home-stats button,.home-summary-row>div{
+ border-color:#1d3851!important;background:#101d2c!important;
+}
+.p2p-home-limits b,.bybit-maker-stats b{color:#eaf5ff!important}
+.bybit-maker-top,.bybit-maker-bottom,.bybit-order-meta,.offer-management-actions{border-color:#1d344a!important}
+.bybit-maker-terms,.offer-terms-visible{border-color:#21435f!important;border-left-color:#1c9dff!important;background:linear-gradient(145deg,#102238,#0d1724)!important}
+.offer-terms-visible>small{color:#67cfff!important}
+.offer-terms-visible>p{color:#e2f1ff!important}
+.order-state,.orders-tabs,.p2p-market-tabs,.p2p-side-switch,.orders-subfilters{
+ border-color:#24425d!important;background:#0d1a29!important;
+}
+.orders-tabs button.active,.p2p-market-tabs button.active,.p2p-side-switch button.active{
+ background:linear-gradient(110deg,#168bff,#0754d8)!important;box-shadow:0 6px 20px #087bff44!important;color:#fff!important;
+}
+.primary-button,.offer-form-actions .primary-button,.p2p-home-offer>button,.bybit-maker-bottom>button,.buy-ad,.offer-create-button{
+ position:relative;isolation:isolate;overflow:hidden;border:1px solid #65d8ff88!important;
+ background:linear-gradient(110deg,#168bff 0%,#0875e8 52%,#0754d8 100%)!important;
+ color:#fff!important;box-shadow:0 8px 25px #087bff42!important;
+}
+.secondary-button,.offer-management-actions button,.offer-management-actions select,.bybit-maker-top>.profile-name-link{
+ border-color:#28506e!important;background:linear-gradient(145deg,#13263a,#0e1928)!important;color:#c6eaff!important;
+}
+.delete-offer-button,.offer-management-actions .delete-offer-button{border-color:#70404d!important;background:#281722!important;color:#ff9eae!important}
+.market-input,.market-search-input,.market-amount-field>div{
+ border-color:#24425c!important;background:#091321!important;color:#f4f8ff!important;
+}
+.market-input:focus,.market-search-input:focus{border-color:#36baff!important;box-shadow:0 0 0 3px #168bff20!important}
+.bottom-nav{border-color:#1e3b55!important;background:#080f1bF2!important;backdrop-filter:blur(22px)!important;box-shadow:0 -10px 38px #0008!important}
+.bottom-nav button{color:#7189a2!important;transition:color .25s,transform .25s,filter .25s!important}
+.bottom-nav button.active{color:#63caff!important}
+.bottom-nav button.active svg{filter:drop-shadow(0 0 9px #168bffbb)!important;transform:translateY(-3px) scale(1.09)!important}
+.bottom-nav button:active{transform:scale(.92)!important}
+.verified-maker-icon{display:inline-grid!important;place-items:center!important;width:26px!important;height:26px!important;flex:0 0 26px!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;box-shadow:none!important;line-height:0!important}
+.verified-maker-icon svg{display:block;width:100%;height:100%;filter:drop-shadow(0 2px 5px #168bff66)!important}
+.profile-hero .verified-maker-icon{width:29px!important;height:29px!important;flex-basis:29px!important}
+.bybit-maker-identity .verified-maker-icon{width:22px!important;height:22px!important;flex-basis:22px!important}
+.profile-hero{border-color:#214361!important;background:linear-gradient(145deg,#12243a,#0c1522)!important}
+.profile-identity h1,.profile-kpi-grid b,.profile-rank-card b{color:#f4f8ff!important}
+.profile-kpi-grid>div{border-color:#1d3851!important;background:#101d2c!important}
+.profile-kpi-grid small{color:#70cfff!important}
+.home-bottom-card,.disclaimer-card,.home-info-note{border-color:#1c4058!important;background:#0e1c2a!important}
+.home-bottom-icon{background:#102e43!important;color:#72dcff!important}
+.staff-badge,.verified-maker-badge{filter:drop-shadow(0 0 7px #168bff35)}
+.text-link,.home-summary-row button,.order-open-button{color:#69caff!important}
+
+/* Motion language inspired by the LLOYD pricing section: light sweeps, float, reveal and glow */
+@keyframes zenvex-blue-drift{0%{transform:translate3d(0,0,0) scale(1)}100%{transform:translate3d(28px,-24px,0) scale(1.16)}}
+@keyframes zenvex-logo-hover{0%,100%{transform:perspective(500px) rotateY(-5deg) translateY(0)}50%{transform:perspective(500px) rotateY(5deg) translateY(-4px)}}
+@keyframes zenvex-card-enter{0%{opacity:0;transform:translateY(17px) scale(.985);filter:blur(3px)}100%{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@keyframes zenvex-light-sweep{0%{transform:translateX(-150%) skewX(-18deg);opacity:0}18%{opacity:.55}55%,100%{transform:translateX(250%) skewX(-18deg);opacity:0}}
+@keyframes zenvex-live-pulse{0%,100%{box-shadow:0 0 0 0 #48dfff22}50%{box-shadow:0 0 0 6px #48dfff0a}}
+@keyframes zenvex-orbit-turn{to{transform:rotate(360deg)}}
+.page-section{animation:zenvex-card-enter .55s cubic-bezier(.2,.75,.25,1) both}
+.p2p-home-offer,.bybit-maker-card,.bybit-order-row,.home-action,.home-offer,.profile-kpi-grid>div,.home-stats button{
+ animation:zenvex-card-enter .55s cubic-bezier(.2,.75,.25,1) both;
+}
+.p2p-home-offer:nth-child(2),.bybit-maker-card:nth-child(2),.bybit-order-row:nth-child(2){animation-delay:.07s}
+.p2p-home-offer:nth-child(3),.bybit-maker-card:nth-child(3),.bybit-order-row:nth-child(3){animation-delay:.14s}
+.p2p-home-offer:nth-child(4),.bybit-maker-card:nth-child(4),.bybit-order-row:nth-child(4){animation-delay:.21s}
+.home-action:nth-child(2),.home-stats button:nth-child(2){animation-delay:.09s}
+.home-action:nth-child(3),.home-stats button:nth-child(3){animation-delay:.16s}
+.home-action:nth-child(4),.home-stats button:nth-child(4){animation-delay:.23s}
+.home-welcome,.p2p-home-hero{animation:zenvex-card-enter .7s cubic-bezier(.2,.75,.25,1) both}
+.home-orb{animation:zenvex-logo-hover 5s ease-in-out infinite,zenvex-live-pulse 3s ease-in-out infinite}
+.demo-pill{animation:zenvex-live-pulse 3s ease-in-out infinite}
+.primary-button:after,.p2p-home-offer>button:after,.bybit-maker-bottom>button:after,.offer-create-button:after{
+ content:"";position:absolute;z-index:2;top:-35%;left:0;width:38%;height:170%;pointer-events:none;
+ background:linear-gradient(90deg,transparent,#ffffff70,transparent);transform:translateX(-150%) skewX(-18deg);
+ animation:zenvex-light-sweep 4.8s ease-in-out infinite;
+}
+.home-action:hover,.p2p-home-offer:hover,.bybit-maker-card:hover,.bybit-order-row:hover{
+ transform:translateY(-3px);border-color:#287db2!important;box-shadow:0 18px 34px #0006,0 0 22px #087bff16!important;
+}
+.p2p-home-offer,.bybit-maker-card,.bybit-order-row{transition:transform .28s,border-color .28s,box-shadow .28s!important}
+.offer-create-button{animation:zenvex-live-pulse 3.2s ease-in-out infinite}
+.topbar .brand-mark-svg{animation:zenvex-logo-hover 7s ease-in-out infinite}
+.bottom-nav button.active svg{animation:zenvex-active-icon 2.8s ease-in-out infinite}
+@keyframes zenvex-active-icon{0%,100%{filter:drop-shadow(0 0 5px #168bff66)}50%{filter:drop-shadow(0 0 12px #42caffcc)}}
+@media(hover:none){.home-action:hover,.p2p-home-offer:hover,.bybit-maker-card:hover,.bybit-order-row:hover{transform:none}}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
