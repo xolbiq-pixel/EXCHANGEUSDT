@@ -616,3 +616,18 @@ body{background:#030914;color:#eef6ff}
 .support-bubble p{margin:5px 0 0;color:#e7f4ff;font-size:12px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
 .support-thread .secondary-button{min-height:42px}
 @media(max-width:390px){.support-admin-tools{grid-template-columns:1fr 1fr}.support-admin-tools .market-input{grid-column:1/-1}}
+
+
+.wallet-home-card{margin:18px 0;padding:17px;border:1px solid #28547a;border-radius:20px;background:linear-gradient(145deg,#0d2741,#071626 72%);box-shadow:0 12px 35px #00101e55}
+.wallet-home-head{display:flex;align-items:center;justify-content:space-between}
+.wallet-status{font-size:10px;letter-spacing:1.3px;color:#67c9f5;border:1px solid #28618b;border-radius:20px;padding:5px 9px}
+.wallet-balance{display:flex;flex-direction:column;gap:5px;padding:18px 0 15px}
+.wallet-balance small,.wallet-balance span{color:#8fa9c3;font-size:12px}
+.wallet-balance b{font-size:29px;letter-spacing:-.7px;color:#f2f8ff}
+.wallet-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.wallet-actions button{display:flex;align-items:center;gap:9px;min-width:0;padding:12px 10px;border:1px solid #28618b;border-radius:13px;background:#0c2944;color:#74d0ff;text-align:left}
+.wallet-actions button span{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.wallet-actions button b{font-size:12px;color:#e8f5ff}
+.wallet-actions button small{font-size:10px;color:#91aac4}
+.wallet-home-card>p{margin:12px 0 0;color:#829bb5;font-size:11px;line-height:1.5}
+@media(max-width:390px){.wallet-actions{grid-template-columns:1fr}}
