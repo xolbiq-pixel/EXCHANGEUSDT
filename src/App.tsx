@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Activity, ArrowDownUp, ArrowRight, BadgeCheck, Bell, Check, ChevronRight, CircleHelp, Clock3, Copy, Headphones, Home, LogOut, ShieldCheck, Sparkles, TrendingUp, Users, Wallet } from 'lucide-react'
+import { Activity, ArrowDownUp, ArrowRight, Bell, Check, ChevronRight, CircleHelp, Copy, Headphones, Home, LogOut, ShieldCheck, TrendingUp, Users, Wallet } from 'lucide-react'
 
 declare global {
   interface Window {
@@ -111,7 +111,6 @@ function App() {
   }, [])
 
   const showNotice = (message: string) => { setNotice(message); window.setTimeout(() => setNotice(''), 2800) }
-  const createOrder = () => { setTab('Рынок'); showNotice('Выбери предложение с подходящими условиями.') }
   const createServerOrder = async (offer: Offer) => {
     const n = Number(amount.replace(',', '.'))
     if (!Number.isFinite(n) || n <= 0) { showNotice('Укажи корректную сумму USDT'); return }
