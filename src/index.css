@@ -260,3 +260,20 @@ body{background:#020711;color:#f4f8ff}
 .modal-total{border-color:#17466f;background:#041020}
 @media(max-width:390px){.hero-orb{width:96px;height:96px}.welcome{gap:4px}.welcome h1{font-size:34px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
+
+
+/* Functional dashboards */
+.order-filters{display:flex;gap:5px;overflow-x:auto;margin:12px 0 16px;padding:4px}
+.order-filters button{white-space:nowrap;flex:1;font-size:11px;padding:10px 7px}
+.admin-panel{margin-top:16px}
+.admin-panel>p{margin:8px 0 14px}
+.admin-user{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid #17466f}
+.admin-user>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.admin-user b{font-size:13px;color:#eff8ff}
+.admin-user span{font-size:10px;color:#8aa8c7;overflow-wrap:anywhere}
+.admin-user select{max-width:145px;border:1px solid #267eb6;border-radius:10px;padding:9px 8px;background:#06182c;color:#8ce5ff;font-size:11px}
+.admin-user select:disabled{opacity:.55}
+.order-filters button:not(.selected){background:#06162a;border:1px solid #153d64;color:#89a9c8}
+.page-section{padding-bottom:105px}
+.order-item{animation:rise-in .35s ease both}
+@keyframes rise-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
