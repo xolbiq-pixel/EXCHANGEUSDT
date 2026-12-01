@@ -687,3 +687,18 @@ button,a,.p2p-ad-card,.bybit-order,.referral-person-card,.profile-menu-list>butt
 .order-amount-backdrop{z-index:10000!important;align-items:center;overflow-y:auto;overscroll-behavior:contain}
 .zenvex-order-amount-modal{max-height:calc(100dvh - 40px);overflow-y:auto;overscroll-behavior:contain}
 .bybit-maker-bottom>button{position:relative;z-index:2;min-height:42px;touch-action:manipulation;cursor:pointer}
+
+
+/* P2P own offers: always-visible management panel */
+.order-ads-management{display:block;margin:22px 0;padding:16px;border:1px solid #382b49;border-radius:18px;background:linear-gradient(145deg,#17131f,#100f17)}
+.order-ads-management>.list-heading{margin:0 0 14px}
+.order-ads-management .p2p-create-panel{margin-bottom:18px}
+.offer-form-actions{display:flex;flex-wrap:wrap;gap:9px}
+.offer-form-actions .primary-button{flex:1 1 190px}
+.staff-offer-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;margin:9px 0;border:1px solid #30283b;border-radius:14px;background:#15121b}
+.staff-offer-info{display:flex;flex:1 1 190px;min-width:0;flex-direction:column;gap:6px}
+.staff-offer-info>b{color:#f2eaf9;font-size:13px}
+.staff-offer-info>small{color:#a49aac;font-size:10px;line-height:1.45;overflow-wrap:anywhere}
+.staff-offer-actions{display:flex;flex:0 1 150px;flex-direction:column;gap:7px;min-width:0}
+.staff-offer-actions button,.staff-offer-actions select{width:100%;min-height:36px;font-size:10px}
+@media(max-width:480px){.staff-offer-row{align-items:stretch;flex-direction:column}.staff-offer-actions{flex:1 1 auto;width:100%;flex-direction:row;flex-wrap:wrap}.staff-offer-actions>*{flex:1 1 110px}.order-ads-management{padding:12px}}
