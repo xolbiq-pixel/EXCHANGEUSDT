@@ -149,7 +149,7 @@ async function handleUpdate(update) {
     }
     await telegram('sendMessage', {
       chat_id: message.chat.id,
-      text: 'Добро пожаловать в EX24!\n\nНажми кнопку ниже, чтобы открыть приложение. В приложении доступны аккаунт, объявления и заявки.',
+      text: 'Добро пожаловать в LLOYD EXCHANGE!\n\nНажми кнопку ниже, чтобы открыть приложение. Здесь можно создать заявку, посмотреть ордера и связаться с поддержкой.',
       reply_markup: { inline_keyboard: [[{ text: 'Открыть EX24', web_app: { url: APP_URL } }]] }
     })
   }}
@@ -187,7 +187,7 @@ async function route(req, res) {
       const message = String(b.message || '').trim()
       if (message.length < 5 || message.length > 3000) return send(res, 400, { ok:false, code:'INVALID_MESSAGE' })
       const username = user.username ? '@' + user.username : 'нет username'
-      await telegram('sendMessage', { chat_id: OWNER_ID, text: 'Новое обращение EX24\\nОт: ' + user.first_name + ' (' + username + ')\\nTelegram ID: ' + user.id + '\\n\\n' + message })
+      await telegram('sendMessage', { chat_id: OWNER_ID, text: 'Новое обращение EX24\nОт: ' + user.first_name + ' (' + username + ')\nTelegram ID: ' + user.id + '\n\n' + message })
       return send(res, 200, { ok:true })
     }
     if (req.method === 'GET' && req.url === '/api/referrals') {
