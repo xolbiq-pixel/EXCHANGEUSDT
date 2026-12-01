@@ -179,7 +179,7 @@ async function handleUpdate(update) {
     const found=await pool.query('SELECT telegram_id,first_name,username FROM ex24_users WHERE telegram_id=$1 OR lower(username)=lower($2) LIMIT 1',[/^\d{5,20}$/.test(target)?target:'',target])
     if(!found.rows.length){await telegram('sendMessage',{chat_id:message.chat.id,text:'Пользователь не найден. Он должен хотя бы раз запустить бота.'});return}
     const recipient=found.rows[0], reply=match[2].trim()
-    await telegram('sendMessage',{chat_id:recipient.telegram_id,text:'💬 Ответ поддержки LLOYD EXCHANGE:\n\n'+reply})
+    await telegram('sendMessage',{chat_id:recipient.telegram_id,text:'💬 Поддержка ZENVEX:\n\n'+reply})
     await pool.query("INSERT INTO ex24_support_messages (telegram_id,direction,message) VALUES ($1,'out',$2)",[recipient.telegram_id,reply])
     await telegram('sendMessage',{chat_id:message.chat.id,text:'Ответ отправлен: '+recipient.first_name+' ('+recipient.telegram_id+')'})
     return
@@ -198,8 +198,8 @@ async function handleUpdate(update) {
     }
     await telegram('sendMessage', {
       chat_id: message.chat.id,
-      text: 'Добро пожаловать в LLOYD EXCHANGE!\n\nПокупай и продавай USDT за рубли через P2P. Сравнивай предложения участников, размещай собственные объявления и отслеживай сделки в одном приложении.\n\nНажми кнопку ниже, чтобы начать.',
-      reply_markup: { inline_keyboard: [[{ text: 'Открыть LLOYD EXCHANGE', web_app: { url: APP_URL } }]] }
+      text: 'Добро пожаловать в ZENVEX 🚀\n\nПокупай и продавай USDT за RUB напрямую с другими участниками.\n\nВ ZENVEX ты можешь:\n• находить выгодные P2P-объявления;\n• размещать собственные предложения;\n• управлять заявками и следить за сделками;\n• обращаться в поддержку прямо в приложении.\n\nНажми «Открыть ZENVEX», чтобы перейти в приложение.',
+      reply_markup: { inline_keyboard: [[{ text: 'Открыть ZENVEX', web_app: { url: APP_URL } }]] }
     })
     return
   }
@@ -330,7 +330,7 @@ async function route(req, res) {
       const found = await pool.query('SELECT telegram_id,first_name,username FROM ex24_users WHERE telegram_id=$1 OR lower(username)=lower($2) LIMIT 1',[/^\d{5,20}$/.test(target)?target:'',target])
       if (!found.rows.length) return send(res,404,{ok:false,code:'USER_NOT_FOUND'})
       const recipient = found.rows[0]
-      await telegram('sendMessage',{chat_id:recipient.telegram_id,text:'💬 Ответ поддержки LLOYD EXCHANGE:\n\n'+message})
+      await telegram('sendMessage',{chat_id:recipient.telegram_id,text:'💬 Поддержка ZENVEX:\n\n'+message})
       await pool.query('INSERT INTO ex24_support_messages (telegram_id,direction,message) VALUES ($1,\'out\',$2)',[recipient.telegram_id,message])
       return send(res,200,{ok:true,recipient:{telegram_id:recipient.telegram_id,username:recipient.username,first_name:recipient.first_name}})
     }
@@ -528,7 +528,7 @@ server.listen(PORT, '0.0.0.0', async () => {
   } else console.warn('DATABASE_URL missing; persistent API routes disabled')
   try {
     await telegram('deleteWebhook', { drop_pending_updates: false })
-    await telegram('setChatMenuButton', { menu_button: { type: 'web_app', text: 'Открыть EX24', web_app: { url: APP_URL } } })
+    await telegram('setChatMenuButton', { menu_button: { type: 'web_app', text: 'ZENVEX', web_app: { url: APP_URL } } })
     console.log('Telegram Mini App menu button configured')
   } catch (error) { console.error('Could not configure Telegram menu button:', error.message) }
   void poll()
