@@ -1,21 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
 <defs>
- <linearGradient id="face" x1="72" y1="35" x2="438" y2="480" gradientUnits="userSpaceOnUse"><stop stop-color="#102D62"/><stop offset=".48" stop-color="#061A3C"/><stop offset="1" stop-color="#020B20"/></linearGradient>
- <linearGradient id="rim" x1="76" y1="45" x2="440" y2="470" gradientUnits="userSpaceOnUse"><stop stop-color="#A5F7FF"/><stop offset=".25" stop-color="#19C8FF"/><stop offset=".7" stop-color="#087BFF"/><stop offset="1" stop-color="#063DAD"/></linearGradient>
- <linearGradient id="arrow" x1="150" y1="115" x2="370" y2="390" gradientUnits="userSpaceOnUse"><stop stop-color="#FFFFFF"/><stop offset=".55" stop-color="#DDFBFF"/><stop offset="1" stop-color="#66DFFF"/></linearGradient>
- <filter id="glow" x="-35%" y="-35%" width="170%" height="170%"><feGaussianBlur stdDeviation="11" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
- <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation="13" result="b"/><feOffset dy="5"/><feComponentTransfer><feFuncA type="linear" slope=".65"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <linearGradient id="tile" x1="70" y1="28" x2="438" y2="484" gradientUnits="userSpaceOnUse"><stop stop-color="#35E7FF"/><stop offset=".48" stop-color="#16C9F4"/><stop offset="1" stop-color="#05A9E8"/></linearGradient>
+ <linearGradient id="shine" x1="126" y1="96" x2="378" y2="412" gradientUnits="userSpaceOnUse"><stop stop-color="#FFFFFF"/><stop offset=".55" stop-color="#F2FDFF"/><stop offset="1" stop-color="#C8F8FF"/></linearGradient>
+ <filter id="glow" x="-35%" y="-35%" width="170%" height="170%"><feGaussianBlur stdDeviation="10" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 </defs>
-<rect x="38" y="38" width="436" height="436" rx="118" fill="#00102C" stroke="#0A65D8" stroke-width="3" filter="url(#shadow)"/>
-<rect x="48" y="48" width="416" height="416" rx="108" fill="url(#face)" stroke="url(#rim)" stroke-width="8"/>
-<path d="M75 163C118 83 213 54 300 73c53 12 96 45 123 91" stroke="#48BFFF" stroke-opacity=".18" stroke-width="9" stroke-linecap="round"/>
-<path d="M86 105C171 38 321 41 404 132" stroke="#B8F6FF" stroke-opacity=".16" stroke-width="5" stroke-linecap="round"/>
-<g filter="url(#glow)" stroke="url(#arrow)" stroke-width="27" stroke-linecap="round" stroke-linejoin="round">
- <path d="M365 195c-20-48-66-79-119-79-55 0-103 33-122 82"/>
+<rect x="34" y="34" width="444" height="444" rx="112" fill="url(#tile)"/>
+<rect x="38" y="38" width="436" height="436" rx="108" stroke="#A8F5FF" stroke-opacity=".72" stroke-width="8"/>
+<path d="M92 124C168 53 302 47 390 112" stroke="#B9F7FF" stroke-opacity=".24" stroke-width="10" stroke-linecap="round"/>
+<g stroke="url(#shine)" stroke-width="27" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)">
+ <path d="M365 194c-19-47-65-78-118-78-56 0-104 34-123 83"/>
  <path d="M124 145l-7 54 53-8"/>
- <path d="M147 317c20 48 66 79 119 79 55 0 103-33 122-82"/>
+ <path d="M147 318c19 47 65 78 118 78 56 0 104-34 123-83"/>
  <path d="M388 367l7-54-53 8"/>
 </g>
-<path d="M190 201h150l-45 47h-75l-38 31h182l-44 44H172l45-45h75l38-30H145l45-47Z" fill="#E9FCFF" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round" filter="url(#glow)"/>
-<path d="M70 400c75 59 205 79 315 26" stroke="#087BFF" stroke-opacity=".22" stroke-width="8" stroke-linecap="round"/>
+<path d="M187 198h153l-44 46h-77l-36 31h182l-44 45H172l44-45h77l36-31H143l44-46Z" fill="#FFFFFF" stroke="#E8FCFF" stroke-width="6" stroke-linejoin="round" filter="url(#glow)"/>
 </svg>
