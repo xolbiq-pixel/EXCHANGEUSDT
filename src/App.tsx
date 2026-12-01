@@ -65,7 +65,6 @@ function App() {
   const [tab, setTab] = useState<Tab>('Обмен')
   const [notice, setNotice] = useState('')
   const brandVariant = 8
-  const swapVariant = 4
   const [showFaq, setShowFaq] = useState(false)
   const [profileStats, setProfileStats] = useState({turnover_rub:0,turnover_usdt:0,completed_orders:0,referrals:0,active_referrals:0,level:'Новичок',rating_average:0,rating_count:0,role:'user',verified_maker:false})
   const [marketSide, setMarketSide] = useState<'all'|'buy'|'sell'>('sell')
@@ -313,7 +312,7 @@ function App() {
     const quoteTime = marketQuote?.sampled_at ? new Date(marketQuote.sampled_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',second:'2-digit'}) : '—'
     return <section className="page-section trading-home">
     <div className="p2p-home-hero">
-      <div className="p2p-home-brand"><BrandMark variant={brandVariant} size={86}/><div><span className="section-kicker">ZENVEX · P2P EXCHANGE</span><h1>P2P <em>ОБМЕН</em></h1><p>RUB <b><SwapIcon variant={swapVariant}/></b> USDT</p></div></div>
+      <div className="p2p-home-brand"><BrandMark variant={brandVariant} size={86}/><div><span className="section-kicker">ZENVEX · P2P EXCHANGE</span><h1>P2P <em>ОБМЕН</em></h1><p>RUB <b className="pair-separator">/</b> USDT</p></div></div>
       <div className="p2p-hero-copy"><span className="p2p-hero-eyebrow"><i/> P2P PLATFORM · RUB / USDT</span><p>Обменивай USDT напрямую с участниками. Выбирай условия, контролируй каждый этап сделки.</p></div>
       <div className="p2p-home-tags"><span><i/> Быстрый обмен</span><span><ShieldCheck size={12}/> Контроль сделки</span><span><ArrowDownUp size={12}/> TRC20 · USDT</span></div>
     </div>
