@@ -19,7 +19,7 @@ if (!TOKEN) {
 const schema = `
 CREATE TABLE IF NOT EXISTS ex24_users (
   telegram_id TEXT PRIMARY KEY, first_name TEXT NOT NULL DEFAULT '', username TEXT,
-  phone TEXT, phone_shared_at TIMESTAMPTZ, level_override TEXT CHECK (level_override IN ('Новичок','Опытный','Эксперт','VIP')), role TEXT NOT NULL DEFAULT 'user'
+  phone TEXT, phone_shared_at TIMESTAMPTZ, level_override TEXT CHECK (level_override IN ('Новичок','Опытный','Эксперт','VIP')), verified_maker_override BOOLEAN NOT NULL DEFAULT FALSE, role TEXT NOT NULL DEFAULT 'user'
     CHECK (role IN ('user','operator','admin','superadmin')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS ex24_offers (
   status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','paused','closed')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+ALTER TABLE ex24_users ADD COLUMN IF NOT EXISTS verified_maker_override BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE ex24_offers ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
 CREATE TABLE IF NOT EXISTS ex24_orders (
   id BIGSERIAL PRIMARY KEY, offer_id BIGINT NOT NULL REFERENCES ex24_offers(id),
@@ -142,10 +143,13 @@ async function authenticate(req) {
        referral_code=COALESCE(ex24_users.referral_code,EXCLUDED.referral_code),
        role=CASE WHEN ex24_users.telegram_id=$1 AND $4='superadmin' THEN 'superadmin' ELSE ex24_users.role END,
        updated_at=now()
-     RETURNING telegram_id, first_name, username, phone, role, referral_code`,
+     RETURNING telegram_id, first_name, username, phone, role, referral_code, verified_maker_override`,
     [user.id, user.first_name, user.username, user.id === OWNER_ID ? 'superadmin' : 'user', 'ZVX' + user.id.slice(-6)]
   )
-  return { ...user, ...result.rows[0], id: result.rows[0].telegram_id, databaseReady: true }
+  if (user.id === OWNER_ID) await pool.query('UPDATE ex24_users SET verified_maker_override=TRUE WHERE telegram_id=$1',[user.id])
+  const saved = result.rows[0]
+  if (user.id === OWNER_ID) saved.verified_maker_override = true
+  return { ...user, ...saved, id: saved.telegram_id, databaseReady: true }
 }
 async function handleUpdate(update) {
   const message = update.message
@@ -343,10 +347,10 @@ async function route(req, res) {
       )
       const referrals = await pool.query('SELECT COUNT(*)::int AS count FROM ex24_users WHERE referred_by=$1',[user.id])
       const turnover = Number(result.rows[0]?.turnover_rub || 0)
-      const levelResult = await pool.query('SELECT level_override FROM ex24_users WHERE telegram_id=$1',[user.id])
+      const levelResult = await pool.query('SELECT level_override,role,verified_maker_override FROM ex24_users WHERE telegram_id=$1',[user.id])
       const level = levelResult.rows[0]?.level_override || (turnover > 10000000 ? 'VIP' : turnover >= 5000000 ? 'Эксперт' : turnover >= 1000000 ? 'Опытный' : 'Новичок')
       const rating = await pool.query('SELECT COALESCE(AVG(score),0)::numeric(3,2) AS average, COUNT(*)::int AS count FROM ex24_order_ratings WHERE rated_user_id=$1',[user.id])
-      return send(res,200,{ok:true,turnover_rub:turnover,completed_orders:result.rows[0]?.completed_orders||0,referrals:referrals.rows[0]?.count||0,level,rating_average:Number(rating.rows[0]?.average||0),rating_count:rating.rows[0]?.count||0})
+      return send(res,200,{ok:true,turnover_rub:turnover,completed_orders:result.rows[0]?.completed_orders||0,referrals:referrals.rows[0]?.count||0,level,role:levelResult.rows[0]?.role||user.role,verified_maker:!!levelResult.rows[0]?.verified_maker_override,rating_average:Number(rating.rows[0]?.average||0),rating_count:rating.rows[0]?.count||0})
     }
     if (req.method === 'GET' && req.url === '/api/referrals') {
       const result = await pool.query(
@@ -371,13 +375,13 @@ async function route(req, res) {
          WHERE u.referred_by=$1 ORDER BY u.created_at DESC LIMIT 100`, [user.id])
       const stats = result.rows[0] || {}, active = Number(stats.active || 0)
       return send(res,200,{ok:true,invited:Number(stats.invited||0),published:Number(stats.published||0),active,
-        referred_turnover_rub:Number(stats.referred_turnover_rub||0),verified_maker:active>=25,goal:25,people:people.rows,
+        referred_turnover_rub:Number(stats.referred_turnover_rub||0),verified_maker:active>=25 || !!user.verified_maker_override,goal:25,people:people.rows,
         code:user.referral_code||('ZVX'+user.id.slice(-6))})
     }
     if (req.method === 'GET' && req.url === '/api/admin/users') {
       if (!['admin','superadmin'].includes(user.role)) return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
       const result = await pool.query(`
-        SELECT u.telegram_id,u.first_name,u.username,u.role,u.level_override,u.created_at,
+        SELECT u.telegram_id,u.first_name,u.username,u.role,u.level_override,u.verified_maker_override,u.created_at,
           COALESCE(s.turnover_rub,0)::numeric(24,2) AS turnover_rub,
           COALESCE(s.completed_orders,0)::int AS completed_orders,
           COALESCE(r.invited,0)::int AS referrals,
@@ -395,6 +399,16 @@ async function route(req, res) {
       const result = await pool.query(`SELECT o.*, b.first_name AS buyer_name, s.first_name AS seller_name FROM ex24_orders o JOIN ex24_users b ON b.telegram_id=o.buyer_id JOIN ex24_users s ON s.telegram_id=o.seller_id ORDER BY o.created_at DESC LIMIT 200`)
       return send(res,200,{ok:true,orders:result.rows})
     }
+    const verifiedMakerMatch = req.url.match(/^\/api\/admin\/users\/(\d+)\/verified-maker$/)
+    if (req.method === 'POST' && verifiedMakerMatch) {
+      if (user.role !== 'superadmin') return send(res,403,{ok:false,code:'SUPERADMIN_REQUIRED'})
+      const b = await readBody(req)
+      if (typeof b.verified_maker !== 'boolean') return send(res,400,{ok:false,code:'INVALID_VERIFIED_MAKER'})
+      const changed = await pool.query('UPDATE ex24_users SET verified_maker_override=$1,updated_at=now() WHERE telegram_id=$2 RETURNING telegram_id',[b.verified_maker,verifiedMakerMatch[1]])
+      if (!changed.rowCount) return send(res,404,{ok:false,code:'USER_NOT_FOUND'})
+      await pool.query('INSERT INTO ex24_audit_log (actor_id,action,target_id,details) VALUES ($1,$2,$3,$4)',[user.id,'verified_maker_changed',verifiedMakerMatch[1],JSON.stringify({verified_maker:b.verified_maker})])
+      return send(res,200,{ok:true,verified_maker:b.verified_maker})
+    }
     const levelMatch = req.url.match(/^\/api\/admin\/users\/(\d+)\/level$/)
     if (req.method === 'POST' && levelMatch) {
       if (user.role !== 'superadmin') return send(res,403,{ok:false,code:'SUPERADMIN_REQUIRED'})
@@ -408,7 +422,7 @@ async function route(req, res) {
       const url = new URL(req.url, 'http://localhost')
       const mine = url.searchParams.get('mine') === '1'
       if (mine && !user.id) return send(res,403,{ok:false,code:'AUTH_REQUIRED'})
-      const ownerSelect = `SELECT o.*, u.first_name AS owner_name,
+      const ownerSelect = `SELECT o.*, u.first_name AS owner_name, u.role AS owner_role, u.verified_maker_override,
           (SELECT COUNT(*) FROM ex24_users ref
             WHERE ref.referred_by=u.telegram_id
               AND EXISTS(SELECT 1 FROM ex24_offers ro WHERE ro.owner_id=ref.telegram_id AND ro.deleted_at IS NULL)
@@ -418,7 +432,7 @@ async function route(req, res) {
       const result = mine
         ? await pool.query(ownerSelect+` WHERE o.owner_id=$1 AND o.deleted_at IS NULL ORDER BY o.created_at DESC LIMIT 100`,[user.id])
         : await pool.query(ownerSelect+` WHERE o.status='active' AND o.deleted_at IS NULL AND o.owner_id<>$1 ORDER BY o.created_at DESC LIMIT 100`,[user.id])
-      for (const offer of result.rows) offer.verified_maker = Number(offer.active_referrals||0) >= 25
+      for (const offer of result.rows) offer.verified_maker = !!offer.verified_maker_override || Number(offer.active_referrals||0) >= 25
       return send(res, 200, { ok: true, offers: result.rows })
     }
     const offerDeleteMatch = req.url.match(/^\/api\/offers\/(\d+)$/)
@@ -500,7 +514,7 @@ async function route(req, res) {
       }
     }
     if (req.method === 'GET' && req.url === '/api/orders') {
-      const result = await pool.query(`SELECT o.*, CASE WHEN o.buyer_id=$1 THEN s.first_name ELSE b.first_name END AS counterparty_name, EXISTS(SELECT 1 FROM ex24_order_ratings r WHERE r.order_id=o.id AND r.rater_id=$1) AS rated_by_me FROM ex24_orders o JOIN ex24_users b ON b.telegram_id=o.buyer_id JOIN ex24_users s ON s.telegram_id=o.seller_id WHERE o.buyer_id=$1 OR o.seller_id=$1 ORDER BY o.created_at DESC LIMIT 100`, [user.id])
+      const result = await pool.query(`SELECT o.*, CASE WHEN o.buyer_id=$1 THEN s.first_name ELSE b.first_name END AS counterparty_name, CASE WHEN o.buyer_id=$1 THEN s.role ELSE b.role END AS counterparty_role, CASE WHEN o.buyer_id=$1 THEN s.verified_maker_override ELSE b.verified_maker_override END AS counterparty_verified_maker, EXISTS(SELECT 1 FROM ex24_order_ratings r WHERE r.order_id=o.id AND r.rater_id=$1) AS rated_by_me FROM ex24_orders o JOIN ex24_users b ON b.telegram_id=o.buyer_id JOIN ex24_users s ON s.telegram_id=o.seller_id WHERE o.buyer_id=$1 OR o.seller_id=$1 ORDER BY o.created_at DESC LIMIT 100`, [user.id])
       return send(res, 200, { ok: true, orders: result.rows })
     }
     const roleMatch = req.url.match(/^\/api\/admin\/users\/(\d+)\/role$/)
