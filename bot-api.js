@@ -149,7 +149,7 @@ async function handleUpdate(update) {
     }
     await telegram('sendMessage', {
       chat_id: message.chat.id,
-      text: 'Добро пожаловать в EX24!\\n\\nНажми кнопку ниже, чтобы открыть приложение. Номер телефона не требуется. В приложении доступны аккаунт, P2P-объявления и заявки. Денежные переводы и хранение средств пока не подключены.',
+      text: 'Добро пожаловать в EX24!\n\nНажми кнопку ниже, чтобы открыть приложение. В приложении доступны аккаунт, объявления и заявки.',
       reply_markup: { inline_keyboard: [[{ text: 'Открыть EX24', web_app: { url: APP_URL } }]] }
     })
   }}
@@ -246,6 +246,16 @@ async function route(req, res) {
         await client.query('ROLLBACK')
         throw error
       } finally { client.release() }
+    }
+    const orderStatusMatch = req.url.match(/^\\/api\\/orders\\/(\\d+)\\/status$/)
+    if (req.method === 'POST' && orderStatusMatch) {
+      if (!['operator','admin','superadmin'].includes(user.role)) return send(res,403,{ok:false,code:'STAFF_REQUIRED'})
+      const b = await readBody(req)
+      if (!['accepted','completed','cancelled','disputed'].includes(b.status)) return send(res,400,{ok:false,code:'INVALID_STATUS'})
+      const updated = await pool.query('UPDATE ex24_orders SET status=$1, updated_at=now() WHERE id=$2 RETURNING *',[b.status,orderStatusMatch[1]])
+      if (!updated.rows.length) return send(res,404,{ok:false,code:'ORDER_NOT_FOUND'})
+      await pool.query('INSERT INTO ex24_audit_log (actor_id,action,target_id,details) VALUES ($1,$2,$3,$4)',[user.id,'order_status_changed',orderStatusMatch[1],JSON.stringify({status:b.status})])
+      return send(res,200,{ok:true,order:updated.rows[0]})
     }
     if (req.method === 'GET' && req.url === '/api/orders') {
       const result = await pool.query(`SELECT * FROM ex24_orders WHERE buyer_id=$1 OR seller_id=$1 ORDER BY created_at DESC LIMIT 100`, [user.id])
