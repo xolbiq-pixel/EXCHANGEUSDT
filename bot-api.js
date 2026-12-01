@@ -343,7 +343,7 @@ async function route(req, res) {
       }
     }
     if (req.method === 'GET' && req.url === '/api/orders') {
-      const result = await pool.query(`SELECT * FROM ex24_orders WHERE buyer_id=$1 OR seller_id=$1 ORDER BY created_at DESC LIMIT 100`, [user.id])
+      const result = await pool.query(`SELECT o.*, CASE WHEN o.buyer_id=$1 THEN s.first_name ELSE b.first_name END AS counterparty_name, EXISTS(SELECT 1 FROM ex24_order_ratings r WHERE r.order_id=o.id AND r.rater_id=$1) AS rated_by_me FROM ex24_orders o JOIN ex24_users b ON b.telegram_id=o.buyer_id JOIN ex24_users s ON s.telegram_id=o.seller_id WHERE o.buyer_id=$1 OR o.seller_id=$1 ORDER BY o.created_at DESC LIMIT 100`, [user.id])
       return send(res, 200, { ok: true, orders: result.rows })
     }
     const roleMatch = req.url.match(/^\/api\/admin\/users\/(\d+)\/role$/)
