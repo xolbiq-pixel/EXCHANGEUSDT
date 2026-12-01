@@ -709,8 +709,8 @@ async function route(req, res) {
     if (req.method === 'POST' && orderStatusMatch) {
       if (!['operator','admin','superadmin'].includes(user.role)) return send(res,403,{ok:false,code:'STAFF_REQUIRED'})
       const b = await readBody(req)
-      if (!['accepted','completed','cancelled','disputed'].includes(b.status)) return send(res,400,{ok:false,code:'INVALID_STATUS'})
-      const updated = await pool.query('UPDATE ex24_orders SET status=$1, updated_at=now() WHERE id=$2 RETURNING *',[b.status,orderStatusMatch[1]])
+      if (b.status !== 'disputed') return send(res,400,{ok:false,code:'USE_ORDER_ACTION_FOR_SETTLEMENT'})
+      const updated = await pool.query("UPDATE ex24_orders SET status='disputed', updated_at=now() WHERE id=$1 AND status IN ('created','accepted','paid') RETURNING *",[orderStatusMatch[1]])
       if (!updated.rows.length) return send(res,404,{ok:false,code:'ORDER_NOT_FOUND'})
       await pool.query('INSERT INTO ex24_audit_log (actor_id,action,target_id,details) VALUES ($1,$2,$3,$4)',[user.id,'order_status_changed',orderStatusMatch[1],JSON.stringify({status:b.status})])
       return send(res,200,{ok:true,order:updated.rows[0]})
