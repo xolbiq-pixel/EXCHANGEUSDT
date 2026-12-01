@@ -1,6 +1,7 @@
 import http from 'node:http'
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import pg from 'pg'
+import nodemailer from 'nodemailer'
 
 const { Pool } = pg
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN
@@ -13,6 +14,12 @@ const BYBIT_API_BASE_URL = (process.env.BYBIT_API_BASE_URL || 'https://api.bybit
 const BYBIT_RECV_WINDOW = '5000'
 let bybitP2PCache = { at: 0, value: null }
 const OWNER_ID = process.env.EX24_OWNER_TELEGRAM_ID || '8537353519'
+const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL || 'support@zenvex.exchange'
+const SMTP_HOST = process.env.SMTP_HOST || 'smtp.hostinger.com'
+const SMTP_PORT = Number(process.env.SMTP_PORT || 465)
+const SMTP_USER = process.env.SMTP_USER || SUPPORT_EMAIL
+const SMTP_PASS = process.env.SMTP_PASS || ''
+let supportMailTransporter = null
 const ALLOWED_ORIGINS = new Set([new URL(APP_URL).origin, 'https://exchangeusdt-demo.onrender.com'])
 const pool = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.DATABASE_URL.includes('render.com') ? { rejectUnauthorized: false } : undefined, max: 5 }) : null
 
@@ -176,6 +183,46 @@ async function telegram(method, body = {}) {
   return data.result
 }
 
+async function notifySupportEmail({ id, user, message, source }) {
+  if (!SMTP_PASS) {
+    console.warn('SUPPORT_EMAIL_NOT_CONFIGURED; email notification skipped')
+    return false
+  }
+  try {
+    if (!supportMailTransporter) {
+      supportMailTransporter = nodemailer.createTransport({
+        host: SMTP_HOST,
+        port: SMTP_PORT,
+        secure: SMTP_PORT === 465,
+        auth: { user: SMTP_USER, pass: SMTP_PASS },
+        connectionTimeout: 10000,
+        greetingTimeout: 10000,
+        socketTimeout: 15000
+      })
+    }
+    const username = user.username ? '@' + user.username : 'нет username'
+    await supportMailTransporter.sendMail({
+      from: 'ZENVEX Support <' + SMTP_USER + '>',
+      to: SUPPORT_EMAIL,
+      subject: 'Новое обращение ZENVEX #' + id,
+      text: [
+        'Новое обращение в поддержку ZENVEX',
+        'Номер: #' + id,
+        'Источник: ' + source,
+        'Пользователь: ' + (user.first_name || 'Без имени') + ' (' + username + ')',
+        'Telegram ID: ' + user.id,
+        '',
+        'Сообщение:',
+        message
+      ].join('\n')
+    })
+    return true
+  } catch (error) {
+    console.error('SUPPORT_EMAIL_SEND_FAILED:', error.message)
+    return false
+  }
+}
+
 function validateTelegramInitData(initData) {
   if (typeof initData !== 'string' || !initData) throw new Error('Missing Telegram initData')
   const params = new URLSearchParams(initData)
@@ -292,6 +339,7 @@ async function handleUpdate(update) {
       VALUES ($1,$2,$3,$4) ON CONFLICT (telegram_id) DO UPDATE SET first_name=EXCLUDED.first_name,username=EXCLUDED.username,updated_at=now()
       RETURNING telegram_id`,[telegramId,String(message.from.first_name||''),message.from.username||null,'ZVX'+telegramId.slice(-6)])
     const inserted=await pool.query("INSERT INTO ex24_support_messages (telegram_id,direction,message) VALUES ($1,'in',$2) RETURNING id",[telegramId,text.slice(0,3000)])
+    await notifySupportEmail({ id: inserted.rows[0].id, user: { id: telegramId, first_name: String(message.from.first_name || ''), username: message.from.username || null }, message: text.slice(0,3000), source: 'Telegram bot' })
     await telegram('sendMessage',{chat_id:OWNER_ID,text:'Сообщение в поддержку ZENVEX #'+inserted.rows[0].id+'\nОт: '+String(message.from.first_name||'')+' ('+(message.from.username?'@'+message.from.username:'нет username')+')\nTelegram ID: '+telegramId+'\n\n'+text.slice(0,3000)+'\n\nОтвет: /reply '+telegramId+' текст'})
   }
 }
@@ -381,6 +429,7 @@ async function route(req, res) {
       const b = await readBody(req), message = String(b.message || '').trim()
       if (message.length < 5 || message.length > 3000) return send(res,400,{ok:false,code:'INVALID_MESSAGE'})
       const saved = await pool.query('INSERT INTO ex24_support_messages (telegram_id,direction,message) VALUES ($1,\'in\',$2) RETURNING id',[user.id,message])
+      await notifySupportEmail({ id: saved.rows[0].id, user: { id: user.id, first_name: user.first_name, username: user.username }, message, source: 'ZENVEX Mini App' })
       const username = user.username ? '@'+user.username : 'нет username'
       await telegram('sendMessage',{chat_id:OWNER_ID,text:'Новое обращение ZENVEX #'+saved.rows[0].id+'\nОт: '+user.first_name+' ('+username+')\nTelegram ID: '+user.id+'\n\n'+message+'\n\nОтвет: /reply '+user.id+' текст ответа'})
       return send(res,200,{ok:true,message_id:saved.rows[0].id})
