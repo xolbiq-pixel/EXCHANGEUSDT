@@ -83,7 +83,7 @@ CREATE TABLE IF NOT EXISTS ex24_order_ratings (
 );
 ALTER TABLE ex24_users ADD COLUMN IF NOT EXISTS referred_by TEXT REFERENCES ex24_users(telegram_id);
 CREATE UNIQUE INDEX IF NOT EXISTS ex24_users_referral_code_idx ON ex24_users(referral_code) WHERE referral_code IS NOT NULL;
-UPDATE ex24_users SET referral_code='EX24'||right(telegram_id,6) WHERE referral_code IS NULL;
+UPDATE ex24_users SET referral_code='ZVX'||right(telegram_id,6) WHERE referral_code IS NULL OR referral_code LIKE 'EX24%';
 `
 
 async function telegram(method, body = {}) {
@@ -143,7 +143,7 @@ async function authenticate(req) {
        role=CASE WHEN ex24_users.telegram_id=$1 AND $4='superadmin' THEN 'superadmin' ELSE ex24_users.role END,
        updated_at=now()
      RETURNING telegram_id, first_name, username, phone, role, referral_code`,
-    [user.id, user.first_name, user.username, user.id === OWNER_ID ? 'superadmin' : 'user', 'EX24' + user.id.slice(-6)]
+    [user.id, user.first_name, user.username, user.id === OWNER_ID ? 'superadmin' : 'user', 'ZVX' + user.id.slice(-6)]
   )
   return { ...user, ...result.rows[0], id: result.rows[0].telegram_id, databaseReady: true }
 }
@@ -193,7 +193,7 @@ async function handleUpdate(update) {
          VALUES ($1,$2,$3,$4,(SELECT telegram_id FROM ex24_users WHERE referral_code=$5 AND telegram_id<>$1 LIMIT 1))
          ON CONFLICT (telegram_id) DO UPDATE SET first_name=EXCLUDED.first_name, username=EXCLUDED.username,
          referred_by=COALESCE(ex24_users.referred_by,EXCLUDED.referred_by), updated_at=now()`,
-        [telegramId,String(message.from.first_name||''),message.from.username||null,'EX24'+telegramId.slice(-6),referralCode]
+        [telegramId,String(message.from.first_name||''),message.from.username||null,'ZVX'+telegramId.slice(-6),referralCode]
       )
     }
     await telegram('sendMessage', {
@@ -207,9 +207,9 @@ async function handleUpdate(update) {
     const telegramId=String(message.from.id)
     const saved=await pool.query(`INSERT INTO ex24_users (telegram_id,first_name,username,referral_code)
       VALUES ($1,$2,$3,$4) ON CONFLICT (telegram_id) DO UPDATE SET first_name=EXCLUDED.first_name,username=EXCLUDED.username,updated_at=now()
-      RETURNING telegram_id`,[telegramId,String(message.from.first_name||''),message.from.username||null,'EX24'+telegramId.slice(-6)])
+      RETURNING telegram_id`,[telegramId,String(message.from.first_name||''),message.from.username||null,'ZVX'+telegramId.slice(-6)])
     const inserted=await pool.query("INSERT INTO ex24_support_messages (telegram_id,direction,message) VALUES ($1,'in',$2) RETURNING id",[telegramId,text.slice(0,3000)])
-    await telegram('sendMessage',{chat_id:OWNER_ID,text:'Сообщение в поддержку EX24 #'+inserted.rows[0].id+'\nОт: '+String(message.from.first_name||'')+' ('+(message.from.username?'@'+message.from.username:'нет username')+')\nTelegram ID: '+telegramId+'\n\n'+text.slice(0,3000)+'\n\nОтвет: /reply '+telegramId+' текст'})
+    await telegram('sendMessage',{chat_id:OWNER_ID,text:'Сообщение в поддержку ZENVEX #'+inserted.rows[0].id+'\nОт: '+String(message.from.first_name||'')+' ('+(message.from.username?'@'+message.from.username:'нет username')+')\nTelegram ID: '+telegramId+'\n\n'+text.slice(0,3000)+'\n\nОтвет: /reply '+telegramId+' текст'})
   }
 }
 
@@ -299,7 +299,7 @@ async function route(req, res) {
       if (message.length < 5 || message.length > 3000) return send(res,400,{ok:false,code:'INVALID_MESSAGE'})
       const saved = await pool.query('INSERT INTO ex24_support_messages (telegram_id,direction,message) VALUES ($1,\'in\',$2) RETURNING id',[user.id,message])
       const username = user.username ? '@'+user.username : 'нет username'
-      await telegram('sendMessage',{chat_id:OWNER_ID,text:'Новое обращение EX24 #'+saved.rows[0].id+'\nОт: '+user.first_name+' ('+username+')\nTelegram ID: '+user.id+'\n\n'+message+'\n\nОтвет: /reply '+user.id+' текст ответа'})
+      await telegram('sendMessage',{chat_id:OWNER_ID,text:'Новое обращение ZENVEX #'+saved.rows[0].id+'\nОт: '+user.first_name+' ('+username+')\nTelegram ID: '+user.id+'\n\n'+message+'\n\nОтвет: /reply '+user.id+' текст ответа'})
       return send(res,200,{ok:true,message_id:saved.rows[0].id})
     }
     if (req.method === 'GET' && req.url.startsWith('/api/admin/support')) {
@@ -372,7 +372,7 @@ async function route(req, res) {
       const stats = result.rows[0] || {}, active = Number(stats.active || 0)
       return send(res,200,{ok:true,invited:Number(stats.invited||0),published:Number(stats.published||0),active,
         referred_turnover_rub:Number(stats.referred_turnover_rub||0),verified_maker:active>=25,goal:25,people:people.rows,
-        code:user.referral_code||('EX24'+user.id.slice(-6))})
+        code:user.referral_code||('ZVX'+user.id.slice(-6))})
     }
     if (req.method === 'GET' && req.url === '/api/admin/users') {
       if (!['admin','superadmin'].includes(user.role)) return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
