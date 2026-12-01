@@ -824,3 +824,12 @@ button,a,.p2p-ad-card,.bybit-order,.referral-person-card,.profile-menu-list>butt
 .verified-maker-icon svg{width:100%;height:100%;filter:none!important;display:block}
 .verified-maker-icon:focus-visible{outline:2px solid #65cfff;outline-offset:3px}
 .p2p-home-empty,.empty-state:empty{display:none!important}
+
+
+/* Offer descriptions: make seller-written payment terms visible on every offer card */
+.offer-terms-visible{display:block;min-width:0;margin:12px 0 13px;padding:12px 13px;border:1px solid #34445a;border-left:3px solid #168bff;border-radius:12px;background:linear-gradient(145deg,#121c2a,#11131c);}
+.offer-terms-visible>small{display:block;margin:0 0 6px;color:#75bfff;font-size:9px;font-weight:850;letter-spacing:.13em;}
+.offer-terms-visible>p{margin:0;color:#e0e9f5;font-size:12px;font-weight:550;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;}
+.offer-management-card .offer-terms-visible{margin:12px 0 13px;}
+.p2p-home-offer .offer-terms-visible{grid-column:1/-1;margin:0;}
+.market-offer-terms{margin:0 0 13px;}
