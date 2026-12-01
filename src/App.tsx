@@ -77,8 +77,8 @@ function App() {
     if (authStatus !== 'verified') return
     let alive = true
     setMarketLoading(true)
-    Promise.all([apiRequest('/api/offers'), apiRequest('/api/orders')])
-      .then(([offersResult, ordersResult]) => { if (alive) { setOffers(offersResult.offers || []); setServerOrders(ordersResult.orders || []) } })
+    Promise.all([apiRequest('/api/offers'), apiRequest('/api/orders'), apiRequest('/api/referrals').catch(()=>null)])
+      .then(([offersResult, ordersResult, referralResult]) => { if (alive) { setOffers(offersResult.offers || []); setServerOrders(ordersResult.orders || []); if(referralResult){setReferralCount(referralResult.invited||0);setReferralPeople(referralResult.people||[])} } })
       .catch(error => { if (alive) showNotice('Не удалось загрузить рынок: ' + (error.message || 'ошибка API')) })
       .finally(() => { if (alive) setMarketLoading(false) })
     return () => { alive = false }
