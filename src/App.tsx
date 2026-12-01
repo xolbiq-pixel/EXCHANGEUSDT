@@ -52,6 +52,9 @@ function App() {
   const [supportTarget,setSupportTarget] = useState<{telegram_id:string;first_name:string;username?:string|null}|null>(null)
   const [supportReply,setSupportReply] = useState('')
   const [supportAdminLoading,setSupportAdminLoading] = useState(false)
+  const [walletBalance,setWalletBalance] = useState('0')
+  const [walletTransactions,setWalletTransactions] = useState<any[]>([])
+  const [walletBusy,setWalletBusy] = useState(false)
   const [ratingDrafts, setRatingDrafts] = useState<Record<number,{score:number;comment:string}>>({})
   const [orderFilter, setOrderFilter] = useState('all')
   const [offerSide, setOfferSide] = useState<'buy' | 'sell'>('buy')
@@ -88,6 +91,34 @@ function App() {
     if (!response.ok || !result.ok) throw new Error((result.code || result.error || 'HTTP_'+response.status))
     return result
   }
+  const loadWallet = async () => {
+    try { const r=await apiRequest('/api/wallet'); setWalletBalance(String(r.balance||'0')); setWalletTransactions(r.transactions||[]) }
+    catch(e:any) { showNotice('Кошелёк: '+(e.message||'ошибка загрузки')) }
+  }
+  useEffect(() => { if(authStatus==='verified') void loadWallet() }, [authStatus])
+  const testCredit = async () => {
+    const raw=window.prompt('Сколько TEST USDT добавить? Максимум 1000 за операцию. Это учебные токены, не реальные USDT.','100')
+    if(raw===null)return
+    const amount=Number(raw.replace(',','.'))
+    if(!Number.isFinite(amount)||amount<=0){showNotice('Укажи корректную сумму');return}
+    setWalletBusy(true)
+    try { const r=await apiRequest('/api/wallet/test-credit','POST',{amount}); setWalletBalance(String(r.balance)); await loadWallet(); showNotice('Тестовый баланс пополнен') }
+    catch(e:any){showNotice('Пополнение: '+(e.message||'ошибка'))}
+    finally{setWalletBusy(false)}
+  }
+  const testWithdraw = async () => {
+    const raw=window.prompt('Сколько TEST USDT списать?','10')
+    if(raw===null)return
+    const amount=Number(raw.replace(',','.'))
+    if(!Number.isFinite(amount)||amount<=0){showNotice('Укажи корректную сумму');return}
+    const destination=window.prompt('Укажи тестовую метку получателя (не реальный адрес перевода):','TEST-RECIPIENT')
+    if(!destination)return
+    setWalletBusy(true)
+    try { const r=await apiRequest('/api/wallet/test-withdraw','POST',{amount,destination}); setWalletBalance(String(r.balance)); await loadWallet(); showNotice('Тестовое списание выполнено. В блокчейн ничего не отправлено.') }
+    catch(e:any){showNotice('Вывод: '+(e.message||'ошибка'))}
+    finally{setWalletBusy(false)}
+  }
+
   useEffect(() => {
     if (authStatus !== 'verified') return
     let alive = true
@@ -176,7 +207,7 @@ function App() {
       <button className="home-action buy-action" onClick={()=>{setMarketSide('sell');setTab('Рынок')}}><span>01 / BUY</span><b>Купить USDT <ArrowRight size={18}/></b><small>Выбрать продавца · RUB → USDT</small></button>
       <button className="home-action sell-action" onClick={()=>{setMarketSide('buy');setTab('Рынок')}}><span>02 / SELL</span><b>Продать USDT <ArrowRight size={18}/></b><small>Выбрать покупателя · USDT → RUB</small></button>
     </div>
-    <div className="wallet-home-card"><div className="wallet-home-head"><span className="section-kicker">EX24 WALLET</span><span className="wallet-status">КОШЕЛЁК</span></div><div className="wallet-balance"><small>Баланс USDT</small><b>— USDT</b><span>Баланс появится после подключения кошелька</span></div><div className="wallet-actions"><button onClick={()=>showNotice('Пополнение USDT пока не подключено. Адрес депозита не создан.') }><ArrowDownUp size={18}/><span><b>Пополнить USDT</b><small>Получить адрес депозита</small></span><ChevronRight size={16}/></button><button onClick={()=>showNotice('Вывод USDT пока не подключён. Реальные переводы недоступны.') }><Wallet size={18}/><span><b>Вывести USDT</b><small>Отправить на внешний кошелёк</small></span><ChevronRight size={16}/></button></div><p>Пополнение и вывод станут доступны после подключения безопасной криптовалютной инфраструктуры.</p></div>
+    <div className="wallet-home-card"><div className="wallet-home-head"><span className="section-kicker">EX24 WALLET</span><span className="wallet-status">TRON · TEST MODE</span></div><div className="wallet-balance"><small>Тестовый баланс</small><b>{money(Number(walletBalance),6)} TEST USDT</b><span>Учебный баланс · не имеет денежной стоимости</span></div><div className="wallet-actions"><button disabled={walletBusy} onClick={testCredit}><ArrowDownUp size={18}/><span><b>Тестовое пополнение</b><small>Начислить учебные токены</small></span><ChevronRight size={16}/></button><button disabled={walletBusy} onClick={testWithdraw}><Wallet size={18}/><span><b>Тестовый вывод</b><small>Списать токены из симулятора</small></span><ChevronRight size={16}/></button></div><p>Это симулятор кошелька. Адресов TRON, on-chain депозитов и реальных переводов пока нет.</p>{walletTransactions.length>0&&<div className="wallet-test-history"><b>Последние операции</b>{walletTransactions.slice(0,5).map((tx:any)=><div key={tx.id}><span>{tx.kind==='test_credit'?'Тестовое пополнение':'Тестовый вывод'}<small>{dateTime(new Date(tx.created_at).getTime())}</small></span><strong>{tx.kind==='test_credit'?'+':'−'}{money(Number(tx.amount),6)} TEST USDT</strong></div>)}</div>}</div>
     <div className="home-summary-row"><div><small>Мои сделки</small><b>{serverOrders.length}</b><button onClick={()=>setTab('Ордера')}>Открыть ордера <ChevronRight size={14}/></button></div><div><small>Мои объявления</small><b>{myOffers.filter(o=>o.status==='active').length}</b><button onClick={()=>setTab('Ордера')}>Управлять <ChevronRight size={14}/></button></div></div>
     <div className="home-level-card"><div><span className="section-kicker">ТВОЙ СТАТУС</span><b>{profileStats.level}</b><small>Оборот по завершённым сделкам: {money(profileStats.turnover_rub)} ₽</small></div><div className="level-mark">✦</div></div>
     <div className="home-links-grid"><button onClick={()=>setTab('Рефералы')}><Users size={19}/><span><b>Рефералы</b><small>{referralCount} приглашено</small></span><ChevronRight size={16}/></button><button onClick={()=>{setTab('Профиль');setSupportOpen(true)}}><Headphones size={19}/><span><b>Поддержка</b><small>Связаться с командой</small></span><ChevronRight size={16}/></button></div>
