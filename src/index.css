@@ -596,3 +596,23 @@ body{background:#030914;color:#eef6ff}
 .partner-progress-track{height:8px;overflow:hidden;border-radius:20px;background:#102b45}
 .partner-progress-track span{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#22c8ff,#1c69ed);transition:width .35s ease}
 .verified-maker-badge{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-left:5px;border-radius:50%;background:linear-gradient(145deg,#25c9ff,#1766e8);color:#fff;font-size:11px;font-weight:900;vertical-align:middle;box-shadow:0 0 12px #22aaff88}
+
+
+/* Support inbox */
+.support-admin-tools{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:7px;margin:10px 0}
+.support-admin-tools .market-input{min-width:0}
+.support-inbox-list{display:flex;flex-direction:column;gap:7px}
+.support-conversation{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:12px;border:1px solid #21496d;border-radius:13px;background:#071a2d;color:#e8f5ff;text-align:left}
+.support-conversation.selected{border-color:#39bfff;background:#0b2945}
+.support-conversation>span{display:flex;min-width:0;flex-direction:column;gap:5px}
+.support-conversation b{font-size:12px}
+.support-conversation small{color:#91aac4;font-size:10px;overflow-wrap:anywhere}
+.support-thread{display:flex;flex-direction:column;gap:9px;margin-top:12px;padding:12px;border:1px solid #24527b;border-radius:14px;background:#061426}
+.support-thread-head{display:flex;flex-direction:column;gap:4px}
+.support-thread-head small,.support-bubble small{color:#8eabc5;font-size:10px}
+.support-thread-messages{display:flex;flex-direction:column;gap:8px;max-height:340px;overflow:auto}
+.support-bubble{max-width:92%;padding:10px 12px;border-radius:12px;background:#102c45;align-self:flex-start}
+.support-bubble.out{background:#123c58;align-self:flex-end}
+.support-bubble p{margin:5px 0 0;color:#e7f4ff;font-size:12px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.support-thread .secondary-button{min-height:42px}
+@media(max-width:390px){.support-admin-tools{grid-template-columns:1fr 1fr}.support-admin-tools .market-input{grid-column:1/-1}}
