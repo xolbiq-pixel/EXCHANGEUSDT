@@ -662,3 +662,7 @@ button,a,.p2p-ad-card,.bybit-order,.referral-person-card,.profile-menu-list>butt
 
 /* ZENVEX home currency-pair mark: crisp, balanced sizing */
 .p2p-home-brand p .pair-swap-icon{width:30px;height:30px;vertical-align:middle;filter:drop-shadow(0 0 7px #9b59ff88);}
+
+/* Clean RUB / USDT pair typography; no oversized swap glyph */
+.p2p-home-brand p{font-size:13px!important;letter-spacing:.22em;display:flex;align-items:center;gap:10px;flex-wrap:nowrap}
+.p2p-home-brand p .pair-separator{display:inline-block;color:#bd86ff;font-size:19px;line-height:1;font-weight:500;letter-spacing:0;padding:0 2px;text-shadow:0 0 12px #9b59ff66}
