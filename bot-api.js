@@ -101,13 +101,14 @@ async function getBybitP2PAds(side) {
   if (!response.ok || data.retCode !== 0) throw new Error('BYBIT_P2P_' + (data.retCode || response.status))
   return Array.isArray(data.result?.items) ? data.result.items : []
 }
-function median(values) { const a=values.filter(v=>Number.isFinite(v)&&v>0).sort((x,y)=>x-y); if(!a.length)return null; const m=Math.floor(a.length/2); return a.length%2?a[m]:(a[m-1]+a[m])/2 }
 async function loadBybitP2PQuote() {
   if (!BYBIT_API_KEY || !BYBIT_API_SECRET) return { configured:false, source:'BYBIT_P2P', pair:'USDT/RUB' }
   if (bybitP2PCache.value && Date.now()-bybitP2PCache.at<20000) return bybitP2PCache.value
   const [buyers,sellers]=await Promise.all([getBybitP2PAds('0'),getBybitP2PAds('1')])
-  const bestBuy=median(buyers.filter(x=>x.isOnline!==false).map(x=>Number(x.price)))
-  const bestSell=median(sellers.filter(x=>x.isOnline!==false).map(x=>Number(x.price)))
+  const buyPrices=buyers.filter(x=>x.isOnline!==false).map(x=>Number(x.price)).filter(x=>Number.isFinite(x)&&x>0)
+  const sellPrices=sellers.filter(x=>x.isOnline!==false).map(x=>Number(x.price)).filter(x=>Number.isFinite(x)&&x>0)
+  const bestBuy=buyPrices.length?Math.max(...buyPrices):null
+  const bestSell=sellPrices.length?Math.min(...sellPrices):null
   const price=bestBuy&&bestSell?(bestBuy+bestSell)/2:(bestBuy||bestSell)
   if(!price) throw new Error('BYBIT_P2P_NO_QUOTES')
   const value={configured:true,source:'BYBIT P2P',pair:'USDT/RUB',price,best_buy:bestBuy,best_sell:bestSell,sampled_at:new Date().toISOString()}
@@ -431,11 +432,14 @@ async function route(req, res) {
           (COALESCE(s.turnover_rub,0)/90)::numeric(24,2) AS turnover_usdt,
           COALESCE(s.completed_orders,0)::int AS completed_orders,
           COALESCE(r.invited,0)::int AS referrals,
+          COALESCE(ar.active_referrals,0)::int AS active_referrals,
+          (COALESCE(u.verified_maker_override,FALSE) OR COALESCE(ar.active_referrals,0)>=25) AS effective_verified_maker,
           COALESCE(rt.rating_average,0)::numeric(3,2) AS rating_average,
           COALESCE(rt.rating_count,0)::int AS rating_count
         FROM ex24_users u
         LEFT JOIN LATERAL (SELECT SUM(amount*price) AS turnover_rub,COUNT(*) AS completed_orders FROM ex24_orders WHERE status='completed' AND (buyer_id=u.telegram_id OR seller_id=u.telegram_id)) s ON true
         LEFT JOIN LATERAL (SELECT COUNT(*) AS invited FROM ex24_users WHERE referred_by=u.telegram_id) r ON true
+        LEFT JOIN LATERAL (SELECT COUNT(*) AS active_referrals FROM ex24_users ref WHERE ref.referred_by=u.telegram_id AND EXISTS(SELECT 1 FROM ex24_offers o WHERE o.owner_id=ref.telegram_id AND o.deleted_at IS NULL) AND EXISTS(SELECT 1 FROM ex24_orders ord WHERE ord.status='completed' AND (ord.buyer_id=ref.telegram_id OR ord.seller_id=ref.telegram_id) AND ord.amount*ord.price>0)) ar ON true
         LEFT JOIN LATERAL (SELECT AVG(score) AS rating_average,COUNT(*) AS rating_count FROM ex24_order_ratings WHERE rated_user_id=u.telegram_id) rt ON true
         ORDER BY u.created_at DESC LIMIT 200`)
       return send(res,200,{ok:true,users:result.rows})
