@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 170" fill="none">
+<defs>
+ <linearGradient id="z" x1="25" y1="20" x2="190" y2="155" gradientUnits="userSpaceOnUse"><stop stop-color="#F1C9FF"/><stop offset=".22" stop-color="#C47AFF"/><stop offset=".56" stop-color="#8B36FF"/><stop offset="1" stop-color="#5A1DBB"/></linearGradient>
+ <linearGradient id="edge" x1="35" y1="20" x2="180" y2="150" gradientUnits="userSpaceOnUse"><stop stop-color="#F9DFFF"/><stop offset=".5" stop-color="#B76AFF"/><stop offset="1" stop-color="#6723C7"/></linearGradient>
+ <filter id="glow" x="-40%" y="-50%" width="180%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<path d="M37 27H196L65 133H185L162 154H18L150 48H18L37 27Z" fill="#9B4CFF" opacity=".8" filter="url(#glow)"/>
+<path d="M37 27H196L65 133H185L162 154H18L150 48H18L37 27Z" fill="url(#z)" stroke="url(#edge)" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M48 35H172L52 132H91L174 54H31L48 35Z" fill="#F6DFFF" opacity=".18"/>
+<path d="M37 27H196L65 133H185" stroke="#F6E5FF" stroke-width="2" opacity=".78" stroke-linejoin="round"/>
+</svg>
