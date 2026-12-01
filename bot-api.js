@@ -200,6 +200,18 @@ async function route(req, res) {
       await telegram('sendMessage', { chat_id: OWNER_ID, text: 'Новое обращение EX24\nОт: ' + user.first_name + ' (' + username + ')\nTelegram ID: ' + user.id + '\n\n' + message })
       return send(res, 200, { ok:true })
     }
+    if (req.method === 'GET' && req.url === '/api/profile/stats') {
+      const result = await pool.query(
+        `SELECT COALESCE(SUM(amount*price),0)::numeric(24,2) AS turnover_rub,
+                COUNT(*) FILTER (WHERE status='completed')::int AS completed_orders
+         FROM ex24_orders WHERE status='completed' AND (buyer_id=$1 OR seller_id=$1)`,
+        [user.id]
+      )
+      const referrals = await pool.query('SELECT COUNT(*)::int AS count FROM ex24_users WHERE referred_by=$1',[user.id])
+      const turnover = Number(result.rows[0]?.turnover_rub || 0)
+      const level = turnover >= 10000000 ? 'VIP' : turnover >= 5000000 ? 'Эксперт' : turnover >= 1000000 ? 'Опытный' : 'Новичок'
+      return send(res,200,{ok:true,turnover_rub:turnover,completed_orders:result.rows[0]?.completed_orders||0,referrals:referrals.rows[0]?.count||0,level})
+    }
     if (req.method === 'GET' && req.url === '/api/referrals') {
       const result = await pool.query(
         `SELECT COUNT(*)::int AS invited FROM ex24_users WHERE referred_by=$1`,
@@ -219,15 +231,14 @@ async function route(req, res) {
     if (req.method === 'GET' && req.url.startsWith('/api/offers')) {
       const url = new URL(req.url, 'http://localhost')
       const mine = url.searchParams.get('mine') === '1'
-      if (mine && !['operator','admin','superadmin'].includes(user.role)) return send(res,403,{ok:false,code:'STAFF_REQUIRED'})
+      if (mine && !user.id) return send(res,403,{ok:false,code:'AUTH_REQUIRED'})
       const result = mine
         ? await pool.query(`SELECT o.*, u.first_name AS owner_name FROM ex24_offers o JOIN ex24_users u ON u.telegram_id=o.owner_id WHERE o.owner_id=$1 ORDER BY o.created_at DESC LIMIT 100`,[user.id])
-        : await pool.query(`SELECT o.*, u.first_name AS owner_name FROM ex24_offers o JOIN ex24_users u ON u.telegram_id=o.owner_id WHERE o.status='active' ORDER BY o.created_at DESC LIMIT 100`)
+        : await pool.query(`SELECT o.*, u.first_name AS owner_name FROM ex24_offers o JOIN ex24_users u ON u.telegram_id=o.owner_id WHERE o.status='active' AND o.owner_id<>$1 ORDER BY o.created_at DESC LIMIT 100`,[user.id])
       return send(res, 200, { ok: true, offers: result.rows })
     }
     const offerStatusMatch = req.url.match(/^\/api\/offers\/(\d+)\/status$/)
     if (req.method === 'POST' && offerStatusMatch) {
-      if (!['operator','admin','superadmin'].includes(user.role)) return send(res,403,{ok:false,code:'STAFF_REQUIRED'})
       const b = await readBody(req)
       if (!['active','paused','closed'].includes(b.status)) return send(res,400,{ok:false,code:'INVALID_STATUS'})
       const updated = await pool.query('UPDATE ex24_offers SET status=$1 WHERE id=$2 AND owner_id=$3 RETURNING *',[b.status,offerStatusMatch[1],user.id])
@@ -235,7 +246,6 @@ async function route(req, res) {
       return send(res,200,{ok:true,offer:updated.rows[0]})
     }
     if (req.method === 'POST' && req.url === '/api/offers') {
-      if (!['operator','admin','superadmin'].includes(user.role)) return send(res, 403, { ok: false, code: 'ROLE_REQUIRED' })
       const b = await readBody(req)
       const side = b.side === 'buy' ? 'buy' : b.side === 'sell' ? 'sell' : null
       if (!side) return send(res, 400, { ok: false, code: 'INVALID_SIDE' })
