@@ -138,17 +138,6 @@ function App() {
     if(authStatus!=='verified') return
     let alive=true
     const refresh=async()=>{
-      try{const r=await apiRequest('/api/market/usdt-rub');if(alive)setMarketQuote(r)}
-      catch{if(alive)setMarketQuote({configured:true,unavailable:true})}
-    }
-    void refresh()
-    const timer=window.setInterval(refresh,30000)
-    return()=>{alive=false;window.clearInterval(timer)}
-  },[authStatus])
-  useEffect(() => {
-    if(authStatus!=='verified') return
-    let alive=true
-    const refresh=async()=>{
       try{
         const [stats,refs]=await Promise.all([apiRequest('/api/profile/stats'),apiRequest('/api/referrals')])
         if(!alive)return
@@ -239,26 +228,17 @@ function App() {
   if (!window.Telegram?.WebApp || (authStatus === 'failed' && authError === 'Telegram не передал initData')) return <main className="telegram-only-screen"><div className="telegram-only-card"><div className="brand-mark">Z</div><div className="eyebrow">ZENVEX · DIGITAL ASSETS</div><h1>Открой ZENVEX в Telegram</h1><p>Для входа нужен защищённый запуск из бота. Вернись в бот @ZENVEXagent и нажми «Открыть ZENVEX».</p><a className="secondary-button" href="https://t.me/ZENVEXagent">Открыть основной бот</a><button className="secondary-button auth-retry" onClick={()=>{setAuthStatus('checking');setAuthError('');setAuthRetry(x=>x+1)}}>Повторить вход</button><span className="demo-pill"><span /> TELEGRAM MINI APP</span></div></main>
 
   const visibleOrders = orderFilter==='all' ? serverOrders : serverOrders.filter(o=>orderFilter==='open'?['created','accepted'].includes(o.status):['completed','cancelled','disputed'].includes(o.status))
-  const chartSamples=(marketQuote?.history||[]).map((p:any)=>Number(p.price)).filter((v:number)=>Number.isFinite(v)&&v>0)
-  const chartMin=chartSamples.length?Math.min(...chartSamples):0
-  const chartMax=chartSamples.length?Math.max(...chartSamples):0
-  const chartRange=chartMax-chartMin||1
-  const chartPolyline=chartSamples.map((v:number,i:number)=>`${(i/Math.max(1,chartSamples.length-1))*100},${92-((v-chartMin)/chartRange)*76}`).join(' ')
   const renderExchange = () => <section className="page-section trading-home">
     <div className="p2p-home-hero">
-      <div className="p2p-home-brand"><BrandMark variant={brandVariant} size={86}/><div><span className="section-kicker">ZENVEX · P2P EXCHANGE</span><h1>P2P <em>MARKET</em></h1><p>RUB <b><SwapIcon variant={swapVariant}/></b> USDT</p></div></div>
+      <div className="p2p-home-brand"><BrandMark variant={brandVariant} size={86}/><div><span className="section-kicker">ZENVEX · P2P EXCHANGE</span><h1>P2P <em>ОБМЕН</em></h1><p>RUB <b><SwapIcon variant={swapVariant}/></b> USDT</p></div></div>
       <div className="p2p-home-tags"><span><i/> Быстрый обмен</span><span><ShieldCheck size={12}/> Сделки между участниками</span><span><ArrowDownUp size={12}/> TRC20 · USDT</span></div>
       <button className="brand-picker-open" onClick={()=>setBrandPickerOpen(true)}>ВЫБРАТЬ ЛОГОТИП И ЗНАЧОК <ChevronRight size={13}/></button>
-    </div>
-    <div className="p2p-live-chart">
-      <div className="p2p-chart-head"><div><span className="section-kicker">LIVE MARKET DATA</span><h2>USDT <i>/</i> RUB</h2></div><span className={'p2p-live-status '+(marketQuote?.configured&&!marketQuote?.unavailable?'connected':'disconnected')}><i/>{marketQuote?.configured&&!marketQuote?.unavailable?(marketQuote?.stale?'STALE':'LIVE'):'НЕТ ДАННЫХ'}</span></div>
-      {marketQuote?.configured&&!marketQuote?.unavailable?<><div className="p2p-chart-price"><b>{money(Number(marketQuote.price))} ₽</b><small>Реальные котировки Rapira + ABCEX · за 1 USDT</small></div><div className="p2p-chart-canvas">{chartSamples.length>1?<svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="График цены USDT к RUB"><defs><linearGradient id="zenvex-chart-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#a85cff" stopOpacity=".34"/><stop offset="100%" stopColor="#a85cff" stopOpacity="0"/></linearGradient></defs><polygon points={`0,100 ${chartPolyline} 100,100`} fill="url(#zenvex-chart-fill)"/><polyline points={chartPolyline} fill="none" stroke="#b46aff" strokeWidth="1.8" vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round"/></svg>:<div className="p2p-chart-wait">Собираем историю котировок. График появится после следующих обновлений.</div>}</div><div className="p2p-chart-foot"><span>Покупка: <b>{marketQuote.best_buy?money(Number(marketQuote.best_buy))+' ₽':'—'}</b></span><span>Продажа: <b>{marketQuote.best_sell?money(Number(marketQuote.best_sell))+' ₽':'—'}</b></span><small>Источник: Rapira + ABCEX · обновление 30 сек.</small></div></>:<div className="p2p-chart-unconfigured"><b>{marketQuote?.unavailable?'Рыночные котировки временно недоступны':'Загружаем реальный курс USDT/RUB'}</b><p>Публичные котировки Rapira и ABCEX. История реальных значений сохраняется автоматически.</p></div>}
     </div>
     <div className="p2p-home-actions">
       <button className="p2p-home-action p2p-home-buy" onClick={()=>{setMarketSide('sell');setTab('Объявления')}}><span className="p2p-action-index">01 / BUY</span><span className="p2p-action-main"><b>Купить USDT</b><ArrowRight size={20}/></span><small>Оплата RUB · выбрать продавца</small></button>
       <button className="p2p-home-action p2p-home-sell" onClick={()=>{setMarketSide('buy');setTab('Объявления')}}><span className="p2p-action-index">02 / SELL</span><span className="p2p-action-main"><b>Продать USDT</b><ArrowRight size={20}/></span><small>Получить RUB · выбрать покупателя</small></button>
     </div>
-    <div className="p2p-home-section-head"><div><span className="section-kicker">LIVE P2P MARKET</span><h2>Предложения</h2></div><button className="text-link" onClick={()=>setTab('Объявления')}>Все объявления <ArrowRight size={15}/></button></div>
+    <div className="p2p-home-section-head"><div><span className="section-kicker">ОБМЕН МЕЖДУ УЧАСТНИКАМИ</span><h2>P2P-объявления</h2></div><button className="text-link" onClick={()=>setTab('Объявления')}>Все объявления <ArrowRight size={15}/></button></div>
     <div className="p2p-home-offers">
       {offers.slice(0,4).map((offer,i)=><article className="p2p-home-offer" key={offer.id} style={{animationDelay:(i*60)+'ms'}}>
         <div className="p2p-home-offer-user"><span className="p2p-home-avatar">{(offer.owner_name||'Z').slice(0,1).toUpperCase()}</span><div><button className="profile-name-link" onClick={()=>openPublicProfile(offer.owner_id)}>{offer.owner_name||'Участник ZENVEX'}</button><small>{(offer.owner_role==='admin'||offer.owner_role==='superadmin')&&<button className="staff-badge staff-admin badge-trigger" onClick={()=>setBadgeInfo('admin')}><AdminIcon/> ADMIN</button>}{offer.owner_role==='operator'&&<span className="staff-badge staff-operator">◆ TEAM</span>}{offer.verified_maker&&<button className="verified-maker-icon badge-trigger" title="Проверенный мейкер" aria-label="Проверенный мейкер" onClick={()=>setBadgeInfo('verified')}><VerifiedIcon size={18}/></button>}{offer.owner_role==='user'&&!offer.verified_maker?'P2P участник':null}</small></div></div>
@@ -266,7 +246,7 @@ function App() {
         <div className="p2p-home-limits"><span>Лимит <b>{money(Number(offer.min_amount))}–{money(Number(offer.max_amount))} USDT</b></span><span>Доступно <b>{money(Number(offer.available_amount))} USDT</b></span></div>
         <button onClick={()=>createServerOrder(offer)}>{offer.side==='sell'?'Купить USDT':'Продать USDT'} <ArrowRight size={15}/></button>
       </article>)}
-      {!offers.length&&<div className="p2p-home-empty"><div className="p2p-empty-mark"><BrandMark variant={brandVariant} size={38}/></div><b>Пока нет активных объявлений</b><p>Новые предложения участников появятся здесь.</p><button className="secondary-button" onClick={()=>setTab('Объявления')}>Открыть P2P-маркет</button></div>}
+      {!offers.length&&<div className="p2p-home-empty"><div className="p2p-empty-mark"><BrandMark variant={brandVariant} size={38}/></div><b>Пока нет активных объявлений</b><p>Новые предложения участников появятся здесь.</p><button className="secondary-button" onClick={()=>setTab('Объявления')}>Открыть объявления</button></div>}
     </div>
     <div className="p2p-home-shortcuts"><button onClick={()=>setTab('Ордера')}><Activity size={18}/><span><b>Мои ордера</b><small>{serverOrders.length} сделок и заявок</small></span><ChevronRight size={17}/></button><button onClick={()=>setTab('Рефералы')}><Users size={18}/><span><b>Партнёрская программа</b><small>{referralCount} приглашённых</small></span><ChevronRight size={17}/></button></div>
   </section>
