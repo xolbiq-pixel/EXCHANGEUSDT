@@ -292,7 +292,13 @@ html,body,#root{width:100%;max-width:100%;overflow-x:hidden}
 .p2p-chart-unconfigured{position:relative;z-index:1;margin-top:13px;padding:13px;border:1px dashed #473456;border-radius:12px;background:#100e18}
 .p2p-chart-unconfigured b{font-size:11px;color:#e8d9f6}
 .p2p-chart-unconfigured p{margin:6px 0 0;color:#9c94a8;font-size:9px;line-height:1.55}
-.pair-swap-icon{display:inline-block;vertical-align:middle;filter:drop-shadow(0 0 7px #9b59ff55)}
+.pair-swap-icon{display:inline-block;width:23px;height:23px;vertical-align:middle;filter:drop-shadow(0 0 8px #9b59ff88);animation:pair-orbit 4.8s ease-in-out infinite}
+.pair-swap-forward{transform-origin:12px 9px;animation:pair-arrow-forward 2.4s ease-in-out infinite}
+.pair-swap-backward{transform-origin:12px 15px;animation:pair-arrow-backward 2.4s ease-in-out infinite}
+@keyframes pair-orbit{0%,100%{transform:rotate(-5deg) scale(1)}50%{transform:rotate(5deg) scale(1.05)}}
+@keyframes pair-arrow-forward{0%,100%{transform:translateX(-1px);opacity:.8}50%{transform:translateX(1px);opacity:1}}
+@keyframes pair-arrow-backward{0%,100%{transform:translateX(1px);opacity:.8}50%{transform:translateX(-1px);opacity:1}}
+@media(prefers-reduced-motion:reduce){.pair-swap-icon,.pair-swap-forward,.pair-swap-backward{animation:none}}
 .profile-name-link{display:inline;max-width:100%;padding:0;border:0;background:transparent;color:#f0eafa;font:inherit;font-weight:750;text-align:left;text-decoration:none;overflow-wrap:anywhere;cursor:pointer}
 .profile-name-link:hover{color:#c28cff;text-decoration:underline;text-decoration-color:#8f51c7;text-underline-offset:3px}
 .badge-trigger{cursor:pointer;transition:transform .18s,filter .18s,box-shadow .18s}
@@ -337,7 +343,9 @@ button,a,.p2p-ad-card,.bybit-order,.referral-person-card,.profile-menu-list>butt
 @media(max-width:390px){.p2p-chart-price b{font-size:24px}.p2p-chart-canvas{height:96px}.p2p-chart-foot{gap:8px}.p2p-chart-foot small{width:100%;margin-left:0}.zenvex-profile-modal,.zenvex-badge-modal{padding:18px;border-radius:19px}.zenvex-modal-backdrop{padding:14px}}
 @media(prefers-reduced-motion:reduce){.page-section>*,.p2p-live-chart,.p2p-home-offer,.p2p-ad-card,.bybit-order,.referral-person-card,.admin-user-expanded,.zenvex-modal-backdrop,.zenvex-profile-modal,.zenvex-badge-modal{animation:none!important;transition:none!important}}
 
-.verified-maker-icon{display:inline-grid;place-items:center;flex:0 0 auto;width:27px;height:27px;padding:4px;border:1.5px solid #5ccce5;border-radius:50%;background:linear-gradient(145deg,#123440,#10212a);color:#8cecff;box-shadow:0 0 12px #4bd7f322;vertical-align:middle}
-.verified-maker-icon svg{display:block;width:17px;height:17px;filter:drop-shadow(0 0 4px #5ddfff77)}
-.public-profile-badges .verified-maker-icon{width:31px;height:31px}
-.profile-badges .verified-maker-icon{width:31px;height:31px}
+.verified-maker-icon{display:inline-grid;place-items:center;flex:0 0 auto;width:25px;height:25px;padding:2px;border:0;border-radius:50%;background:linear-gradient(145deg,#8ff3ff,#27bce8 62%,#087fae);color:#fff;box-shadow:0 0 0 2px #37c9ef33,0 0 13px #35c9ef55;vertical-align:middle}
+.verified-maker-icon svg{display:block;width:21px;height:21px;filter:drop-shadow(0 1px 2px #07516a99)}
+.public-profile-badges .verified-maker-icon{width:29px;height:29px}
+.public-profile-badges .verified-maker-icon svg{width:25px;height:25px}
+.profile-badges .verified-maker-icon{width:29px;height:29px}
+.profile-badges .verified-maker-icon svg{width:25px;height:25px}
