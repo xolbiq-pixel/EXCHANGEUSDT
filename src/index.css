@@ -424,3 +424,9 @@ body{background:#020711;color:#f4f8ff}
 .p2p-ad-terms{grid-column:1/-1;margin:0;padding:8px 9px;border-radius:7px;background:#041020;color:#91aac4;font-size:10px;line-height:1.5;overflow-wrap:anywhere}
 .profile-level-stats b{font-size:18px!important}
 @media(max-width:390px){.home-title h1{font-size:32px}.home-action{min-height:138px;padding:14px 11px}.home-action>b{font-size:15px}.p2p-ad-card{grid-template-columns:minmax(0,1fr) minmax(90px,.8fr) 68px;gap:6px;padding:12px 8px}.p2p-ad-price>b{font-size:13px}.p2p-ad-action button{font-size:9px}}
+
+.market-amount-field{margin:14px 0;padding:12px;border:1px solid #1b4e78;border-radius:12px;background:#07182b}
+.market-amount-field label{display:block;margin:0 0 7px;color:#91aac5;font-size:10px}
+.market-amount-field>div{display:flex;align-items:center;gap:8px}
+.market-amount-field input{width:100%;min-width:0;padding:8px 0;border:0;outline:0;background:transparent;color:#f4faff;font-size:22px;font-weight:700}
+.market-amount-field b{padding:8px 10px;border:1px solid #245e8b;border-radius:8px;color:#7adfff;font-size:10px}
