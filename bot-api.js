@@ -116,20 +116,43 @@ async function getBybitP2PAds(side) {
 }
 async function loadBybitP2PQuote() {
   if (bybitP2PCache.value && Date.now()-bybitP2PCache.at<10000) return bybitP2PCache.value
-  const response=await fetch('https://satoshkin.com/api/public/rates/v1/usdt-rub',{headers:{'Accept':'application/json'},signal:AbortSignal.timeout(10000)})
-  if(!response.ok) throw new Error('USDT_RUB_FEED_HTTP_'+response.status)
-  const data=await response.json()
-  const price=Number(data.rate)
-  if(!Number.isFinite(price)||price<=0||data.status==='unavailable') throw new Error('USDT_RUB_FEED_NO_FRESH_RATE')
-  const sources=Array.isArray(data.sources)?data.sources:[]
-  const bids=sources.map(x=>Number(x.bid)).filter(x=>Number.isFinite(x)&&x>0)
-  const asks=sources.map(x=>Number(x.ask)).filter(x=>Number.isFinite(x)&&x>0)
-  const bestBuy=bids.length?bids.reduce((a,b)=>a+b,0)/bids.length:null
-  const bestSell=asks.length?asks.reduce((a,b)=>a+b,0)/asks.length:null
-  const stale=data.status==='stale'
-  const value={configured:true,source:'Rapira + ABCEX',pair:'USDT/RUB',price,best_buy:bestBuy,best_sell:bestSell,stale,status:data.status||'fresh',source_count:Number(data.source_count||sources.length),sampled_at:data.calculated_at||data.server_time||new Date().toISOString()}
+  let value = null
+  // Prefer the two-venue Rapira + ABCEX aggregate only while its freshness window is valid.
+  try {
+    const response=await fetch('https://satoshkin.com/api/public/rates/v1/usdt-rub',{headers:{'Accept':'application/json'},signal:AbortSignal.timeout(7000)})
+    if(response.ok) {
+      const data=await response.json()
+      const price=Number(data.rate)
+      const calculatedAt=Date.parse(data.calculated_at||data.server_time||'')
+      const freshUntil=Date.parse(data.fresh_until||'')
+      const timeFresh=!Number.isFinite(calculatedAt)||Date.now()-calculatedAt<120000
+      const windowFresh=!Number.isFinite(freshUntil)||freshUntil>Date.now()
+      const sources=Array.isArray(data.sources)?data.sources:[]
+      const bids=sources.map(x=>Number(x.bid)).filter(x=>Number.isFinite(x)&&x>0)
+      const asks=sources.map(x=>Number(x.ask)).filter(x=>Number.isFinite(x)&&x>0)
+      const bestBuy=bids.length?bids.reduce((a,b)=>a+b,0)/bids.length:null
+      const bestSell=asks.length?asks.reduce((a,b)=>a+b,0)/asks.length:null
+      if(Number.isFinite(price)&&price>0&&data.status!=='unavailable'&&data.status!=='stale'&&timeFresh&&windowFresh) {
+        value={configured:true,source:'Rapira + ABCEX',pair:'USDT/RUB',price,best_buy:bestBuy,best_sell:bestSell,stale:false,status:'fresh',source_count:Number(data.source_count||sources.length),sampled_at:data.calculated_at||data.server_time||new Date().toISOString()}
+      }
+    }
+  } catch(error) {
+    console.warn('Aggregated USDT/RUB quote unavailable; trying Rapira fallback:',error.message)
+  }
+  // Direct public Rapira market data is the fallback; never reuse an expired aggregate as LIVE.
+  if(!value) {
+    const response=await fetch('https://api.rapira.net/open/market/rates',{headers:{'Accept':'application/json'},signal:AbortSignal.timeout(8000)})
+    if(!response.ok) throw new Error('RAPIRA_MARKET_HTTP_'+response.status)
+    const payload=await response.json()
+    const market=(Array.isArray(payload.data)?payload.data:[]).find(item=>item.symbol==='USDT/RUB')
+    if(!market) throw new Error('RAPIRA_USDT_RUB_PAIR_MISSING')
+    const bid=Number(market.bidPrice),ask=Number(market.askPrice),close=Number(market.close)
+    const price=bid>0&&ask>0?(bid+ask)/2:close
+    if(!Number.isFinite(price)||price<=0) throw new Error('RAPIRA_USDT_RUB_INVALID_PRICE')
+    value={configured:true,source:'Rapira · публичный рынок',pair:'USDT/RUB',price,best_buy:bid>0?bid:null,best_sell:ask>0?ask:null,stale:false,status:'fresh',source_count:1,sampled_at:new Date().toISOString()}
+  }
   bybitP2PCache={at:Date.now(),value}
-  if(pool&&!stale) await pool.query("INSERT INTO ex24_market_history(pair,price,best_buy,best_sell,source) SELECT 'USDT/RUB',$1,$2,$3,'RAPIRA_ABCEX' WHERE NOT EXISTS (SELECT 1 FROM ex24_market_history WHERE pair='USDT/RUB' AND sampled_at>now()-interval '15 seconds')",[price,bestBuy,bestSell])
+  if(pool&&!value.stale) await pool.query("INSERT INTO ex24_market_history(pair,price,best_buy,best_sell,source) SELECT 'USDT/RUB',$1,$2,$3,$4 WHERE NOT EXISTS (SELECT 1 FROM ex24_market_history WHERE pair='USDT/RUB' AND sampled_at>now()-interval '15 seconds')",[value.price,value.best_buy,value.best_sell,value.source])
   return value
 }
 
