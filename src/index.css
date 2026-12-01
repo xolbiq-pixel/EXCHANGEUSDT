@@ -659,3 +659,6 @@ button,a,.p2p-ad-card,.bybit-order,.referral-person-card,.profile-menu-list>butt
 .order-ads-management[open]>summary:after{content:'−'}
 .order-ads-management>.p2p-create-panel{margin:0 10px 12px;padding:14px;border-radius:14px}
 .order-ads-management>.list-heading,.order-ads-management>.order-list{margin-left:10px;margin-right:10px}
+
+/* ZENVEX home currency-pair mark: crisp, balanced sizing */
+.p2p-home-brand p .pair-swap-icon{width:30px;height:30px;vertical-align:middle;filter:drop-shadow(0 0 7px #9b59ff88);}
