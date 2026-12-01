@@ -236,6 +236,13 @@ async function route(req, res) {
     if (req.method === 'GET' && req.url.startsWith('/api/admin/support')) {
       if (!['operator','admin','superadmin'].includes(user.role)) return send(res,403,{ok:false,code:'STAFF_REQUIRED'})
       const url = new URL(req.url,'http://localhost'), search = (url.searchParams.get('search')||'').trim().replace(/^@/,'')
+      const targetId = url.searchParams.get('user_id')
+      if (targetId) {
+        const person = await pool.query('SELECT telegram_id,first_name,username FROM ex24_users WHERE telegram_id=$1 LIMIT 1',[targetId])
+        if (!person.rows.length) return send(res,404,{ok:false,code:'USER_NOT_FOUND'})
+        const messages = await pool.query('SELECT id,direction,message,created_at FROM ex24_support_messages WHERE telegram_id=$1 ORDER BY created_at ASC,id ASC LIMIT 300',[targetId])
+        return send(res,200,{ok:true,user:person.rows[0],messages:messages.rows})
+      }
       const result = await pool.query(`
         SELECT u.telegram_id,u.first_name,u.username,
           m.id AS last_message_id,m.direction AS last_direction,m.message AS last_message,m.created_at AS last_at,
