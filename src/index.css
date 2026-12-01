@@ -666,3 +666,18 @@ button,a,.p2p-ad-card,.bybit-order,.referral-person-card,.profile-menu-list>butt
 /* Clean RUB / USDT pair typography; no oversized swap glyph */
 .p2p-home-brand p{font-size:13px!important;letter-spacing:.22em;display:flex;align-items:center;gap:10px;flex-wrap:nowrap}
 .p2p-home-brand p .pair-separator{display:inline-block;color:#bd86ff;font-size:19px;line-height:1;font-weight:500;letter-spacing:0;padding:0 2px;text-shadow:0 0 12px #9b59ff66}
+
+
+/* Mobile P2P maker header: keep username, badges and profile action readable */
+.bybit-maker-top{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:flex-start;gap:8px 10px}
+.bybit-maker-identity{flex:1 1 100%;width:100%;min-width:0;flex-wrap:wrap;row-gap:7px}
+.bybit-maker-identity>div{flex:1 1 90px;min-width:0}
+.bybit-maker-identity>div>small{white-space:normal;line-height:1.35;overflow-wrap:anywhere}
+.bybit-maker-identity .staff-badge{margin-left:0;flex:0 0 auto}
+.bybit-maker-identity .verified-maker-icon{flex:0 0 22px}
+.bybit-maker-top>.profile-name-link{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;max-width:none;min-height:30px;padding:5px 10px;margin-left:auto;border:1px solid #554064;border-radius:9px;white-space:nowrap;overflow-wrap:normal;line-height:1.2}
+@media(min-width:520px){
+  .bybit-maker-top{flex-wrap:nowrap;align-items:center}
+  .bybit-maker-identity{flex:1 1 auto;width:auto;flex-wrap:nowrap}
+  .bybit-maker-identity>div{flex:0 1 auto}
+}
