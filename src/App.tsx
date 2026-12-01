@@ -36,6 +36,7 @@ function App() {
   const [showFaq, setShowFaq] = useState(false)
   const [profileStats, setProfileStats] = useState({turnover_rub:0,completed_orders:0,referrals:0,level:'Новичок',rating_average:0,rating_count:0})
   const [marketSide, setMarketSide] = useState<'all'|'buy'|'sell'>('all')
+  const [marketSearch, setMarketSearch] = useState('')
   const [offers, setOffers] = useState<Offer[]>([])
   const [myOffers, setMyOffers] = useState<Offer[]>([])
   const [serverOrders, setServerOrders] = useState<ServerOrder[]>([])
@@ -171,10 +172,11 @@ function App() {
     <div className="home-info-note"><ShieldCheck size={17}/><span>Статус «Завершён» учитывается в обороте только после отметки сотрудником. Само приложение не проводит оплату и перевод USDT.</span></div>
   </section>
 
-  const visibleOffers = offers.filter(o=>marketSide==='all'||(marketSide==='sell'?o.side==='sell':o.side==='buy')).sort((a,b)=>marketSide==='sell'?Number(a.price)-Number(b.price):marketSide==='buy'?Number(b.price)-Number(a.price):0)
+  const visibleOffers = offers.filter(o=>(marketSide==='all'||(marketSide==='sell'?o.side==='sell':o.side==='buy')) && (!marketSearch.trim() || [o.owner_name,o.terms,String(o.price),String(o.id)].join(' ').toLowerCase().includes(marketSearch.toLowerCase()))).sort((a,b)=>marketSide==='sell'?Number(a.price)-Number(b.price):marketSide==='buy'?Number(b.price)-Number(a.price):0)
   const renderMarket = () => <section className="page-section bybit-market">
     <div className="page-heading"><span className="section-kicker">LLOYD · P2P</span><h1>Рынок<span>.</span></h1><p>Объявления участников. Курс устанавливает автор объявления.</p></div>
     <div className="market-amount-field"><label>Сумма заявки</label><div><input inputMode="decimal" value={amount} onChange={e=>setAmount(e.target.value.replace(/[^0-9.,]/g,''))}/><b>USDT</b></div></div>
+    <input className="market-search-input" value={marketSearch} onChange={e=>setMarketSearch(e.target.value)} placeholder="Поиск по продавцу, курсу или условиям…"/>
     <div className="p2p-market-tabs"><button className={marketSide==='sell'?'active':''} onClick={()=>setMarketSide('sell')}>Купить USDT</button><button className={marketSide==='buy'?'active':''} onClick={()=>setMarketSide('buy')}>Продать USDT</button><button className={marketSide==='all'?'active':''} onClick={()=>setMarketSide('all')}>Все</button></div>
     <div className="market-list-heading"><b>{marketSide==='sell'?'Продавцы USDT':marketSide==='buy'?'Покупатели USDT':'Все объявления'}</b><span>{visibleOffers.length} объявлений</span></div>
     <div className="p2p-table-head"><span>Пользователь</span><span>Цена / лимиты</span><span></span></div>
