@@ -15,7 +15,6 @@ type ServerOrder = { id: number; offer_id: number; buyer_id: string; seller_id: 
 type ReferralPerson = { first_name: string; username?: string | null; created_at: string; published_offer?: boolean; turnover_rub?: string | number; is_active?: boolean }
 type SupportConversation = {telegram_id:string;first_name:string;username?:string|null;last_message:string;last_direction:'in'|'out';last_at:string;message_count:number}
 type SupportMessage = {id:number;direction:'in'|'out';message:string;created_at:string}
-type MarketQuote = { configured?: boolean; price?: number; best_buy?: number | null; best_sell?: number | null; source?: string; stale?: boolean; status?: string; sampled_at?: string; history?: Array<{price: string | number; best_buy?: string | number | null; best_sell?: string | number | null; sampled_at: string}> }
 type AdminUser = { telegram_id: string; first_name: string; username?: string | null; role: string; level_override?: string | null; created_at: string; turnover_rub: string; turnover_usdt?: string; completed_orders: number; referrals: number; rating_average: string; rating_count: number; verified_maker_override?: boolean; effective_verified_maker?: boolean; active_referrals?: number; effective_level?: string }
 const API_URL = 'https://ex24-telegram-api.onrender.com'
 
@@ -83,8 +82,6 @@ function App() {
   const [orderRubAmount,setOrderRubAmount] = useState('')
   const [orderSubmitting,setOrderSubmitting] = useState(false)
   const [marketLoading, setMarketLoading] = useState(false)
-  const [marketQuote, setMarketQuote] = useState<MarketQuote | null>(null)
-  const [marketQuoteError, setMarketQuoteError] = useState('')
   const [supportOpen, setSupportOpen] = useState(false)
   const [supportMessage, setSupportMessage] = useState('')
   const [supportSending, setSupportSending] = useState(false)
@@ -167,21 +164,6 @@ function App() {
     return () => { alive = false; window.clearInterval(timer) }
   }, [authStatus, tab])
 
-  useEffect(() => {
-    if (authStatus !== 'verified') return
-    let alive = true
-    const refreshQuote = async () => {
-      try {
-        const quote = await apiRequest('/api/market/usdt-rub')
-        if (alive) { setMarketQuote(quote); setMarketQuoteError('') }
-      } catch (error: any) {
-        if (alive) setMarketQuoteError(error?.message || 'Рыночные данные временно недоступны')
-      }
-    }
-    void refreshQuote()
-    const timer = window.setInterval(refreshQuote, 15000)
-    return () => { alive = false; window.clearInterval(timer) }
-  }, [authStatus])
   useEffect(() => {
     if(authStatus!=='verified') return
     let alive=true
