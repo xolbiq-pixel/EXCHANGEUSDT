@@ -157,13 +157,13 @@ async function handleUpdate(update) {
   }
   if (text.startsWith('/reply')) {
     if (String(message.from.id)!==OWNER_ID) { await telegram('sendMessage',{chat_id:message.chat.id,text:'Команда доступна только поддержке.'}); return }
-    const match=text.match(/^\\/reply\\s+(\\S+)\\s+([\\s\\S]+)$/)
+    const match=text.match(/^\/reply\s+(\S+)\s+([\s\S]+)$/)
     if(!match){await telegram('sendMessage',{chat_id:message.chat.id,text:'Формат: /reply TELEGRAM_ID_ИЛИ_@USERNAME текст ответа'});return}
     const target=match[1].replace(/^@/,'')
-    const found=await pool.query('SELECT telegram_id,first_name,username FROM ex24_users WHERE telegram_id=$1 OR lower(username)=lower($2) LIMIT 1',[/^\\d{5,20}$/.test(target)?target:'',target])
+    const found=await pool.query('SELECT telegram_id,first_name,username FROM ex24_users WHERE telegram_id=$1 OR lower(username)=lower($2) LIMIT 1',[/^\d{5,20}$/.test(target)?target:'',target])
     if(!found.rows.length){await telegram('sendMessage',{chat_id:message.chat.id,text:'Пользователь не найден. Он должен хотя бы раз запустить бота.'});return}
     const recipient=found.rows[0], reply=match[2].trim()
-    await telegram('sendMessage',{chat_id:recipient.telegram_id,text:'💬 Ответ поддержки LLOYD EXCHANGE:\\n\\n'+reply})
+    await telegram('sendMessage',{chat_id:recipient.telegram_id,text:'💬 Ответ поддержки LLOYD EXCHANGE:\n\n'+reply})
     await pool.query("INSERT INTO ex24_support_messages (telegram_id,direction,message) VALUES ($1,'out',$2)",[recipient.telegram_id,reply])
     await telegram('sendMessage',{chat_id:message.chat.id,text:'Ответ отправлен: '+recipient.first_name+' ('+recipient.telegram_id+')'})
     return
@@ -259,10 +259,10 @@ async function route(req, res) {
       const message = String(b.message||'').trim()
       if (!target || message.length<1 || message.length>3000) return send(res,400,{ok:false,code:'INVALID_REPLY'})
       const found = await pool.query(`SELECT telegram_id,first_name,username FROM ex24_users
-        WHERE telegram_id=$1 OR lower(username)=lower($2) LIMIT 1`,[/^\d{5,20}$/.test(target)?target:'',target])
+    const found=await pool.query('SELECT telegram_id,first_name,username FROM ex24_users WHERE telegram_id=$1 OR lower(username)=lower($2) LIMIT 1',[/^\d{5,20}$/.test(target)?target:'',target])
       if (!found.rows.length) return send(res,404,{ok:false,code:'USER_NOT_FOUND'})
       const recipient = found.rows[0]
-      await telegram('sendMessage',{chat_id:recipient.telegram_id,text:'💬 Ответ поддержки LLOYD EXCHANGE:\\n\\n'+message})
+    await telegram('sendMessage',{chat_id:recipient.telegram_id,text:'💬 Ответ поддержки LLOYD EXCHANGE:\n\n'+reply})
       await pool.query('INSERT INTO ex24_support_messages (telegram_id,direction,message) VALUES ($1,\'out\',$2)',[recipient.telegram_id,message])
       return send(res,200,{ok:true,recipient:{telegram_id:recipient.telegram_id,username:recipient.username,first_name:recipient.first_name}})
     }
