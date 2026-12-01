@@ -104,12 +104,13 @@ async function authenticate(req) {
   const user = validateTelegramInitData(initData)
   if (!pool) return { ...user, role: user.id === OWNER_ID ? 'superadmin' : 'user', phone: null, databaseReady: false }
   const result = await pool.query(
-    `INSERT INTO ex24_users (telegram_id, first_name, username, role)
-     VALUES ($1,$2,$3,$4)
+    `INSERT INTO ex24_users (telegram_id, first_name, username, role, referral_code)
+     VALUES ($1,$2,$3,$4,$5)
      ON CONFLICT (telegram_id) DO UPDATE SET first_name=EXCLUDED.first_name, username=EXCLUDED.username,
+       referral_code=COALESCE(ex24_users.referral_code,EXCLUDED.referral_code),
        role=CASE WHEN ex24_users.telegram_id=$1 AND $4='superadmin' THEN 'superadmin' ELSE ex24_users.role END,
        updated_at=now()
-     RETURNING telegram_id, first_name, username, phone, role`,
+     RETURNING telegram_id, first_name, username, phone, role, referral_code`,
     [user.id, user.first_name, user.username, user.id === OWNER_ID ? 'superadmin' : 'user', 'EX24' + user.id.slice(-6)]
   )
   return { ...user, ...result.rows[0], id: result.rows[0].telegram_id, databaseReady: true }
