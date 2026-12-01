@@ -378,3 +378,60 @@ button,a,.p2p-ad-card,.bybit-order,.referral-person-card,.profile-menu-list>butt
 .pair-swap-icon circle:first-child{transform-box:fill-box;transform-origin:center}
 @media(max-width:390px){.brand-picker-modal{padding:21px 12px 15px}.brand-picker-grid{gap:5px}.brand-option{min-height:80px}.brand-option>span{font-size:8px}.brand-option>svg{width:46px;height:46px}}
 @media(prefers-reduced-motion:reduce){.pair-swap-icon{animation:none}}
+
+
+/* ZENVEX motion + precise icon geometry */
+.p2p-home-brand>.brand-mark-svg{width:78px;height:78px;overflow:hidden;filter:drop-shadow(0 0 10px #9b59ff66)}
+.brand-mark-svg{overflow:hidden}
+.p2p-home-brand{gap:12px;min-width:0}
+.p2p-home-brand>div{flex:1;min-width:0}
+.p2p-home-brand h1{font-size:clamp(23px,6.1vw,28px);white-space:nowrap}
+.p2p-home-hero{overflow:hidden}
+.pair-swap-icon{width:27px;height:27px;overflow:visible}
+.pair-swap-v6{filter:drop-shadow(0 0 8px #b879ffb0);animation:swap-orbit 3.8s ease-in-out infinite}
+.pair-swap-v6 circle{display:none}
+.p2p-live-chart{position:relative;overflow:hidden;margin:14px 0 18px;padding:17px 15px 13px;border:1px solid #44315e;border-radius:20px;background:radial-gradient(ellipse at 85% 0%,#8c43d52a,transparent 45%),linear-gradient(145deg,#171220,#0e0d16 75%);box-shadow:0 15px 38px #0006,inset 0 1px #ffffff0c;animation:zenvex-rise .55s both}
+.p2p-live-chart:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 15%,#ffffff05 48%,transparent 78%);transform:translateX(-100%);animation:chart-sheen 8s ease-in-out infinite}
+.p2p-chart-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.p2p-chart-head h2{margin:6px 0 0;font:800 21px Manrope,sans-serif;letter-spacing:-.04em}
+.p2p-chart-head h2 i{color:#b879ff;font-style:normal}
+.p2p-chart-status{display:inline-flex;align-items:center;gap:6px;padding:7px 9px;border:1px solid #3b755f;border-radius:20px;background:#10251f;color:#83e8bd;font-size:8px;font-weight:900;letter-spacing:.1em;white-space:nowrap}
+.p2p-chart-status i{width:6px;height:6px;border-radius:50%;background:#63e4ae;box-shadow:0 0 9px #63e4ae;animation:zenvex-pulse 1.7s infinite}
+.p2p-chart-status.stale{border-color:#705b35;background:#241d12;color:#e5c27b}
+.p2p-chart-status.stale i{background:#e5c27b;box-shadow:0 0 9px #e5c27b}
+.p2p-chart-price{display:flex;align-items:baseline;flex-wrap:wrap;gap:10px;margin:17px 0 5px}
+.p2p-chart-price>b{font:900 clamp(27px,7vw,34px) Manrope,sans-serif;letter-spacing:-.055em;font-variant-numeric:tabular-nums}
+.p2p-chart-price>span{font-size:10px;font-weight:800}
+.p2p-chart-price>span.up{color:#72dfb3}
+.p2p-chart-price>span.down{color:#ff879d}
+.p2p-chart-price small{color:#958ba2;font-size:9px;font-weight:500}
+.p2p-chart-canvas{height:126px;margin:9px -2px 0;overflow:hidden}
+.p2p-chart-canvas svg{display:block;width:100%;height:100%;overflow:visible}
+.p2p-chart-area{animation:chart-fill .9s ease-out both}
+.p2p-chart-line{stroke-dasharray:1000;stroke-dashoffset:1000;animation:chart-draw 1.6s cubic-bezier(.22,.7,.25,1) forwards;filter:drop-shadow(0 0 4px #a95cff88)}
+.p2p-chart-last-dot{fill:#ead6ff;stroke:#a85cff;stroke-width:2;vector-effect:non-scaling-stroke;animation:dot-pulse 1.8s infinite}
+.p2p-chart-foot{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:8px;padding-top:9px;border-top:1px solid #ffffff10;color:#a49bae;font-size:9px}
+.p2p-chart-foot b{color:#f3eaff;font-variant-numeric:tabular-nums}
+.p2p-chart-foot small{width:100%;margin-left:auto;color:#81788e;text-align:right;font-size:8px}
+.p2p-chart-empty{margin-top:15px;padding:19px 13px;border:1px dashed #493659;border-radius:14px;background:#100e18}
+.p2p-chart-empty b{font-size:12px}
+.p2p-chart-empty p{margin:7px 0 0;color:#9e95aa;font-size:10px;line-height:1.55}
+.p2p-home-action,.p2p-home-shortcuts>button,.bottom-nav button,.brand-picker-open,.text-link,.primary-button,.secondary-button{position:relative;overflow:hidden}
+.p2p-home-action:before,.p2p-home-shortcuts>button:before,.bottom-nav button:before,.brand-picker-open:before,.primary-button:before,.secondary-button:before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 20%,#ffffff0d 48%,transparent 75%);transform:translateX(-130%);transition:transform .65s ease}
+.p2p-home-action:active,.p2p-home-shortcuts>button:active,.brand-picker-open:active,.primary-button:active,.secondary-button:active{transform:scale(.975);filter:brightness(1.18)}
+.p2p-home-action:hover:before,.p2p-home-shortcuts>button:hover:before,.bottom-nav button:hover:before,.brand-picker-open:hover:before,.primary-button:hover:before,.secondary-button:hover:before{transform:translateX(130%)}
+.p2p-home-action:hover,.p2p-home-shortcuts>button:hover{box-shadow:0 0 24px #a45cff24;border-color:#a66bdb}
+.bottom-nav button svg{transition:transform .25s cubic-bezier(.2,.8,.2,1),filter .25s}
+.bottom-nav button.active svg{filter:drop-shadow(0 0 7px #b879ff99);transform:translateY(-2px) scale(1.08)}
+.bottom-nav button:active svg{transform:scale(.86)}
+.p2p-home-hero .brand-mark-svg{animation:brand-float 5s ease-in-out infinite}
+.p2p-home-tags span{transition:transform .2s,border-color .2s,box-shadow .2s}
+.p2p-home-tags span:hover{transform:translateY(-2px);border-color:#9663c8;box-shadow:0 0 12px #a45cff22}
+@keyframes swap-orbit{0%,100%{transform:rotate(-8deg) scale(1)}50%{transform:rotate(8deg) scale(1.08)}}
+@keyframes brand-float{0%,100%{transform:translateY(0);filter:drop-shadow(0 0 8px #9b59ff55)}50%{transform:translateY(-3px);filter:drop-shadow(0 0 15px #9b59ff9a)}}
+@keyframes chart-draw{to{stroke-dashoffset:0}}
+@keyframes chart-fill{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@keyframes dot-pulse{0%,100%{r:3;opacity:1}50%{r:5;opacity:.72}}
+@keyframes chart-sheen{0%,65%,100%{transform:translateX(-130%)}82%{transform:translateX(130%)}}
+@media(max-width:390px){.p2p-home-brand>.brand-mark-svg{width:70px;height:70px}.p2p-home-brand{gap:9px}.p2p-home-brand h1{font-size:23px}.p2p-chart-canvas{height:112px}.p2p-chart-price>b{font-size:27px}}
+@media(prefers-reduced-motion:reduce){.p2p-live-chart:after,.p2p-chart-line,.p2p-chart-area,.p2p-chart-last-dot,.p2p-home-hero .brand-mark-svg,.pair-swap-v6{animation:none!important}.p2p-chart-line{stroke-dashoffset:0}}
