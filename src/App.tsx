@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowDownUp, ArrowRight, Bell, Check, ChevronRight, CircleHelp, ClipboardList, Copy, Headphones, Home, LogOut, ShieldCheck, Users, Wallet, X } from 'lucide-react'
+import { ArrowDownUp, ArrowRight, Bell, Check, ChevronRight, CircleHelp, ClipboardList, Copy, Headphones, Home, LogOut, Plus, ShieldCheck, Users, Wallet, X } from 'lucide-react'
 
 declare global {
   interface Window {
@@ -24,7 +24,7 @@ const navItems: { label: Tab; icon: typeof Home }[] = [
 ]
 const money = (n: number, digits = 2) => n.toLocaleString('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: digits })
 const dateTime = (n: number) => new Date(n).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
-const VerifiedIcon = ({size=15}:{size?:number}) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor" stroke="#D7F5F0" strokeWidth="1"/><path d="m7.2 12.2 3.1 3.1 6.6-6.6" stroke="#FFFFFF" strokeWidth="2.35" strokeLinecap="round" strokeLinejoin="round"/></svg>
+const VerifiedIcon = ({size=18}:{size?:number}) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2.2 14.7 3.7 17.8 3.8 19.2 6.5 21.8 8.2 21.2 11.3 22 14.3 19.8 16.5 18.8 19.5 15.7 20.1 12.9 21.8 10.1 20.1 7 19.5 6 16.5 3.8 14.3 4.6 11.3 4 8.2 6.6 6.5 8 3.8 11.1 3.7 12 2.2Z" fill="#2496E8"/><path d="m7.7 12.1 2.8 2.8 5.9-6" stroke="#fff" strokeWidth="2.15" strokeLinecap="round" strokeLinejoin="round"/></svg>
 const AdminIcon = ({size=15}:{size?:number}) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2.8 21.2 12 12 21.2 2.8 12 12 2.8Z" stroke="currentColor" strokeWidth="1.7"/><path d="m12 6.8 5.2 5.2-5.2 5.2L6.8 12 12 6.8Z" fill="currentColor" opacity=".9"/></svg>
 const BrandMark = ({variant=0,className='',size=64}:{variant?:number;className?:string;size?:number}) => <svg className={className+' brand-mark-svg brand-mark-v'+variant} width={size} height={size} viewBox="0 0 100 100" fill="none" aria-hidden="true">
 <defs><linearGradient id="brand-grad" x1="10" y1="8" x2="90" y2="94"><stop stopColor="#F4D6FF"/><stop offset=".48" stopColor="#B56BFF"/><stop offset="1" stopColor="#7132DB"/></linearGradient></defs>
@@ -78,6 +78,7 @@ function App() {
   const [offerAvailable, setOfferAvailable] = useState('')
   const [offerTerms, setOfferTerms] = useState('')
   const [editingOfferId, setEditingOfferId] = useState<number|null>(null)
+  const [offerComposerOpen, setOfferComposerOpen] = useState(false)
   const [orderOffer,setOrderOffer] = useState<Offer|null>(null)
   const [selectedOrder,setSelectedOrder] = useState<ServerOrder|null>(null)
   const [orderMessages,setOrderMessages] = useState<OrderMessage[]>([])
@@ -283,7 +284,7 @@ function App() {
       const [o,m] = await Promise.all([apiRequest('/api/offers'),apiRequest('/api/offers?mine=1')])
       setOffers(o.offers || []); setMyOffers(m.offers || [])
       setOfferPrice(''); setOfferMin(''); setOfferMax(''); setOfferAvailable(''); setOfferTerms(''); setEditingOfferId(null)
-      showNotice(editingOfferId?'Объявление обновлено':'Объявление опубликовано')
+      setOfferComposerOpen(false); showNotice(editingOfferId?'Объявление обновлено':'Объявление опубликовано')
     } catch (error: any) { showNotice('Не удалось опубликовать: ' + (error.message || 'API')) }
   }
   const editOffer = (offer: Offer) => {
@@ -294,10 +295,13 @@ function App() {
     setOfferMax(String(Number(offer.max_amount)*Number(offer.price)))
     setOfferAvailable(String(Number(offer.available_amount)*Number(offer.price)))
     setOfferTerms(offer.terms||'')
-    document.querySelector('.p2p-create-panel')?.scrollIntoView({behavior:'smooth',block:'start'})
+    setOfferComposerOpen(true)
+  }
+  const openNewOffer = () => {
+    setEditingOfferId(null);setOfferSide('buy');setOfferPrice('');setOfferMin('');setOfferMax('');setOfferAvailable('');setOfferTerms('');setOfferComposerOpen(true)
   }
   const cancelOfferEdit = () => {
-    setEditingOfferId(null);setOfferPrice('');setOfferMin('');setOfferMax('');setOfferAvailable('');setOfferTerms('')
+    setEditingOfferId(null);setOfferPrice('');setOfferMin('');setOfferMax('');setOfferAvailable('');setOfferTerms('');setOfferComposerOpen(false)
   }
   const deleteOffer = async (offer: Offer) => {
     if (!window.confirm('Удалить объявление №'+offer.id+'? Оно исчезнет с рынка.')) return
@@ -419,9 +423,18 @@ function App() {
         <button className="order-open-button" onClick={e=>{e.stopPropagation();void openOrder(o)}}>Открыть ордер <ChevronRight size={14}/></button>
       </article>
     })}</div>
-    <section className="order-ads-management"><div className="list-heading"><b>Мои объявления</b><span>{myOffers.length} · управление</span></div>
+    <section className="order-ads-management">
+      <div className="list-heading offer-management-heading"><b>Мои объявления</b><div><span>{myOffers.length}</span><button className="offer-create-button" onClick={openNewOffer} aria-label="Создать объявление"><Plus size={18}/></button></div></div>
+      <div className="offer-management-list">{myOffers.length===0?<div className="empty-state">У тебя пока нет объявлений. Нажми «+», чтобы создать первое.</div>:myOffers.map(o=><article className="bybit-order-row offer-management-card" key={o.id}>
+        <div className="bybit-order-title"><b className={o.side==='buy'?'order-buy-label':'order-sell-label'}>{o.side==='buy'?'Покупаю':'Продаю'} USDT · {money(Number(o.price))} ₽</b><span className={'order-state '+(o.status==='active'?'state-active':o.status==='paused'?'state-cancelled':'state-completed')}>{o.status==='active'?'Активно':o.status==='paused'?'Пауза':'Закрыто'}</span></div>
+        <div className="bybit-order-values offer-management-values"><div><small>Лимит</small><b>{money(Number(o.min_amount)*Number(o.price),0)}–{money(Number(o.max_amount)*Number(o.price),0)} RUB</b></div><div><small>Доступно</small><b>{money(Number(o.available_amount),4)} USDT</b></div><div><small>Курс</small><b>{money(Number(o.price),2)} RUB</b></div></div>
+        <div className="offer-management-actions"><button className="secondary-button" disabled={o.status==="closed"} onClick={()=>editOffer(o)}>Редактировать</button><select aria-label="Статус объявления" value={o.status} onChange={e=>apiRequest('/api/offers/'+o.id+'/status','POST',{status:e.target.value}).then(async()=>{const [m,f]=await Promise.all([apiRequest('/api/offers?mine=1'),apiRequest('/api/offers')]);setMyOffers(m.offers||[]);setOffers(f.offers||[]);showNotice('Статус объявления обновлён')}).catch(err=>showNotice('Не удалось изменить объявление: '+err.message))}><option value="active">Активно</option><option value="paused">Пауза</option><option value="closed">Закрыть</option></select><button className="delete-offer-button" onClick={()=>deleteOffer(o)}><LogOut size={14}/> Удалить</button></div>
+      </article>)}</div>
+    </section>
+    <div className="home-info-note"><ShieldCheck size={17}/><span>Чат доступен только участникам сделки. Не переходи в сторонние мессенджеры и не сообщай коды Telegram.</span></div>
+    {offerComposerOpen&&<div className="zenvex-modal-backdrop offer-composer-backdrop" onClick={()=>setOfferComposerOpen(false)}><section className="zenvex-order-detail offer-composer-modal" onClick={e=>e.stopPropagation()}>
+      <div className="order-detail-header"><div><span className="section-kicker">ZENVEX · P2P AD</span><h2>{editingOfferId?'Редактировать объявление':'Новое объявление'}</h2><small>Заполни параметры и опубликуй предложение</small></div><button className="zenvex-modal-close" onClick={()=>setOfferComposerOpen(false)} aria-label="Закрыть"><X size={18}/></button></div>
       <div className="p2p-create-panel">
-        <div className="p2p-panel-heading"><div><b>{editingOfferId?`Редактировать объявление №${editingOfferId}`:'Новое объявление'}</b><small>Курс, лимиты и объём задаются в рублях</small></div><span>{editingOfferId?'ИЗМЕНЕНИЕ':'P2P'}</span></div>
         <div className="p2p-side-switch"><button className={offerSide==='buy'?'active':''} onClick={()=>setOfferSide('buy')}>Покупаю USDT</button><button className={offerSide==='sell'?'active':''} onClick={()=>setOfferSide('sell')}>Продаю USDT</button></div>
         <label>Цена за 1 USDT · RUB</label><input className="market-input" value={offerPrice} onChange={e=>setOfferPrice(e.target.value)} inputMode="decimal" placeholder="Укажи свой курс"/>
         <div className="offer-form-grid"><div><label>Мин. сумма · RUB</label><input className="market-input" value={offerMin} onChange={e=>setOfferMin(e.target.value)} inputMode="decimal" placeholder="Минимум ₽"/><small className="amount-convert-hint">≈ {Number(offerPrice)>0&&Number(offerMin)>0?money(Number(offerMin.replace(',','.'))/Number(offerPrice))+' USDT':'— USDT'}</small></div><div><label>Макс. сумма · RUB</label><input className="market-input" value={offerMax} onChange={e=>setOfferMax(e.target.value)} inputMode="decimal" placeholder="Максимум ₽"/><small className="amount-convert-hint">≈ {Number(offerPrice)>0&&Number(offerMax)>0?money(Number(offerMax.replace(',','.'))/Number(offerPrice))+' USDT':'— USDT'}</small></div></div>
@@ -429,10 +442,7 @@ function App() {
         <label>Условия сделки</label><textarea className="market-input" rows={3} value={offerTerms} onChange={e=>setOfferTerms(e.target.value)} placeholder="Опиши условия обмена и важные детали"/>
         <div className="offer-form-actions"><button className="primary-button" onClick={publishOffer}>{editingOfferId?'Сохранить изменения':'Опубликовать объявление'} <ArrowRight size={16}/></button>{editingOfferId&&<button className="secondary-button" onClick={cancelOfferEdit}>Отмена</button>}</div>
       </div>
-      <div className="list-heading"><b>Мои объявления</b><span>{myOffers.length}</span></div>
-      <div className="order-list">{myOffers.length===0?<div className="empty-state">У тебя пока нет объявлений.</div>:myOffers.map(o=><article className="staff-offer-row" key={o.id}><div className="staff-offer-info"><b>{o.side==='buy'?'Покупаю':'Продаю'} USDT · {money(Number(o.price))} ₽</b><small>Лимит {money(Number(o.min_amount)*Number(o.price),0)}–{money(Number(o.max_amount)*Number(o.price),0)} ₽ · доступно {money(Number(o.available_amount),4)} USDT</small><small>Статус: {o.status==='active'?'Активно':o.status==='paused'?'Пауза':'Закрыто'}</small></div><div className="staff-offer-actions"><button className="secondary-button" disabled={o.status==="closed"} onClick={()=>editOffer(o)}>Редактировать</button><select value={o.status} onChange={e=>apiRequest('/api/offers/'+o.id+'/status','POST',{status:e.target.value}).then(async()=>{const [m,f]=await Promise.all([apiRequest('/api/offers?mine=1'),apiRequest('/api/offers')]);setMyOffers(m.offers||[]);setOffers(f.offers||[]);showNotice('Статус объявления обновлён')}).catch(err=>showNotice('Не удалось изменить объявление: '+err.message))}><option value="active">Активно</option><option value="paused">Пауза</option><option value="closed">Закрыть</option></select><button className="delete-offer-button" onClick={()=>deleteOffer(o)} title="Удалить объявление"><LogOut size={14}/> Удалить</button></div></article>)}</div>
-    </section>
-    <div className="home-info-note"><ShieldCheck size={17}/><span>Чат доступен только участникам сделки. Не переходи в сторонние мессенджеры и не сообщай коды Telegram.</span></div>
+    </section></div>}
   </section>
 
   const matchesOfferSearch = (offer: Offer, query: string) => {
