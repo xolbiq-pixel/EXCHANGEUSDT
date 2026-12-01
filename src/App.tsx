@@ -332,22 +332,22 @@ function App() {
     catch { showNotice(value) }
   }
 
-  if (!window.Telegram?.WebApp || (authStatus === 'failed' && authError === 'Telegram не передал initData')) return <main className="telegram-only-screen"><div className="telegram-only-card"><div className="brand-mark">Z</div><div className="eyebrow">ZENVEX · DIGITAL ASSETS</div><h1>Открой ZENVEX в Telegram</h1><p>Для входа нужен защищённый запуск из бота. Вернись в бот @ZENVEXagent и нажми «Открыть ZENVEX».</p><a className="secondary-button" href="https://t.me/ZENVEXagent">Открыть основной бот</a><button className="secondary-button auth-retry" onClick={()=>{setAuthStatus('checking');setAuthError('');setAuthRetry(x=>x+1)}}>Повторить вход</button><span className="demo-pill"><span /> TELEGRAM MINI APP</span></div></main>
+  if (!window.Telegram?.WebApp || (authStatus === 'failed' && authError === 'Telegram не передал initData')) return <main className="telegram-only-screen"><div className="telegram-only-card"><div className="brand-mark">Z</div><div className="eyebrow">ZENVEX · DIGITAL ASSETS</div><h1>Твоя площадка для свободного P2P-обмена</h1><p>ZENVEX — P2P-биржа USDT для прямой торговли между участниками. Без лишних уровней и посредников, с гибкими условиями объявлений и контролем каждой сделки. Чтобы начать, открой мини-приложение через Telegram-бота @ZENVEXagent.</p><a className="secondary-button" href="https://t.me/ZENVEXagent">Открыть основной бот</a><button className="secondary-button auth-retry" onClick={()=>{setAuthStatus('checking');setAuthError('');setAuthRetry(x=>x+1)}}>Повторить вход</button><span className="demo-pill"><span /> TELEGRAM MINI APP</span></div></main>
 
   const visibleOrders = serverOrders.filter(o=>orderFilter==='open'?['created','accepted','paid'].includes(o.status):orderFilter==='closed'?['completed','cancelled'].includes(o.status):o.status==='disputed')
   const renderExchange = () => {
     return <section className="page-section trading-home">
       <div className="p2p-home-hero">
         <div className="p2p-home-brand"><BrandMark variant={brandVariant} size={58}/><div><span className="section-kicker">ZENVEX · PEER TO PEER</span><h1>P2P <em>ОБМЕН</em></h1><p>RUB <b className="pair-separator">/</b> USDT</p></div></div>
-        <div className="p2p-hero-copy"><span className="p2p-hero-eyebrow"><i/> СВОБОДНЫЙ P2P-ОБМЕН</span><p>Покупай и продавай USDT напрямую у других участников. Сам выбирай курс, сумму и подходящие условия сделки.</p></div>
-        <div className="p2p-home-tags"><span><i/> Без посредников</span><span><ShieldCheck size={12}/> Сделка под контролем</span><span><ArrowDownUp size={12}/> USDT · TRC20</span></div>
+        <div className="p2p-hero-copy"><span className="p2p-hero-eyebrow"><i/> ТОЛЬКО P2P. НИЧЕГО ЛИШНЕГО</span><p>ZENVEX — биржа для тех, кто ценит свободу и выгодные условия. Чистый P2P без лишних уровней, посредников и сложных схем: размещай объявления, находи контрагентов и торгуй на своих условиях.</p></div>
+        <div className="p2p-home-tags"><span><i/> Без лишних уровней</span><span><ShieldCheck size={12}/> Свои условия</span><span><ArrowDownUp size={12}/> USDT · TRC20</span></div>
       </div>
       <section className="p2p-trust-panel p2p-benefits-panel">
-        <div className="p2p-trust-heading"><span className="section-kicker">ZENVEX P2P</span><b>Условия для комфортной работы</b><small>Всё необходимое для прямого обмена — в одном месте</small></div>
+        <div className="p2p-trust-heading"><span className="section-kicker">ZENVEX P2P</span><b>Биржа, на которой удобно работать</b><small>Максимум свободы для P2P-торговли. Только нужные инструменты — без перегруженного интерфейса.</small></div>
         <div className="p2p-trust-grid">
-          <article><span className="p2p-trust-icon"><ArrowDownUp size={19}/></span><b>Прямой обмен</b><small>Работай напрямую с другими участниками без лишних посредников</small></article>
-          <article><span className="p2p-trust-icon"><ShieldCheck size={19}/></span><b>Контроль сделки</b><small>Условия, переписка и статусы ордера собраны в одном месте</small></article>
-          <article><span className="p2p-trust-icon"><Headphones size={19}/></span><b>Поддержка</b><small>Помощь по работе платформы, если возникнут вопросы</small></article>
+          <article><span className="p2p-trust-icon"><ArrowDownUp size={19}/></span><b>Прямой обмен</b><small>Общайся и заключай сделки напрямую с другими участниками</small></article>
+          <article><span className="p2p-trust-icon"><ShieldCheck size={19}/></span><b>Контроль сделки</b><small>Сам выбирай курс, сумму и условия каждого объявления</small></article>
+          <article><span className="p2p-trust-icon"><Headphones size={19}/></span><b>Поддержка</b><small>Поддержка рядом, когда нужна помощь с работой платформы</small></article>
         </div>
         <div className="p2p-trust-note"><ShieldCheck size={13}/> Не передавай коды Telegram и проверяй поступление средств перед подтверждением сделки.</div>
       </section>
