@@ -388,8 +388,8 @@ button,a,.p2p-ad-card,.bybit-order,.referral-person-card,.profile-menu-list>butt
 .p2p-home-brand h1{font-size:clamp(23px,6.1vw,28px);white-space:nowrap}
 .p2p-home-hero{overflow:hidden}
 .pair-swap-icon{width:27px;height:27px;overflow:visible}
-.pair-swap-v6{filter:drop-shadow(0 0 8px #b879ffb0);animation:swap-orbit 3.8s ease-in-out infinite}
-.pair-swap-v6 circle{display:none}
+.pair-swap-v5{filter:drop-shadow(0 0 8px #b879ffb0);animation:swap-orbit 3.8s ease-in-out infinite}
+.pair-swap-v5 circle{display:none}
 .p2p-live-chart{position:relative;overflow:hidden;margin:14px 0 18px;padding:17px 15px 13px;border:1px solid #44315e;border-radius:20px;background:radial-gradient(ellipse at 85% 0%,#8c43d52a,transparent 45%),linear-gradient(145deg,#171220,#0e0d16 75%);box-shadow:0 15px 38px #0006,inset 0 1px #ffffff0c;animation:zenvex-rise .55s both}
 .p2p-live-chart:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 15%,#ffffff05 48%,transparent 78%);transform:translateX(-100%);animation:chart-sheen 8s ease-in-out infinite}
 .p2p-chart-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
