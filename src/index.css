@@ -651,3 +651,11 @@ button,a,.p2p-ad-card,.bybit-order,.referral-person-card,.profile-menu-list>butt
 .order-state.state-disputed{border-color:#8a6542;background:#2b2117;color:#efc18b}
 .order-state.state-completed{border-color:#286b50;background:#14291f;color:#78d6a5}
 .order-state.state-cancelled{border-color:#514b58;background:#201e24;color:#a7a0ad}
+
+.order-ads-management{margin:18px 0 12px;border:1px solid #3b2e49;border-radius:16px;background:#14111a;overflow:hidden}
+.order-ads-management>summary{padding:14px 15px;color:#d9b8fa;font-size:12px;font-weight:850;cursor:pointer;list-style:none}
+.order-ads-management>summary::-webkit-details-marker{display:none}
+.order-ads-management>summary:after{content:'＋';float:right;color:#b98be7;font-size:16px}
+.order-ads-management[open]>summary:after{content:'−'}
+.order-ads-management>.p2p-create-panel{margin:0 10px 12px;padding:14px;border-radius:14px}
+.order-ads-management>.list-heading,.order-ads-management>.order-list{margin-left:10px;margin-right:10px}
