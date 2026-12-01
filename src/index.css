@@ -1085,3 +1085,14 @@ html,body,#root{background:#040d1d!important;color:#f4f9ff!important}
 .app-shell> :not(.ambient){position:relative;z-index:1}
 .p2p-home-brand>.brand-mark-svg{width:44px!important;height:44px!important;flex:0 0 44px!important;border-radius:12px!important}
 .brand-button .brand-mark-svg{width:36px!important;height:36px!important}
+
+/* Final layout + selected concept 2 logo */
+.app-shell{padding-top:0!important;margin-top:0!important;min-height:100dvh!important;overflow-x:hidden!important}
+.app-shell>.ambient{display:none!important}
+.brand-mark-svg{display:block;object-fit:contain;flex:0 0 auto;animation:zenvex-logo-hover 7s ease-in-out infinite!important;filter:drop-shadow(0 0 11px #08aaff99)!important}
+.brand-button .brand-mark-svg{width:36px!important;height:36px!important;flex-basis:36px!important}
+.p2p-home-brand>.brand-mark-svg{width:44px!important;height:44px!important;flex-basis:44px!important}
+.p2p-home-brand{gap:13px!important;min-height:58px!important}
+.p2p-home-hero{margin-top:8px!important}
+.topbar{margin-top:0!important}
+@media(max-width:480px){.app-shell{padding-left:16px!important;padding-right:16px!important}.topbar{min-height:68px!important}}
