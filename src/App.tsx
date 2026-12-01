@@ -68,7 +68,7 @@ function App() {
   const swapVariant = 0
   const [showFaq, setShowFaq] = useState(false)
   const [profileStats, setProfileStats] = useState({turnover_rub:0,turnover_usdt:0,completed_orders:0,referrals:0,active_referrals:0,level:'Новичок',rating_average:0,rating_count:0,role:'user',verified_maker:false})
-  const [marketSide, setMarketSide] = useState<'all'|'buy'|'sell'>('all')
+  const [marketSide, setMarketSide] = useState<'all'|'buy'|'sell'>('sell')
   const [marketSearch, setMarketSearch] = useState('')
   const [offers, setOffers] = useState<Offer[]>([])
   const [myOffers, setMyOffers] = useState<Offer[]>([])
