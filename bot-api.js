@@ -135,6 +135,24 @@ async function handleUpdate(update) {
   }
   if (!message.text) return
   const text = message.text.trim()
+  if (text === '/id') {
+    await telegram('sendMessage', { chat_id: message.chat.id, text: 'Твой Telegram ID: ' + String(message.from.id) + '\\nОн нужен для настройки прав владельца.' })
+    return
+  }
+  if (text.startsWith('/grantadmin')) {
+    if (String(message.from.id) !== OWNER_ID) {
+      await telegram('sendMessage', { chat_id: message.chat.id, text: 'Команда доступна только владельцу проекта.' })
+      return
+    }
+    const targetId = text.split(/\\s+/)[1]
+    if (!/^\\d{5,20}$/.test(targetId || '')) {
+      await telegram('sendMessage', { chat_id: message.chat.id, text: 'Формат: /grantadmin TELEGRAM_ID' })
+      return
+    }
+    const changed = await pool.query("UPDATE ex24_users SET role='admin', updated_at=now() WHERE telegram_id=$1 RETURNING telegram_id, first_name", [targetId])
+    await telegram('sendMessage', { chat_id: message.chat.id, text: changed.rowCount ? 'Права администратора выданы: ' + changed.rows[0].first_name + ' (' + targetId + ')' : 'Пользователь не найден. Пусть сначала запустит бота командой /start.' })
+    return
+  }
   if (text.startsWith('/start')) {
     if (pool && message.from?.id) {
       const referralCode = text.split(' ')[1]?.slice(0,40) || null
