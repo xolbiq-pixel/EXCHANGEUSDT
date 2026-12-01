@@ -336,62 +336,37 @@ function App() {
 
   const visibleOrders = serverOrders.filter(o=>orderFilter==='open'?['created','accepted','paid'].includes(o.status):orderFilter==='closed'?['completed','cancelled'].includes(o.status):o.status==='disputed')
   const renderExchange = () => {
-    const history = (marketQuote?.history || []).map(point => Number(point.price)).filter(value => Number.isFinite(value) && value > 0)
-    const currentPrice = Number(marketQuote?.price || 0)
-    if (currentPrice > 0 && (!history.length || Math.abs(history[history.length - 1] - currentPrice) > 0.000001)) history.push(currentPrice)
-    const minPrice = history.length ? Math.min(...history) : 0
-    const maxPrice = history.length ? Math.max(...history) : 0
-    const spread = Math.max(maxPrice - minPrice, currentPrice * 0.0008, 0.01)
-    const chartCoords = history.map((value, index) => {
-      const x = history.length < 2 ? 160 : 8 + index * (304 / (history.length - 1))
-      const y = 84 - ((value - (minPrice - spread * 0.12)) / (spread * 1.24)) * 70
-      return [x, Math.max(8, Math.min(92, y))]
-    })
-    const chartLine = chartCoords.map(([x,y],index) => (index ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1)).join(' ')
-    const chartArea = chartLine ? chartLine + ' L 312 100 L 8 100 Z' : ''
-    const firstPrice = history[0] || currentPrice
-    const changePct = firstPrice > 0 && currentPrice > 0 ? ((currentPrice - firstPrice) / firstPrice) * 100 : 0
-    const quoteTime = marketQuote?.sampled_at ? new Date(marketQuote.sampled_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',second:'2-digit'}) : '—'
     return <section className="page-section trading-home">
-    <div className="p2p-home-hero">
-      <div className="p2p-home-brand"><BrandMark variant={brandVariant} size={86}/><div><span className="section-kicker">ZENVEX · P2P EXCHANGE</span><h1>P2P <em>ОБМЕН</em></h1><p>RUB <b className="pair-separator">/</b> USDT</p></div></div>
-      <div className="p2p-hero-copy"><span className="p2p-hero-eyebrow"><i/> P2P PLATFORM · RUB / USDT</span><p>Обменивай USDT напрямую с участниками. Выбирай условия, контролируй каждый этап сделки.</p></div>
-      <div className="p2p-home-tags"><span><i/> Быстрый обмен</span><span><ShieldCheck size={12}/> Контроль сделки</span><span><ArrowDownUp size={12}/> TRC20 · USDT</span></div>
-    </div>
-    <section className="p2p-trust-panel">
-      <div className="p2p-trust-heading"><span className="section-kicker">ZEN / SECURITY</span><b>Безопасность и контроль</b><small>Важные этапы сделки всегда под рукой</small></div>
-      <div className="p2p-trust-grid">
-        <article><span className="p2p-trust-icon"><ShieldCheck size={19}/></span><b>Защита аккаунта</b><small>Вход через Telegram и проверка доступа</small></article>
-        <article><span className="p2p-trust-icon"><ClipboardList size={19}/></span><b>Контроль ордера</b><small>Статусы и детали сделки в одном месте</small></article>
-        <article><span className="p2p-trust-icon"><Headphones size={19}/></span><b>Поддержка</b><small>Помощь по вопросам работы платформы</small></article>
+      <div className="p2p-home-hero">
+        <div className="p2p-home-brand"><BrandMark variant={brandVariant} size={58}/><div><span className="section-kicker">ZENVEX · PEER TO PEER</span><h1>P2P <em>ОБМЕН</em></h1><p>RUB <b className="pair-separator">/</b> USDT</p></div></div>
+        <div className="p2p-hero-copy"><span className="p2p-hero-eyebrow"><i/> СВОБОДНЫЙ P2P-ОБМЕН</span><p>Покупай и продавай USDT напрямую у других участников. Сам выбирай курс, сумму и подходящие условия сделки.</p></div>
+        <div className="p2p-home-tags"><span><i/> Без посредников</span><span><ShieldCheck size={12}/> Сделка под контролем</span><span><ArrowDownUp size={12}/> USDT · TRC20</span></div>
       </div>
-      <div className="p2p-trust-note"><ShieldCheck size={13}/> Никому не сообщай коды Telegram и не подтверждай оплату, пока не проверишь поступление средств.</div>
+      <section className="p2p-trust-panel p2p-benefits-panel">
+        <div className="p2p-trust-heading"><span className="section-kicker">ZENVEX P2P</span><b>Условия для комфортной работы</b><small>Всё необходимое для прямого обмена — в одном месте</small></div>
+        <div className="p2p-trust-grid">
+          <article><span className="p2p-trust-icon"><ArrowDownUp size={19}/></span><b>Прямой обмен</b><small>Работай напрямую с другими участниками без лишних посредников</small></article>
+          <article><span className="p2p-trust-icon"><ShieldCheck size={19}/></span><b>Контроль сделки</b><small>Условия, переписка и статусы ордера собраны в одном месте</small></article>
+          <article><span className="p2p-trust-icon"><Headphones size={19}/></span><b>Поддержка</b><small>Помощь по работе платформы, если возникнут вопросы</small></article>
+        </div>
+        <div className="p2p-trust-note"><ShieldCheck size={13}/> Не передавай коды Telegram и проверяй поступление средств перед подтверждением сделки.</div>
+      </section>
+      <div className="p2p-home-actions">
+        <button className="p2p-home-action p2p-home-buy" onClick={()=>{setMarketSide('sell');setTab('Объявления')}}><span className="p2p-action-index">01 / BUY</span><span className="p2p-action-main"><b>Купить USDT</b><ArrowRight size={20}/></span><small>Выбрать объявление продавца</small></button>
+        <button className="p2p-home-action p2p-home-sell" onClick={()=>{setMarketSide('buy');setTab('Объявления')}}><span className="p2p-action-index">02 / SELL</span><span className="p2p-action-main"><b>Продать USDT</b><ArrowRight size={20}/></span><small>Найти покупателя и условия</small></button>
+      </div>
+      <div className="p2p-home-section-head"><div><span className="section-kicker">ОБМЕН МЕЖДУ УЧАСТНИКАМИ</span><h2>P2P-объявления</h2></div><button className="text-link" onClick={()=>setTab('Объявления')}>Все P2P <ArrowRight size={15}/></button></div>
+      <div className="p2p-home-offers">
+        {offers.slice(0,4).map((offer,i)=><article className="p2p-home-offer" key={offer.id} style={{animationDelay:(i*80)+'ms'}}>
+          <div className="p2p-home-offer-user"><span className="p2p-home-avatar">{(offer.owner_name||'Z').slice(0,1).toUpperCase()}</span><div><button className="profile-name-link" onClick={()=>openPublicProfile(offer.owner_id)}>{offer.owner_name||'Участник ZENVEX'}</button><small>{(offer.owner_role==='admin'||offer.owner_role==='superadmin')&&<button className="staff-badge staff-admin badge-trigger" onClick={()=>setBadgeInfo('admin')}><AdminIcon/> ADMIN</button>}{offer.owner_role==='operator'&&<span className="staff-badge staff-operator">◆ TEAM</span>}{offer.verified_maker&&<button className="verified-maker-icon badge-trigger" title="Проверенный мейкер" aria-label="Проверенный мейкер" onClick={()=>setBadgeInfo('verified')}><VerifiedIcon size={18}/></button>}{offer.owner_role==='user'&&!offer.verified_maker?'P2P участник':null}</small></div></div>
+          <div className="p2p-home-rate"><b>{money(Number(offer.price))} ₽</b><small>за 1 USDT</small></div>
+          <div className="p2p-home-limits"><span>Лимит <b>{money(Number(offer.min_amount))}–{money(Number(offer.max_amount))} USDT</b></span><span>Доступно <b>{money(Number(offer.available_amount))} USDT</b></span></div>
+          {offer.terms&&<div className="offer-terms-visible"><small>ОПИСАНИЕ</small><p>{offer.terms}</p></div>}
+          <button onClick={()=>createServerOrder(offer)}>{offer.side==='sell'?'Купить USDT':'Продать USDT'} <ArrowRight size={15}/></button>
+        </article>)}
+      </div>
+      <div className="p2p-home-shortcuts"><button onClick={()=>setTab('Ордера')}><ClipboardList size={18}/><span><b>Мои ордера</b><small>{serverOrders.length} сделок и заявок</small></span><ChevronRight size={17}/></button><button onClick={()=>setTab('Рефералы')}><Users size={18}/><span><b>Партнёрская программа</b><small>{referralCount} приглашённых</small></span><ChevronRight size={17}/></button></div>
     </section>
-    <section className="p2p-live-chart" aria-label="Рыночный курс USDT к рублю">
-      <div className="p2p-chart-head"><div><span className="section-kicker">LIVE MARKET DATA</span><h2>USDT <i>/</i> RUB</h2></div><span className={'p2p-chart-status '+(marketQuote?.price&&!marketQuote.stale?'live':'stale')}><i/>{marketQuote?.price?(marketQuote.stale?'ЗАДЕРЖКА':'LIVE'):'НЕТ ДАННЫХ'}</span></div>
-      {marketQuote?.price ? <>
-        <div className="p2p-chart-price"><b>{money(currentPrice,2)} ₽</b><span className={changePct>=0?'up':'down'}>{changePct>=0?'+':''}{changePct.toFixed(2)}% <small>за период графика</small></span></div>
-        <div className="p2p-chart-canvas"><svg viewBox="0 0 320 100" preserveAspectRatio="none" role="img" aria-label="История реальных рыночных котировок"><defs><linearGradient id="market-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ad6bff" stopOpacity=".34"/><stop offset="1" stopColor="#ad6bff" stopOpacity="0"/></linearGradient></defs><path className="p2p-chart-area" d={chartArea} fill="url(#market-area)"/><path className="p2p-chart-line" d={chartLine} fill="none" stroke="#b879ff" strokeWidth="2.2" vectorEffect="non-scaling-stroke"/><circle className="p2p-chart-last-dot" cx={chartCoords.length?chartCoords[chartCoords.length-1][0]:160} cy={chartCoords.length?chartCoords[chartCoords.length-1][1]:50} r="3"/></svg></div>
-        <div className="p2p-chart-foot"><span>Покупка: <b>{marketQuote.best_buy?money(Number(marketQuote.best_buy),2)+' ₽':'—'}</b></span><span>Продажа: <b>{marketQuote.best_sell?money(Number(marketQuote.best_sell),2)+' ₽':'—'}</b></span><small>Источник: {marketQuote.source||'Рыночные котировки'} · обновлено {quoteTime}</small></div>
-      </> : <div className="p2p-chart-empty"><b>{marketQuoteError?'Котировки временно недоступны':'Загружаем реальные котировки'}</b><p>{marketQuoteError||'График появится после получения первых рыночных данных. Значения не подменяются фиксированным курсом.'}</p></div>}
-    </section>
-    <div className="p2p-home-actions">
-      <button className="p2p-home-action p2p-home-buy" onClick={()=>{setMarketSide('sell');setTab('Объявления')}}><span className="p2p-action-index">01 / BUY</span><span className="p2p-action-main"><b>Купить USDT</b><ArrowRight size={20}/></span><small>Оплата RUB · выбрать продавца</small></button>
-      <button className="p2p-home-action p2p-home-sell" onClick={()=>{setMarketSide('buy');setTab('Объявления')}}><span className="p2p-action-index">02 / SELL</span><span className="p2p-action-main"><b>Продать USDT</b><ArrowRight size={20}/></span><small>Получить RUB · выбрать покупателя</small></button>
-    </div>
-    <div className="p2p-home-section-head"><div><span className="section-kicker">ОБМЕН МЕЖДУ УЧАСТНИКАМИ</span><h2>P2P-объявления</h2></div><button className="text-link" onClick={()=>setTab('Объявления')}>Все P2P <ArrowRight size={15}/></button></div>
-    <div className="p2p-home-offers">
-      {offers.slice(0,4).map((offer,i)=><article className="p2p-home-offer" key={offer.id} style={{animationDelay:(i*60)+'ms'}}>
-        <div className="p2p-home-offer-user"><span className="p2p-home-avatar">{(offer.owner_name||'Z').slice(0,1).toUpperCase()}</span><div><button className="profile-name-link" onClick={()=>openPublicProfile(offer.owner_id)}>{offer.owner_name||'Участник ZENVEX'}</button><small>{(offer.owner_role==='admin'||offer.owner_role==='superadmin')&&<button className="staff-badge staff-admin badge-trigger" onClick={()=>setBadgeInfo('admin')}><AdminIcon/> ADMIN</button>}{offer.owner_role==='operator'&&<span className="staff-badge staff-operator">◆ TEAM</span>}{offer.verified_maker&&<button className="verified-maker-icon badge-trigger" title="Проверенный мейкер" aria-label="Проверенный мейкер" onClick={()=>setBadgeInfo('verified')}><VerifiedIcon size={18}/></button>}{offer.owner_role==='user'&&!offer.verified_maker?'P2P участник':null}</small></div></div>
-        <div className="p2p-home-rate"><b>{money(Number(offer.price))} ₽</b><small>за 1 USDT</small></div>
-        <div className="p2p-home-limits"><span>Лимит <b>{money(Number(offer.min_amount))}–{money(Number(offer.max_amount))} USDT</b></span><span>Доступно <b>{money(Number(offer.available_amount))} USDT</b></span></div>
-        {offer.terms&&<div className="offer-terms-visible"><small>ОПИСАНИЕ</small><p>{offer.terms}</p></div>}
-        <button onClick={()=>createServerOrder(offer)}>{offer.side==='sell'?'Купить USDT':'Продать USDT'} <ArrowRight size={15}/></button>
-      </article>)}
-      
-    </div>
-    <div className="p2p-home-shortcuts"><button onClick={()=>setTab('Ордера')}><ClipboardList size={18}/><span><b>Мои ордера</b><small>{serverOrders.length} сделок и заявок</small></span><ChevronRight size={17}/></button><button onClick={()=>setTab('Рефералы')}><Users size={18}/><span><b>Партнёрская программа</b><small>{referralCount} приглашённых</small></span><ChevronRight size={17}/></button></div>
-  </section>
   }
   const updateOrderStatus = async (orderId:number,status:'accepted'|'completed'|'cancelled'|'disputed') => {
     try {
