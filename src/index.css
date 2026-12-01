@@ -1149,3 +1149,104 @@ html,body,#root{background:#040d1d!important;color:#f4f9ff!important}
 .p2p-home-brand .currency-code i{flex:0 0 24px!important;width:24px!important;height:24px!important;border-radius:50%!important;font-family:Arial,sans-serif!important;font-size:13px!important;font-weight:700!important;line-height:24px!important;text-align:center!important;letter-spacing:0!important}
 .p2p-home-brand .pair-separator{flex-basis:32px!important;width:32px!important;height:32px!important}
 .p2p-home-brand>.brand-mark-svg,.brand-mark-svg{mix-blend-mode:normal!important;filter:drop-shadow(0 0 9px rgba(0,125,255,.32))!important;object-fit:contain!important}
+
+/* ZENVEX home hero — rebuilt to match the approved reference */
+.trading-home .p2p-home-hero{
+ position:relative!important;overflow:hidden!important;
+ margin:18px 0 18px!important;padding:clamp(22px,5vw,42px)!important;
+ border:1.5px solid rgba(47,174,255,.72)!important;border-radius:32px!important;
+ background:
+ radial-gradient(ellipse at 82% 4%,rgba(0,116,255,.28),transparent 40%),
+ radial-gradient(ellipse at 5% 100%,rgba(0,204,255,.10),transparent 38%),
+ linear-gradient(145deg,#102d52 0%,#0a2140 52%,#081a33 100%)!important;
+ box-shadow:0 18px 55px rgba(0,0,0,.24),inset 0 1px 0 rgba(164,230,255,.16),0 0 28px rgba(0,139,255,.10)!important
+}
+.trading-home .p2p-home-brand{
+ display:grid!important;grid-template-columns:clamp(68px,17vw,112px) minmax(0,1fr)!important;
+ align-items:center!important;column-gap:clamp(16px,3vw,34px)!important;row-gap:0!important
+}
+.trading-home .p2p-home-brand>.brand-mark-svg{
+ display:block!important;width:clamp(68px,17vw,112px)!important;height:clamp(68px,17vw,112px)!important;
+ max-width:100%!important;flex:none!important;object-fit:contain!important;
+ filter:drop-shadow(0 8px 18px rgba(0,174,255,.23))!important;mix-blend-mode:normal!important;animation:none!important
+}
+.trading-home .p2p-home-brand>div{min-width:0!important}
+.trading-home .p2p-home-brand .section-kicker{
+ display:block!important;margin:0 0 12px!important;color:#66d7ff!important;
+ font-size:clamp(10px,1.8vw,15px)!important;letter-spacing:.18em!important;font-weight:800!important
+}
+.trading-home .p2p-home-brand h1{
+ margin:0!important;font-size:clamp(32px,7vw,68px)!important;line-height:.98!important;
+ letter-spacing:-.055em!important;font-weight:850!important;color:#f5f8ff!important
+}
+.trading-home .p2p-home-brand h1 em{
+ font-style:normal!important;background:linear-gradient(95deg,#66e5ff 0%,#168dff 70%,#1265db 100%)!important;
+ -webkit-background-clip:text!important;background-clip:text!important;color:transparent!important
+}
+.trading-home .p2p-home-brand .currency-pair{
+ display:grid!important;grid-template-columns:minmax(0,1fr) 42px minmax(0,1fr)!important;
+ align-items:center!important;justify-items:center!important;gap:clamp(7px,2vw,18px)!important;
+ width:min(100%,520px)!important;margin:clamp(20px,3vw,30px) 0 0!important;
+ min-height:42px!important;white-space:nowrap!important
+}
+.trading-home .p2p-home-brand .currency-code{
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ gap:10px!important;width:100%!important;min-width:0!important;height:42px!important;
+ padding:0!important;box-sizing:border-box!important;color:#d9eaff!important;
+ font-size:clamp(14px,2.7vw,25px)!important;font-weight:800!important;
+ letter-spacing:.14em!important;line-height:1!important
+}
+.trading-home .p2p-home-brand .currency-code i{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ flex:0 0 42px!important;width:42px!important;height:42px!important;box-sizing:border-box!important;
+ border-radius:12px!important;border:2px solid #35bfff!important;
+ background:linear-gradient(145deg,#168fff,#0754b8)!important;color:#f4fdff!important;
+ font-family:Arial,sans-serif!important;font-style:normal!important;font-size:22px!important;
+ font-weight:700!important;line-height:1!important;letter-spacing:0!important;
+ box-shadow:0 0 14px rgba(0,145,255,.28),inset 0 1px 0 rgba(255,255,255,.22)!important
+}
+.trading-home .p2p-home-brand .pair-separator{
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ width:42px!important;height:42px!important;margin:0!important;padding:0!important;
+ box-sizing:border-box!important;border:2px solid rgba(69,190,255,.85)!important;
+ border-radius:13px!important;background:linear-gradient(145deg,rgba(17,89,150,.52),rgba(8,37,75,.8))!important;
+ color:#72e6ff!important;font-size:26px!important;line-height:1!important;
+ box-shadow:0 0 15px rgba(0,158,255,.20)!important;transform:none!important
+}
+.trading-home .p2p-hero-copy{
+ margin:clamp(24px,4vw,36px) 0 0!important;padding:24px clamp(18px,3vw,30px)!important;
+ border-left:6px solid #35caff!important;background:linear-gradient(100deg,rgba(0,126,255,.17),rgba(8,36,70,.06))!important;
+}
+.trading-home .p2p-hero-eyebrow{display:flex!important;align-items:center!important;gap:12px!important;color:#68d9ff!important;font-size:clamp(11px,1.7vw,15px)!important;letter-spacing:.16em!important;font-weight:850!important}
+.trading-home .p2p-hero-copy>p{margin:18px 0 0!important;color:#d5e5f7!important;font-size:clamp(15px,2.4vw,25px)!important;line-height:1.62!important;font-weight:400!important}
+.trading-home .p2p-home-tags{
+ display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;
+ margin:26px 0 0!important;padding:22px 0 0!important;border-top:1px solid rgba(106,165,216,.18)!important
+}
+.trading-home .p2p-home-tags>span{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:9px!important;
+ min-height:46px!important;padding:0 16px!important;border:1px solid rgba(52,164,235,.52)!important;
+ border-radius:999px!important;background:rgba(8,31,59,.55)!important;color:#cde7fb!important;
+ font-size:clamp(10px,1.55vw,14px)!important;white-space:nowrap!important
+}
+@media(max-width:430px){
+ .trading-home .p2p-home-hero{padding:20px 16px!important;border-radius:25px!important}
+ .trading-home .p2p-home-brand{grid-template-columns:64px minmax(0,1fr)!important;column-gap:13px!important}
+ .trading-home .p2p-home-brand>.brand-mark-svg{width:64px!important;height:64px!important}
+ .trading-home .p2p-home-brand h1{font-size:clamp(30px,8.2vw,38px)!important;letter-spacing:-.06em!important}
+ .trading-home .p2p-home-brand .section-kicker{font-size:9px!important;letter-spacing:.13em!important;margin-bottom:9px!important}
+ .trading-home .p2p-home-brand .currency-pair{grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr)!important;gap:5px!important;width:100%!important;margin-top:18px!important}
+ .trading-home .p2p-home-brand .currency-code{height:34px!important;gap:6px!important;font-size:13px!important;letter-spacing:.1em!important}
+ .trading-home .p2p-home-brand .currency-code i{flex-basis:32px!important;width:32px!important;height:32px!important;border-radius:10px!important;font-size:17px!important}
+ .trading-home .p2p-home-brand .pair-separator{width:34px!important;height:34px!important;border-radius:10px!important;font-size:21px!important}
+ .trading-home .p2p-hero-copy{margin-top:22px!important;padding:18px 14px!important;border-left-width:4px!important}
+ .trading-home .p2p-hero-copy>p{font-size:15px!important;line-height:1.55!important;margin-top:12px!important}
+ .trading-home .p2p-home-tags{justify-content:flex-start!important;flex-wrap:wrap!important;margin-top:18px!important;padding-top:16px!important}
+ .trading-home .p2p-home-tags>span{min-height:38px!important;padding:0 11px!important;font-size:10px!important}
+}
+@media(prefers-reduced-motion:no-preference){
+ .trading-home .p2p-home-hero{animation:zenvexHeroIn .65s cubic-bezier(.2,.8,.2,1) both!important}
+ @keyframes zenvexHeroIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+ .trading-home .p2p-home-tags>span{transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease!important}
+ .trading-home .p2p-home-tags>span:active{transform:scale(.97)!important}
+}
