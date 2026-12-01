@@ -522,3 +522,13 @@ button,a,.p2p-ad-card,.bybit-order,.referral-person-card,.profile-menu-list>butt
 .p2p-ad-card:hover{transform:translateY(-3px);border-color:#8255aa;box-shadow:0 15px 30px #0005,0 0 17px #9b59ff13}
 @media(max-width:390px){.pair-swap-icon,.pair-swap-v5,.p2p-home-brand .pair-swap-icon{width:16px!important;height:16px!important}.p2p-home-brand>.brand-mark-v7{width:66px;height:66px}.order-staff-actions button{font-size:9px;padding:7px 9px}}
 @media(prefers-reduced-motion:reduce){.profile-hero,.profile-rank-card,.profile-kpi-grid>div,.profile-menu-list,.official-bot-card,.profile-avatar-large,.bybit-order,.p2p-create-panel,.p2p-ad-card,.brand-mark-v7{animation:none!important;transition:none!important}}
+
+/* Bybit-like RUB-first P2P flow */
+.amount-convert-hint{display:block;margin:5px 2px 0;color:#b78af1;font-size:10px;font-weight:700;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.bybit-status-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:5px;border:1px solid #342642;border-radius:14px;background:#100e17}
+.bybit-status-tabs button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;padding:11px 5px;border:1px solid transparent;border-radius:10px;background:transparent;color:#9e94ad;font-size:11px;font-weight:800;white-space:nowrap;transition:background .2s,color .2s,border-color .2s,box-shadow .2s}
+.bybit-status-tabs button.active{border-color:#8954c2;background:linear-gradient(135deg,#352044,#21152f);color:#e5caff;box-shadow:0 3px 14px #8f4ce526}
+.bybit-status-tabs button i{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:10px;background:#2c2338;color:#c5a5e8;font-size:9px;font-style:normal;font-variant-numeric:tabular-nums}
+.bybit-status-tabs button.active i{background:#7040a5;color:#fff}
+.bybit-order-grid>div:last-child b{color:#d9b7ff}
+@media(max-width:370px){.bybit-status-tabs button{font-size:10px;gap:4px;padding:10px 3px}}
