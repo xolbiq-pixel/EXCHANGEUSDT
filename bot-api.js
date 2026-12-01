@@ -521,7 +521,10 @@ async function route(req, res) {
       const url = new URL(req.url, 'http://localhost')
       const mine = url.searchParams.get('mine') === '1'
       if (mine && !user.id) return send(res,403,{ok:false,code:'AUTH_REQUIRED'})
-      const ownerSelect = `SELECT o.*, u.first_name AS owner_name, u.role AS owner_role, u.verified_maker_override,
+      const ownerSelect = `SELECT o.*, u.first_name AS owner_name, u.username AS owner_username, u.role AS owner_role, u.verified_maker_override,
+          (SELECT COUNT(*) FROM ex24_orders eo WHERE eo.buyer_id=u.telegram_id OR eo.seller_id=u.telegram_id)::int AS owner_total_orders,
+          (SELECT COUNT(*) FROM ex24_orders ec WHERE ec.status='completed' AND (ec.buyer_id=u.telegram_id OR ec.seller_id=u.telegram_id))::int AS owner_completed_orders,
+          COALESCE((SELECT ROUND(AVG(er.score)::numeric,1) FROM ex24_order_ratings er WHERE er.rated_user_id=u.telegram_id),0) AS owner_rating,
           (SELECT COUNT(*) FROM ex24_users ref
             WHERE ref.referred_by=u.telegram_id
               AND EXISTS(SELECT 1 FROM ex24_offers ro WHERE ro.owner_id=ref.telegram_id AND ro.deleted_at IS NULL)
@@ -531,7 +534,7 @@ async function route(req, res) {
       const result = mine
         ? await pool.query(ownerSelect+` WHERE o.owner_id=$1 AND o.deleted_at IS NULL ORDER BY o.created_at DESC LIMIT 100`,[user.id])
         : await pool.query(ownerSelect+` WHERE o.status='active' AND o.deleted_at IS NULL AND o.owner_id<>$1 ORDER BY o.created_at DESC LIMIT 100`,[user.id])
-      for (const offer of result.rows) offer.verified_maker = !!offer.verified_maker_override || Number(offer.active_referrals||0) >= 25
+      for (const offer of result.rows) { offer.verified_maker = !!offer.verified_maker_override || Number(offer.active_referrals||0) >= 25; offer.owner_completion_rate = Number(offer.owner_total_orders||0) ? Math.round(Number(offer.owner_completed_orders||0)*100/Number(offer.owner_total_orders)) : 0 }
       return send(res, 200, { ok: true, offers: result.rows })
     }
     const offerDeleteMatch = req.url.match(/^\/api\/offers\/(\d+)$/)
