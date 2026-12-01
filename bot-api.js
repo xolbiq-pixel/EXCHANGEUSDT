@@ -19,7 +19,7 @@ if (!TOKEN) {
 const schema = `
 CREATE TABLE IF NOT EXISTS ex24_users (
   telegram_id TEXT PRIMARY KEY, first_name TEXT NOT NULL DEFAULT '', username TEXT,
-  phone TEXT, phone_shared_at TIMESTAMPTZ, role TEXT NOT NULL DEFAULT 'user'
+  phone TEXT, phone_shared_at TIMESTAMPTZ, level_override TEXT CHECK (level_override IN ('Новичок','Опытный','Эксперт','VIP')), role TEXT NOT NULL DEFAULT 'user'
     CHECK (role IN ('user','operator','admin','superadmin')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -49,6 +49,13 @@ CREATE TABLE IF NOT EXISTS ex24_audit_log (
 CREATE INDEX IF NOT EXISTS ex24_offers_feed_idx ON ex24_offers(status, side, created_at DESC);
 CREATE INDEX IF NOT EXISTS ex24_orders_user_idx ON ex24_orders(buyer_id, seller_id, created_at DESC);
 ALTER TABLE ex24_users ADD COLUMN IF NOT EXISTS referral_code TEXT;
+ALTER TABLE ex24_users ADD COLUMN IF NOT EXISTS level_override TEXT CHECK (level_override IN ('Новичок','Опытный','Эксперт','VIP'));
+CREATE TABLE IF NOT EXISTS ex24_order_ratings (
+  id BIGSERIAL PRIMARY KEY, order_id BIGINT NOT NULL REFERENCES ex24_orders(id) ON DELETE CASCADE,
+  rater_id TEXT NOT NULL REFERENCES ex24_users(telegram_id), rated_user_id TEXT NOT NULL REFERENCES ex24_users(telegram_id),
+  score SMALLINT NOT NULL CHECK (score BETWEEN 1 AND 5), comment TEXT NOT NULL DEFAULT '', created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE(order_id,rater_id), CHECK (rater_id <> rated_user_id)
+);
 ALTER TABLE ex24_users ADD COLUMN IF NOT EXISTS referred_by TEXT REFERENCES ex24_users(telegram_id);
 CREATE UNIQUE INDEX IF NOT EXISTS ex24_users_referral_code_idx ON ex24_users(referral_code) WHERE referral_code IS NOT NULL;
 UPDATE ex24_users SET referral_code='EX24'||right(telegram_id,6) WHERE referral_code IS NULL;
@@ -209,8 +216,10 @@ async function route(req, res) {
       )
       const referrals = await pool.query('SELECT COUNT(*)::int AS count FROM ex24_users WHERE referred_by=$1',[user.id])
       const turnover = Number(result.rows[0]?.turnover_rub || 0)
-      const level = turnover > 10000000 ? 'VIP' : turnover >= 5000000 ? 'Эксперт' : turnover >= 1000000 ? 'Опытный' : 'Новичок'
-      return send(res,200,{ok:true,turnover_rub:turnover,completed_orders:result.rows[0]?.completed_orders||0,referrals:referrals.rows[0]?.count||0,level})
+      const levelResult = await pool.query('SELECT level_override FROM ex24_users WHERE telegram_id=$1',[user.id])
+      const level = levelResult.rows[0]?.level_override || (turnover > 10000000 ? 'VIP' : turnover >= 5000000 ? 'Эксперт' : turnover >= 1000000 ? 'Опытный' : 'Новичок')
+      const rating = await pool.query('SELECT COALESCE(AVG(score),0)::numeric(3,2) AS average, COUNT(*)::int AS count FROM ex24_order_ratings WHERE rated_user_id=$1',[user.id])
+      return send(res,200,{ok:true,turnover_rub:turnover,completed_orders:result.rows[0]?.completed_orders||0,referrals:referrals.rows[0]?.count||0,level,rating_average:Number(rating.rows[0]?.average||0),rating_count:rating.rows[0]?.count||0})
     }
     if (req.method === 'GET' && req.url === '/api/referrals') {
       const result = await pool.query(
@@ -225,8 +234,33 @@ async function route(req, res) {
     }
     if (req.method === 'GET' && req.url === '/api/admin/users') {
       if (!['admin','superadmin'].includes(user.role)) return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
-      const result = await pool.query(`SELECT telegram_id,first_name,username,role,created_at FROM ex24_users ORDER BY created_at DESC LIMIT 100`)
+      const result = await pool.query(`
+        SELECT u.telegram_id,u.first_name,u.username,u.role,u.level_override,u.created_at,
+          COALESCE(s.turnover_rub,0)::numeric(24,2) AS turnover_rub,
+          COALESCE(s.completed_orders,0)::int AS completed_orders,
+          COALESCE(r.invited,0)::int AS referrals,
+          COALESCE(rt.rating_average,0)::numeric(3,2) AS rating_average,
+          COALESCE(rt.rating_count,0)::int AS rating_count
+        FROM ex24_users u
+        LEFT JOIN LATERAL (SELECT SUM(amount*price) AS turnover_rub,COUNT(*) AS completed_orders FROM ex24_orders WHERE status='completed' AND (buyer_id=u.telegram_id OR seller_id=u.telegram_id)) s ON true
+        LEFT JOIN LATERAL (SELECT COUNT(*) AS invited FROM ex24_users WHERE referred_by=u.telegram_id) r ON true
+        LEFT JOIN LATERAL (SELECT AVG(score) AS rating_average,COUNT(*) AS rating_count FROM ex24_order_ratings WHERE rated_user_id=u.telegram_id) rt ON true
+        ORDER BY u.created_at DESC LIMIT 200`)
       return send(res,200,{ok:true,users:result.rows})
+    }
+    if (req.method === 'GET' && req.url === '/api/admin/orders') {
+      if (!['admin','superadmin'].includes(user.role)) return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
+      const result = await pool.query(`SELECT o.*, b.first_name AS buyer_name, s.first_name AS seller_name FROM ex24_orders o JOIN ex24_users b ON b.telegram_id=o.buyer_id JOIN ex24_users s ON s.telegram_id=o.seller_id ORDER BY o.created_at DESC LIMIT 200`)
+      return send(res,200,{ok:true,orders:result.rows})
+    }
+    const levelMatch = req.url.match(/^\\/api\\/admin\\/users\\/(\\d+)\\/level$/)
+    if (req.method === 'POST' && levelMatch) {
+      if (user.role !== 'superadmin') return send(res,403,{ok:false,code:'SUPERADMIN_REQUIRED'})
+      const b = await readBody(req)
+      if (!['Новичок','Опытный','Эксперт','VIP',null].includes(b.level)) return send(res,400,{ok:false,code:'INVALID_LEVEL'})
+      await pool.query('UPDATE ex24_users SET level_override=$1,updated_at=now() WHERE telegram_id=$2',[b.level,levelMatch[1]])
+      await pool.query('INSERT INTO ex24_audit_log (actor_id,action,target_id,details) VALUES ($1,$2,$3,$4)',[user.id,'level_changed',levelMatch[1],JSON.stringify({level:b.level})])
+      return send(res,200,{ok:true})
     }
     if (req.method === 'GET' && req.url.startsWith('/api/offers')) {
       const url = new URL(req.url, 'http://localhost')
@@ -290,6 +324,23 @@ async function route(req, res) {
       if (!updated.rows.length) return send(res,404,{ok:false,code:'ORDER_NOT_FOUND'})
       await pool.query('INSERT INTO ex24_audit_log (actor_id,action,target_id,details) VALUES ($1,$2,$3,$4)',[user.id,'order_status_changed',orderStatusMatch[1],JSON.stringify({status:b.status})])
       return send(res,200,{ok:true,order:updated.rows[0]})
+    }
+    const ratingMatch = req.url.match(/^\\/api\\/orders\\/(\\d+)\\/rating$/)
+    if (req.method === 'POST' && ratingMatch) {
+      const b = await readBody(req), score = Number(b.score), comment = String(b.comment || '').trim().slice(0,500)
+      if (!Number.isInteger(score) || score < 1 || score > 5) return send(res,400,{ok:false,code:'INVALID_RATING'})
+      const orderResult = await pool.query("SELECT * FROM ex24_orders WHERE id=$1 AND status='completed'",[ratingMatch[1]])
+      if (!orderResult.rows.length) return send(res,400,{ok:false,code:'ORDER_NOT_COMPLETED'})
+      const order = orderResult.rows[0]
+      if (![order.buyer_id,order.seller_id].includes(user.id)) return send(res,403,{ok:false,code:'NOT_ORDER_PARTICIPANT'})
+      const ratedUser = order.buyer_id === user.id ? order.seller_id : order.buyer_id
+      try {
+        const saved = await pool.query('INSERT INTO ex24_order_ratings (order_id,rater_id,rated_user_id,score,comment) VALUES ($1,$2,$3,$4,$5) RETURNING id,score,comment,created_at',[order.id,user.id,ratedUser,score,comment])
+        return send(res,201,{ok:true,rating:saved.rows[0]})
+      } catch(error) {
+        if (error.code === '23505') return send(res,409,{ok:false,code:'ALREADY_RATED'})
+        throw error
+      }
     }
     if (req.method === 'GET' && req.url === '/api/orders') {
       const result = await pool.query(`SELECT * FROM ex24_orders WHERE buyer_id=$1 OR seller_id=$1 ORDER BY created_at DESC LIMIT 100`, [user.id])
