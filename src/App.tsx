@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Activity, ArrowDownUp, ArrowRight, BadgeCheck, Bell, Check, ChevronRight, CircleHelp, Clock3, Copy, Headphones, Home, LogOut, RefreshCw, ShieldCheck, Sparkles, TrendingUp, Users, Wallet, Plus } from 'lucide-react'
+import { Activity, ArrowDownUp, ArrowRight, BadgeCheck, Bell, Check, ChevronRight, CircleHelp, Clock3, Copy, Headphones, Home, LogOut, ShieldCheck, Sparkles, TrendingUp, Users, Wallet } from 'lucide-react'
 
 declare global {
   interface Window {
@@ -18,10 +18,6 @@ const API_URL = 'https://ex24-telegram-api.onrender.com'
 
 const navItems: { label: Tab; icon: typeof Home }[] = [
   { label: 'Обмен', icon: Home }, { label: 'Ордера', icon: Activity }, { label: 'Рынок', icon: TrendingUp }, { label: 'Рефералы', icon: Users }, { label: 'Профиль', icon: Wallet },
-]
-const initialOrders: Order[] = [
-  { id: 'EX-2048', side: 'Покупка', usdt: 250, rub: 23100, rate: 92.4, status: 'Завершён', createdAt: Date.now() - 86400000 },
-  { id: 'EX-2031', side: 'Продажа', usdt: 120, rub: 11016, rate: 91.8, status: 'Отменён', createdAt: Date.now() - 172800000 },
 ]
 const money = (n: number, digits = 2) => n.toLocaleString('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: digits })
 const dateTime = (n: number) => new Date(n).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
@@ -43,7 +39,6 @@ function App() {
   const [clock, setClock] = useState(Date.now())
   const [rate, setRate] = useState(92.4)
   const [rateUpdated, setRateUpdated] = useState(Date.now())
-  const [orders, setOrders] = useState<Order[]>([])
   const [offers, setOffers] = useState<Offer[]>([])
   const [serverOrders, setServerOrders] = useState<ServerOrder[]>([])
   const [offerSide, setOfferSide] = useState<'buy' | 'sell'>('sell')
@@ -129,7 +124,6 @@ function App() {
       showNotice('Объявление опубликовано в общем рынке')
     } catch (error: any) { showNotice('Не удалось опубликовать: ' + (error.message || 'API')) }
   }
-  const cancelOrder = (id: string) => setOrders(prev => prev.map(o => o.id === id && o.status === 'Создан' ? { ...o, status: 'Отменён' } : o))
   const copy = async (value: string, label: string) => {
     try { await navigator.clipboard.writeText(value); showNotice(label + ' скопирован') }
     catch { showNotice(value) }
