@@ -52,10 +52,6 @@ function App() {
   const [supportTarget,setSupportTarget] = useState<{telegram_id:string;first_name:string;username?:string|null}|null>(null)
   const [supportReply,setSupportReply] = useState('')
   const [supportAdminLoading,setSupportAdminLoading] = useState(false)
-  const [walletBalance,setWalletBalance] = useState('0')
-  const [walletTransactions,setWalletTransactions] = useState<any[]>([])
-  const [walletBusy,setWalletBusy] = useState(false)
-  const [shastaStatus,setShastaStatus] = useState<{online:boolean;block?:number}|null>(null)
   const [ratingDrafts, setRatingDrafts] = useState<Record<number,{score:number;comment:string}>>({})
   const [orderFilter, setOrderFilter] = useState('all')
   const [offerSide, setOfferSide] = useState<'buy' | 'sell'>('buy')
@@ -92,42 +88,6 @@ function App() {
     if (!response.ok || !result.ok) throw new Error((result.code || result.error || 'HTTP_'+response.status))
     return result
   }
-  const loadWallet = async () => {
-    try { const r=await apiRequest('/api/wallet'); setWalletBalance(String(r.balance||'0')); setWalletTransactions(r.transactions||[]) }
-    catch(e:any) { showNotice('Кошелёк: '+(e.message||'ошибка загрузки')) }
-  }
-  useEffect(() => { if(authStatus==='verified') void loadWallet() }, [authStatus])
-  useEffect(() => {
-    let alive = true
-    fetch(API_URL + '/api/network/shasta').then(async response => {
-      const result = await response.json()
-      if (alive) setShastaStatus({online:!!response.ok && !!result.ok,block:result.block_number})
-    }).catch(() => { if (alive) setShastaStatus({online:false}) })
-    return () => { alive = false }
-  }, [])
-  const testCredit = async () => {
-    const raw=window.prompt('Сколько TEST USDT добавить? Максимум 1000 за операцию. Это учебные токены, не реальные USDT.','100')
-    if(raw===null)return
-    const amount=Number(raw.replace(',','.'))
-    if(!Number.isFinite(amount)||amount<=0){showNotice('Укажи корректную сумму');return}
-    setWalletBusy(true)
-    try { const r=await apiRequest('/api/wallet/test-credit','POST',{amount}); setWalletBalance(String(r.balance)); await loadWallet(); showNotice('Тестовый баланс пополнен') }
-    catch(e:any){showNotice('Пополнение: '+(e.message||'ошибка'))}
-    finally{setWalletBusy(false)}
-  }
-  const testWithdraw = async () => {
-    const raw=window.prompt('Сколько TEST USDT списать?','10')
-    if(raw===null)return
-    const amount=Number(raw.replace(',','.'))
-    if(!Number.isFinite(amount)||amount<=0){showNotice('Укажи корректную сумму');return}
-    const destination=window.prompt('Укажи тестовую метку получателя (не реальный адрес перевода):','TEST-RECIPIENT')
-    if(!destination)return
-    setWalletBusy(true)
-    try { const r=await apiRequest('/api/wallet/test-withdraw','POST',{amount,destination}); setWalletBalance(String(r.balance)); await loadWallet(); showNotice('Тестовое списание выполнено. В блокчейн ничего не отправлено.') }
-    catch(e:any){showNotice('Вывод: '+(e.message||'ошибка'))}
-    finally{setWalletBusy(false)}
-  }
-
   useEffect(() => {
     if (authStatus !== 'verified') return
     let alive = true
