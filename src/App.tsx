@@ -39,14 +39,14 @@ const BrandMark = ({variant=0,className='',size=64}:{variant?:number;className?:
 {variant===9&&<><path d="M15 21 50 6 85 21V79L50 94 15 79V21Z" stroke="#A96BFF" strokeWidth="3"/><path d="M26 28H76L39 50 76 72H26L63 50 26 28Z" fill="url(#brand-grad)"/><circle cx="50" cy="50" r="5" fill="#F5DDFF"/></>}
 </svg>
 const SwapIcon = ({variant=0}:{variant?:number}) => <svg className={'pair-swap-icon pair-swap-v'+variant} width="25" height="25" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-{variant!==6&&<circle cx="16" cy="16" r="14.5" fill="#1B1028" stroke="#8650B8" strokeWidth="1.2"/>}
+{variant!==5&&<circle cx="16" cy="16" r="14.5" fill="#1B1028" stroke="#8650B8" strokeWidth="1.2"/>}
 {variant===0&&<><path d="M7 11h17l-4-4m4 4-4 4M25 21H8l4 4m-4-4 4-4" stroke="#D3A5FF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></>}
 {variant===1&&<><path d="M7 12c0-4 4-6 8-6h9m0 0-4-4m4 4-4 4M25 20c0 4-4 6-8 6H8m0 0 4-4m-4 4 4 4" stroke="#D3A5FF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></>}
 {variant===2&&<><path d="M11 7v17m0 0-4-4m4 4 4-4M21 25V8m0 0-4 4m4-4 4 4" stroke="#D3A5FF" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></>}
 {variant===3&&<><path d="M6 12h19m0 0-5-5m5 5-5 5M26 20H7m0 0 5-5m-5 5 5 5" stroke="#D3A5FF" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"/></>}
 {variant===4&&<><path d="M8 11a9 9 0 0 1 16-4l2 3m0 0-5-1m5 1-1-5M24 21a9 9 0 0 1-16 4l-2-3m0 0 5 1m-5-1 1 5" stroke="#D3A5FF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></>}
-{variant===5&&<><path d="M8 10h16m0 0-4-4m4 4-4 4M24 22H8m0 0 4 4m-4-4 4-4" stroke="#D3A5FF" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" transform="rotate(-35 16 16)"/></>}
-{variant===6&&<><path d="M24.5 12.5a9.2 9.2 0 0 0-15.8-5.8L6 9.5m0 0V4.8m0 4.7h4.7M7.5 19.5a9.2 9.2 0 0 0 15.8 5.8L26 22.5m0 0v4.7m0-4.7h-4.7" stroke="#DDB7FF" strokeWidth="2.35" strokeLinecap="round" strokeLinejoin="round"/></>}
+{variant===5&&<><path d="M24.5 12.5a9.2 9.2 0 0 0-15.8-5.8L6 9.5m0 0V4.8m0 4.7h4.7M7.5 19.5a9.2 9.2 0 0 0 15.8 5.8L26 22.5m0 0v4.7m0-4.7h-4.7" stroke="#DDB7FF" strokeWidth="2.35" strokeLinecap="round" strokeLinejoin="round"/></>}
+{variant===6&&<><path d="M7 10h18m0 0-4-4m4 4-4 4M25 22H7m0 0 4 4m-4-4 4-4" stroke="#D3A5FF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><path d="M16 4v24" stroke="#8650B8" strokeWidth="1" strokeDasharray="2 3"/></>}
 {variant===7&&<><path d="M7 13h13m0 0-3-3m3 3-3 3M25 19H12m0 0 3-3m-3 3 3 3" stroke="#D3A5FF" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"/><circle cx="16" cy="16" r="3" fill="#A96BFF"/></>}
 {variant===8&&<><path d="M8 12h16m0 0-4-4m4 4-4 4M24 20H8m0 0 4 4m-4-4 4-4" stroke="#D3A5FF" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/><circle cx="16" cy="16" r="14.5" stroke="#B56BFF" strokeWidth="1.4" strokeDasharray="3 3"/></>}
 {variant===9&&<><path d="M9 8h14l-4-4m4 4-4 4M23 24H9l4 4m-4-4 4-4" stroke="#D3A5FF" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/><path d="M16 3v26" stroke="#A96BFF" strokeWidth="1.4" opacity=".7"/></>}
