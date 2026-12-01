@@ -133,6 +133,30 @@ function App() {
   useEffect(() => {
     if (authStatus !== 'verified') return
     let alive = true
+    let refreshing = false
+    const refreshOffers = async () => {
+      if (refreshing || document.visibilityState === 'hidden') return
+      refreshing = true
+      try {
+        const result = await apiRequest('/api/offers')
+        if (alive) setOffers(result.offers || [])
+      } catch {}
+      finally { refreshing = false }
+    }
+    const onVisible = () => { if (document.visibilityState === 'visible') void refreshOffers() }
+    const timer = window.setInterval(refreshOffers, 5000)
+    document.addEventListener('visibilitychange', onVisible)
+    void refreshOffers()
+    return () => {
+      alive = false
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [authStatus])
+
+  useEffect(() => {
+    if (authStatus !== 'verified') return
+    let alive = true
     const refreshQuote = async () => {
       try {
         const quote = await apiRequest('/api/market/usdt-rub')
