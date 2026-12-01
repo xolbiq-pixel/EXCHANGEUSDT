@@ -265,9 +265,19 @@ function App() {
     return <section className="page-section trading-home">
     <div className="p2p-home-hero">
       <div className="p2p-home-brand"><BrandMark variant={brandVariant} size={86}/><div><span className="section-kicker">ZENVEX · P2P EXCHANGE</span><h1>P2P <em>ОБМЕН</em></h1><p>RUB <b><SwapIcon variant={swapVariant}/></b> USDT</p></div></div>
-      <div className="p2p-home-tags"><span><i/> Быстрый обмен</span><span><ShieldCheck size={12}/> Сделки между участниками</span><span><ArrowDownUp size={12}/> TRC20 · USDT</span></div>
+      <div className="p2p-hero-copy"><span className="p2p-hero-eyebrow"><i/> P2P PLATFORM · RUB / USDT</span><p>Обменивай USDT напрямую с участниками. Выбирай условия, контролируй каждый этап сделки.</p></div>
+      <div className="p2p-home-tags"><span><i/> Быстрый обмен</span><span><ShieldCheck size={12}/> Контроль сделки</span><span><ArrowDownUp size={12}/> TRC20 · USDT</span></div>
       <button className="brand-picker-open" onClick={()=>setBrandPickerOpen(true)}>ВЫБРАТЬ ЛОГОТИП И ЗНАЧОК <ChevronRight size={13}/></button>
     </div>
+    <section className="p2p-trust-panel">
+      <div className="p2p-trust-heading"><span className="section-kicker">ZEN / SECURITY</span><b>Безопасность и контроль</b><small>Важные этапы сделки всегда под рукой</small></div>
+      <div className="p2p-trust-grid">
+        <article><span className="p2p-trust-icon"><ShieldCheck size={19}/></span><b>Защита аккаунта</b><small>Вход через Telegram и проверка доступа</small></article>
+        <article><span className="p2p-trust-icon"><ClipboardList size={19}/></span><b>Контроль ордера</b><small>Статусы и детали сделки в одном месте</small></article>
+        <article><span className="p2p-trust-icon"><Headphones size={19}/></span><b>Поддержка</b><small>Помощь по вопросам работы платформы</small></article>
+      </div>
+      <div className="p2p-trust-note"><ShieldCheck size={13}/> Никому не сообщай коды Telegram и не подтверждай оплату, пока не проверишь поступление средств.</div>
+    </section>
     <section className="p2p-live-chart" aria-label="Рыночный курс USDT к рублю">
       <div className="p2p-chart-head"><div><span className="section-kicker">LIVE MARKET DATA</span><h2>USDT <i>/</i> RUB</h2></div><span className={'p2p-chart-status '+(marketQuote?.price&&!marketQuote.stale?'live':'stale')}><i/>{marketQuote?.price?(marketQuote.stale?'ЗАДЕРЖКА':'LIVE'):'НЕТ ДАННЫХ'}</span></div>
       {marketQuote?.price ? <>
