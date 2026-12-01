@@ -7,6 +7,10 @@ const TOKEN = process.env.TELEGRAM_BOT_TOKEN
 const APP_URL = process.env.MINI_APP_URL || 'https://exchangeusdt-demo.onrender.com'
 const PORT = Number(process.env.PORT || 10000)
 const API = TOKEN ? `https://api.telegram.org/bot${TOKEN}` : ''
+const BYBIT_API_KEY = process.env.BYBIT_API_KEY || ''
+const BYBIT_API_SECRET = process.env.BYBIT_API_SECRET || ''
+const BYBIT_RECV_WINDOW = '5000'
+let bybitP2PCache = { at: 0, value: null }
 const OWNER_ID = process.env.EX24_OWNER_TELEGRAM_ID || '8537353519'
 const ALLOWED_ORIGINS = new Set([new URL(APP_URL).origin, 'https://exchangeusdt-demo.onrender.com'])
 const pool = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.DATABASE_URL.includes('render.com') ? { rejectUnauthorized: false } : undefined, max: 5 }) : null
@@ -86,6 +90,31 @@ ALTER TABLE ex24_users ADD COLUMN IF NOT EXISTS referred_by TEXT REFERENCES ex24
 CREATE UNIQUE INDEX IF NOT EXISTS ex24_users_referral_code_idx ON ex24_users(referral_code) WHERE referral_code IS NOT NULL;
 UPDATE ex24_users SET referral_code='ZVX'||right(telegram_id,6) WHERE referral_code IS NULL OR referral_code LIKE 'EX24%';
 `
+
+async function getBybitP2PAds(side) {
+  const timestamp = String(Date.now())
+  const body = { tokenId: 'USDT', currencyId: 'RUB', side, page: '1', size: '20' }
+  const payload = JSON.stringify(body)
+  const signature = createHmac('sha256', BYBIT_API_SECRET).update(timestamp + BYBIT_API_KEY + BYBIT_RECV_WINDOW + payload).digest('hex')
+  const response = await fetch('https://api.bybit.com/v5/p2p/item/online', { method:'POST', headers:{'Content-Type':'application/json','X-BAPI-API-KEY':BYBIT_API_KEY,'X-BAPI-TIMESTAMP':timestamp,'X-BAPI-RECV-WINDOW':BYBIT_RECV_WINDOW,'X-BAPI-SIGN-TYPE':'2','X-BAPI-SIGN':signature}, body:payload, signal:AbortSignal.timeout(12000) })
+  const data = await response.json()
+  if (!response.ok || data.retCode !== 0) throw new Error('BYBIT_P2P_' + (data.retCode || response.status))
+  return Array.isArray(data.result?.items) ? data.result.items : []
+}
+function median(values) { const a=values.filter(v=>Number.isFinite(v)&&v>0).sort((x,y)=>x-y); if(!a.length)return null; const m=Math.floor(a.length/2); return a.length%2?a[m]:(a[m-1]+a[m])/2 }
+async function loadBybitP2PQuote() {
+  if (!BYBIT_API_KEY || !BYBIT_API_SECRET) return { configured:false, source:'BYBIT_P2P', pair:'USDT/RUB' }
+  if (bybitP2PCache.value && Date.now()-bybitP2PCache.at<20000) return bybitP2PCache.value
+  const [buyers,sellers]=await Promise.all([getBybitP2PAds('0'),getBybitP2PAds('1')])
+  const bestBuy=median(buyers.filter(x=>x.isOnline!==false).map(x=>Number(x.price)))
+  const bestSell=median(sellers.filter(x=>x.isOnline!==false).map(x=>Number(x.price)))
+  const price=bestBuy&&bestSell?(bestBuy+bestSell)/2:(bestBuy||bestSell)
+  if(!price) throw new Error('BYBIT_P2P_NO_QUOTES')
+  const value={configured:true,source:'BYBIT P2P',pair:'USDT/RUB',price,best_buy:bestBuy,best_sell:bestSell,sampled_at:new Date().toISOString()}
+  bybitP2PCache={at:Date.now(),value}
+  if(pool) await pool.query("INSERT INTO ex24_market_history(pair,price,best_buy,best_sell,source) SELECT 'USDT/RUB',$1,$2,$3,'BYBIT_P2P' WHERE NOT EXISTS (SELECT 1 FROM ex24_market_history WHERE pair='USDT/RUB' AND sampled_at>now()-interval '25 seconds')",[price,bestBuy,bestSell])
+  return value
+}
 
 async function telegram(method, body = {}) {
   const response = await fetch(`${API}/${method}`, {
@@ -338,6 +367,21 @@ async function route(req, res) {
       await pool.query('INSERT INTO ex24_support_messages (telegram_id,direction,message) VALUES ($1,\'out\',$2)',[recipient.telegram_id,message])
       return send(res,200,{ok:true,recipient:{telegram_id:recipient.telegram_id,username:recipient.username,first_name:recipient.first_name}})
     }
+    if (req.method === 'GET' && req.url === '/api/market/usdt-rub') {
+      try {
+        const quote=await loadBybitP2PQuote()
+        if(!quote.configured) return send(res,200,{ok:true,...quote,history:[]})
+        const history=pool?await pool.query("SELECT price,best_buy,best_sell,sampled_at FROM ex24_market_history WHERE pair='USDT/RUB' AND sampled_at>now()-interval '24 hours' ORDER BY sampled_at DESC LIMIT 180"): {rows:[]}
+        return send(res,200,{ok:true,...quote,history:history.rows.reverse()})
+      } catch(error) { console.error('BYBIT_P2P_MARKET_ERROR',error.message); return send(res,503,{ok:false,code:'BYBIT_P2P_UNAVAILABLE'}) }
+    }
+    const publicProfileMatch=req.url.match(/^\\/api\\/users\\/(\\d+)\\/profile$/)
+    if(req.method==='GET'&&publicProfileMatch) {
+      const result=await pool.query("SELECT u.telegram_id,u.first_name,u.username,u.role,u.level_override,u.verified_maker_override,u.created_at,COALESCE(s.turnover_rub,0)::numeric(24,2) AS turnover_rub,(COALESCE(s.turnover_rub,0)/90)::numeric(24,2) AS turnover_usdt,COALESCE(s.completed_orders,0)::int AS completed_orders,COALESCE(rt.rating_average,0)::numeric(3,2) AS rating_average,COALESCE(rt.rating_count,0)::int AS rating_count,COALESCE(ref.active_referrals,0)::int AS active_referrals FROM ex24_users u LEFT JOIN LATERAL (SELECT SUM(amount*price) AS turnover_rub,COUNT(*) AS completed_orders FROM ex24_orders WHERE status='completed' AND (buyer_id=u.telegram_id OR seller_id=u.telegram_id)) s ON true LEFT JOIN LATERAL (SELECT AVG(score) AS rating_average,COUNT(*) AS rating_count FROM ex24_order_ratings WHERE rated_user_id=u.telegram_id) rt ON true LEFT JOIN LATERAL (SELECT COUNT(*) AS active_referrals FROM ex24_users r WHERE r.referred_by=u.telegram_id AND EXISTS(SELECT 1 FROM ex24_offers o WHERE o.owner_id=r.telegram_id AND o.deleted_at IS NULL) AND EXISTS(SELECT 1 FROM ex24_orders ord WHERE ord.status='completed' AND (ord.buyer_id=r.telegram_id OR ord.seller_id=r.telegram_id) AND ord.amount*ord.price>0)) ref ON true WHERE u.telegram_id=$1",[publicProfileMatch[1]])
+      if(!result.rows.length)return send(res,404,{ok:false,code:'USER_NOT_FOUND'})
+      const p=result.rows[0],turnover=Number(p.turnover_rub||0)
+      return send(res,200,{ok:true,profile:{...p,level:p.level_override||(turnover>10000000?'VIP':turnover>=5000000?'Эксперт':turnover>=1000000?'Опытный':'Новичок'),verified_maker:Number(p.active_referrals||0)>=25||!!p.verified_maker_override}})
+    }
     if (req.method === 'GET' && req.url === '/api/profile/stats') {
       const result = await pool.query(
         `SELECT COALESCE(SUM(amount*price),0)::numeric(24,2) AS turnover_rub,
@@ -345,12 +389,13 @@ async function route(req, res) {
          FROM ex24_orders WHERE status='completed' AND (buyer_id=$1 OR seller_id=$1)`,
         [user.id]
       )
-      const referrals = await pool.query('SELECT COUNT(*)::int AS count FROM ex24_users WHERE referred_by=$1',[user.id])
+      const referrals = await pool.query("SELECT COUNT(*)::int AS invited,COUNT(*) FILTER (WHERE activity.has_offer AND activity.turnover_rub>0)::int AS active FROM ex24_users u LEFT JOIN LATERAL (SELECT EXISTS(SELECT 1 FROM ex24_offers o WHERE o.owner_id=u.telegram_id AND o.deleted_at IS NULL) AS has_offer,COALESCE((SELECT SUM(ord.amount*ord.price) FROM ex24_orders ord WHERE ord.status='completed' AND (ord.buyer_id=u.telegram_id OR ord.seller_id=u.telegram_id)),0)::numeric(24,2) AS turnover_rub) activity ON true WHERE u.referred_by=$1",[user.id])
       const turnover = Number(result.rows[0]?.turnover_rub || 0)
       const levelResult = await pool.query('SELECT level_override,role,verified_maker_override FROM ex24_users WHERE telegram_id=$1',[user.id])
       const level = levelResult.rows[0]?.level_override || (turnover > 10000000 ? 'VIP' : turnover >= 5000000 ? 'Эксперт' : turnover >= 1000000 ? 'Опытный' : 'Новичок')
       const rating = await pool.query('SELECT COALESCE(AVG(score),0)::numeric(3,2) AS average, COUNT(*)::int AS count FROM ex24_order_ratings WHERE rated_user_id=$1',[user.id])
-      return send(res,200,{ok:true,turnover_rub:turnover,completed_orders:result.rows[0]?.completed_orders||0,referrals:referrals.rows[0]?.count||0,level,role:levelResult.rows[0]?.role||user.role,verified_maker:!!levelResult.rows[0]?.verified_maker_override,rating_average:Number(rating.rows[0]?.average||0),rating_count:rating.rows[0]?.count||0})
+      const activeReferrals=Number(referrals.rows[0]?.active||0)
+      return send(res,200,{ok:true,turnover_rub:turnover,turnover_usdt:turnover/90,completed_orders:result.rows[0]?.completed_orders||0,referrals:Number(referrals.rows[0]?.invited||0),active_referrals:activeReferrals,level,role:levelResult.rows[0]?.role||user.role,verified_maker:activeReferrals>=25||!!levelResult.rows[0]?.verified_maker_override,rating_average:Number(rating.rows[0]?.average||0),rating_count:rating.rows[0]?.count||0})
     }
     if (req.method === 'GET' && req.url === '/api/referrals') {
       const result = await pool.query(
@@ -375,7 +420,7 @@ async function route(req, res) {
          WHERE u.referred_by=$1 ORDER BY u.created_at DESC LIMIT 100`, [user.id])
       const stats = result.rows[0] || {}, active = Number(stats.active || 0)
       return send(res,200,{ok:true,invited:Number(stats.invited||0),published:Number(stats.published||0),active,
-        referred_turnover_rub:Number(stats.referred_turnover_rub||0),verified_maker:active>=25 || !!user.verified_maker_override,goal:25,people:people.rows,
+        referred_turnover_rub:Number(stats.referred_turnover_rub||0),referred_turnover_usdt:Number(stats.referred_turnover_rub||0)/90,verified_maker:active>=25 || !!user.verified_maker_override,goal:25,people:people.rows.map(p=>({...p,turnover_usdt:Number(p.turnover_rub||0)/90})),
         code:user.referral_code||('ZVX'+user.id.slice(-6))})
     }
     if (req.method === 'GET' && req.url === '/api/admin/users') {
@@ -383,6 +428,7 @@ async function route(req, res) {
       const result = await pool.query(`
         SELECT u.telegram_id,u.first_name,u.username,u.role,u.level_override,COALESCE(u.level_override,CASE WHEN COALESCE(s.turnover_rub,0)>10000000 THEN 'VIP' WHEN COALESCE(s.turnover_rub,0)>=5000000 THEN 'Эксперт' WHEN COALESCE(s.turnover_rub,0)>=1000000 THEN 'Опытный' ELSE 'Новичок' END) AS effective_level,u.verified_maker_override,u.created_at,
           COALESCE(s.turnover_rub,0)::numeric(24,2) AS turnover_rub,
+          (COALESCE(s.turnover_rub,0)/90)::numeric(24,2) AS turnover_usdt,
           COALESCE(s.completed_orders,0)::int AS completed_orders,
           COALESCE(r.invited,0)::int AS referrals,
           COALESCE(rt.rating_average,0)::numeric(3,2) AS rating_average,
@@ -514,7 +560,7 @@ async function route(req, res) {
       }
     }
     if (req.method === 'GET' && req.url === '/api/orders') {
-      const result = await pool.query(`SELECT o.*, CASE WHEN o.buyer_id=$1 THEN s.first_name ELSE b.first_name END AS counterparty_name, CASE WHEN o.buyer_id=$1 THEN s.role ELSE b.role END AS counterparty_role, CASE WHEN o.buyer_id=$1 THEN s.verified_maker_override ELSE b.verified_maker_override END AS counterparty_verified_maker, EXISTS(SELECT 1 FROM ex24_order_ratings r WHERE r.order_id=o.id AND r.rater_id=$1) AS rated_by_me FROM ex24_orders o JOIN ex24_users b ON b.telegram_id=o.buyer_id JOIN ex24_users s ON s.telegram_id=o.seller_id WHERE o.buyer_id=$1 OR o.seller_id=$1 ORDER BY o.created_at DESC LIMIT 100`, [user.id])
+      const result = await pool.query(`SELECT o.*, b.first_name AS buyer_name,b.username AS buyer_username,b.role AS buyer_role,b.verified_maker_override AS buyer_verified_maker,s.first_name AS seller_name,s.username AS seller_username,s.role AS seller_role,s.verified_maker_override AS seller_verified_maker, CASE WHEN o.buyer_id=$1 THEN s.first_name ELSE b.first_name END AS counterparty_name, CASE WHEN o.buyer_id=$1 THEN s.role ELSE b.role END AS counterparty_role, CASE WHEN o.buyer_id=$1 THEN s.verified_maker_override ELSE b.verified_maker_override END AS counterparty_verified_maker, EXISTS(SELECT 1 FROM ex24_order_ratings r WHERE r.order_id=o.id AND r.rater_id=$1) AS rated_by_me FROM ex24_orders o JOIN ex24_users b ON b.telegram_id=o.buyer_id JOIN ex24_users s ON s.telegram_id=o.seller_id WHERE o.buyer_id=$1 OR o.seller_id=$1 ORDER BY o.created_at DESC LIMIT 100`, [user.id])
       return send(res, 200, { ok: true, orders: result.rows })
     }
     const roleMatch = req.url.match(/^\/api\/admin\/users\/(\d+)\/role$/)
