@@ -548,3 +548,17 @@ button,a,.p2p-ad-card,.bybit-order,.referral-person-card,.profile-menu-list>butt
 .order-amount-limits{margin:10px 1px 17px;color:#92879f;font-size:10px}
 .zenvex-order-amount-modal .primary-button{width:100%;justify-content:center}
 .zenvex-order-amount-modal .primary-button:disabled{opacity:.5;cursor:not-allowed}
+
+/* Clean compact ZENVEX home identity */
+.p2p-home-hero{padding:18px 16px 15px!important;border-radius:20px!important;background:linear-gradient(145deg,#171320 0%,#100e17 72%,#15101e 100%)!important;border-color:#33263f!important;box-shadow:0 12px 30px #0005,inset 0 1px #ffffff08!important}
+.p2p-home-hero:before{display:none!important}
+.p2p-home-brand{gap:12px!important;min-height:60px!important}
+.p2p-home-brand>.brand-mark-svg{width:54px!important;height:54px!important;flex:0 0 54px!important;filter:drop-shadow(0 0 7px #9b59ff45)!important;animation:none!important}
+.p2p-home-brand h1{font-size:clamp(23px,6vw,27px)!important;line-height:1.08!important;letter-spacing:-.045em!important;margin:4px 0!important}
+.p2p-home-brand .section-kicker{font-size:7px!important;letter-spacing:.15em!important}
+.p2p-home-brand p{font-size:10px!important;letter-spacing:.16em!important}
+.p2p-home-brand p .pair-swap-icon{width:17px!important;height:17px!important;animation:none!important;filter:none!important;vertical-align:-3px!important}
+.p2p-hero-copy{margin:12px 0 10px!important;padding:10px 12px!important}
+.p2p-home-tags{margin-top:10px!important;padding-top:10px!important}
+.p2p-home-tags span{font-size:8px!important}
+@media(max-width:390px){.p2p-home-brand>.brand-mark-svg{width:48px!important;height:48px!important;flex-basis:48px!important}.p2p-home-brand{gap:10px!important}.p2p-home-brand h1{font-size:23px!important}}
