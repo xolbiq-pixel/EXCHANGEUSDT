@@ -356,3 +356,71 @@ body{background:#020711;color:#f4f8ff}
 .admin-panel .admin-howto{padding:11px;border:1px solid #17466f;border-radius:10px;background:#06172a;color:#a9c5df;font-size:10px;line-height:1.6}
 .auth-retry{margin-top:12px}
 @media(max-width:390px){.offer-form-grid{gap:7px}.offer-create-card{padding:12px}.staff-offer-row{align-items:flex-start}.staff-offer-row select{max-width:105px}}
+
+/* Lloyd P2P redesign */
+.new-home{padding-top:24px}
+.home-brandline{display:flex;align-items:center;justify-content:space-between;margin:10px 0 24px}
+.online-indicator{font-size:9px;letter-spacing:.13em;color:#69d9b2;font-weight:800}
+.home-title{padding:10px 0 25px}
+.home-title h1{font-size:36px;letter-spacing:-.055em;margin:0;color:#f2f8ff}
+.home-title h1 span{color:#62d5ff}
+.home-title p{margin:8px 0 0;color:#93acc7;font-size:13px;line-height:1.55;max-width:290px}
+.home-actions-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0 18px}
+.home-action{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:12px;min-height:145px;padding:17px 14px;border:1px solid #236b9d;border-radius:16px;text-align:left;color:#f3f9ff;background:linear-gradient(145deg,#0d3762,#07182c)}
+.home-action.sell-action{background:linear-gradient(145deg,#122b47,#071426)}
+.home-action>span{font-size:9px;letter-spacing:.15em;font-weight:800;color:#72dfff}
+.home-action>b{font-size:17px}
+.home-action>small{display:flex;align-items:center;gap:5px;font-size:10px;line-height:1.4;color:#9eb8d1}
+.home-summary-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.home-summary-row>div{display:flex;flex-direction:column;gap:7px;padding:14px;border:1px solid #173f65;border-radius:13px;background:#07182b}
+.home-summary-row small{color:#8fa9c4;font-size:10px}
+.home-summary-row b{font-size:25px;color:#f2f8ff}
+.home-summary-row button{display:flex;align-items:center;gap:2px;padding:0;background:none;color:#68d7ff;font-size:10px;text-align:left}
+.home-level-card{display:flex;align-items:center;justify-content:space-between;padding:18px;border:1px solid #1e6192;border-radius:15px;background:linear-gradient(120deg,#0c3156,#08182b);margin:14px 0}
+.home-level-card>div:first-child{display:flex;flex-direction:column;gap:7px}
+.home-level-card b{font-size:21px;color:#f3f8ff}
+.home-level-card small{font-size:10px;color:#9bb4ce}
+.level-mark{display:grid;place-items:center;width:48px;height:48px;border:1px solid #2d83b6;border-radius:50%;font-size:25px;color:#74ddff;background:#0a2b49}
+.home-links-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.home-links-grid button{display:flex;align-items:center;gap:8px;padding:13px 10px;border:1px solid #173f65;border-radius:12px;background:#07182b;color:#65d5ff;text-align:left}
+.home-links-grid button span{display:flex;flex:1;flex-direction:column;gap:4px;min-width:0}
+.home-links-grid button b{font-size:11px;color:#edf6ff}
+.home-links-grid button small{font-size:9px;color:#8da8c3}
+.home-info-note{display:flex;align-items:flex-start;gap:10px;margin:18px 0;padding:14px;border:1px solid #17456d;border-radius:12px;background:#07182b;color:#9cb5cf;font-size:11px;line-height:1.6}
+.home-info-note svg{flex:none;color:#6bd7ff;margin-top:1px}
+.p2p-create-panel{padding:16px;border:1px solid #205b8b;border-radius:16px;background:linear-gradient(145deg,#0b2038,#061326);margin:18px 0 22px}
+.p2p-panel-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.p2p-panel-heading>div{display:flex;flex-direction:column;gap:5px}
+.p2p-panel-heading b{font-size:15px;color:#f2f8ff}
+.p2p-panel-heading small{font-size:10px;color:#8faac5}
+.p2p-panel-heading>span{font-size:8px;font-weight:800;letter-spacing:.1em;color:#74dcff;border:1px solid #1d6798;border-radius:6px;padding:6px 8px}
+.p2p-side-switch,.p2p-market-tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:4px;border:1px solid #1b4e78;border-radius:12px;background:#030d1a;margin-bottom:13px}
+.p2p-side-switch button,.p2p-market-tabs button{padding:12px 7px;border-radius:9px;background:transparent;color:#9ab1cb;font-size:11px;font-weight:700}
+.p2p-side-switch button.active,.p2p-market-tabs button.active{background:linear-gradient(110deg,#07599a,#1267bd);color:white;box-shadow:0 0 0 1px #47c9ff}
+.p2p-create-panel label{display:block;margin:12px 0 6px;color:#a8c0d8;font-size:11px;font-weight:600}
+.p2p-create-panel .market-input{width:100%;box-sizing:border-box;margin:0;min-height:45px;padding:12px;border:1px solid #20547e!important;border-radius:10px;background:#020c19!important;color:#f4faff!important;font-size:14px}
+.p2p-create-panel textarea.market-input{min-height:76px;line-height:1.45}
+.p2p-create-panel .market-input::placeholder{color:#607f9f;opacity:1}
+.p2p-create-panel .primary-button{margin-top:14px;width:100%}
+.offer-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bybit-market{padding-top:20px}
+.p2p-market-tabs{grid-template-columns:1fr 1fr 70px;margin:18px 0}
+.market-list-heading{display:flex;align-items:center;justify-content:space-between;margin:18px 2px 10px}
+.market-list-heading b{font-size:14px;color:#eff7ff}
+.market-list-heading span{font-size:10px;color:#6dd6b1}
+.p2p-table-head{display:grid;grid-template-columns:1fr 1fr 76px;gap:8px;padding:10px 12px;color:#7f9bb9;font-size:9px;border-bottom:1px solid #1a3e61}
+.p2p-ad-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,.9fr) 76px;gap:9px;align-items:center;padding:14px 11px;border-bottom:1px solid #163957;background:#07182b}
+.p2p-ad-card:first-child{border-radius:12px 12px 0 0}
+.p2p-ad-card:last-child{border-radius:0 0 12px 12px}
+.p2p-ad-user{display:flex;align-items:center;gap:8px;min-width:0}
+.p2p-ad-user .order-icon{width:34px;height:34px;flex:none}
+.p2p-ad-user>div:last-child,.p2p-ad-price{display:flex;flex-direction:column;gap:5px;min-width:0}
+.p2p-ad-user b{font-size:10px;color:#edf6ff;overflow-wrap:anywhere}
+.p2p-ad-user small,.p2p-ad-price small{font-size:9px;color:#89a5c1}
+.p2p-ad-price>b{font-size:15px;color:#70ddb3;white-space:nowrap}
+.p2p-ad-action button{width:100%;padding:9px 5px;border-radius:8px;font-size:10px;font-weight:800}
+.p2p-ad-action .buy-ad{background:#087d58;color:#fff}
+.p2p-ad-action .sell-ad{background:#1465b4;color:#fff}
+.p2p-ad-terms{grid-column:1/-1;margin:0;padding:8px 9px;border-radius:7px;background:#041020;color:#91aac4;font-size:10px;line-height:1.5;overflow-wrap:anywhere}
+.profile-level-stats b{font-size:18px!important}
+@media(max-width:390px){.home-title h1{font-size:32px}.home-action{min-height:138px;padding:14px 11px}.home-action>b{font-size:15px}.p2p-ad-card{grid-template-columns:minmax(0,1fr) minmax(90px,.8fr) 68px;gap:6px;padding:12px 8px}.p2p-ad-price>b{font-size:13px}.p2p-ad-action button{font-size:9px}}
