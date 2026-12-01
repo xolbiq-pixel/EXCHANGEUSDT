@@ -64,8 +64,8 @@ function App() {
   const [authError, setAuthError] = useState('')
   const [tab, setTab] = useState<Tab>('Обмен')
   const [notice, setNotice] = useState('')
-  const brandVariant = 0
-  const swapVariant = 0
+  const brandVariant = 8
+  const swapVariant = 5
   const [showFaq, setShowFaq] = useState(false)
   const [profileStats, setProfileStats] = useState({turnover_rub:0,turnover_usdt:0,completed_orders:0,referrals:0,active_referrals:0,level:'Новичок',rating_average:0,rating_count:0,role:'user',verified_maker:false})
   const [marketSide, setMarketSide] = useState<'all'|'buy'|'sell'>('sell')
