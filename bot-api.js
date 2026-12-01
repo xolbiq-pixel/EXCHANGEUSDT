@@ -46,9 +46,19 @@ CREATE TABLE IF NOT EXISTS ex24_orders (
   buyer_id TEXT NOT NULL REFERENCES ex24_users(telegram_id),
   seller_id TEXT NOT NULL REFERENCES ex24_users(telegram_id),
   amount NUMERIC(18,6) NOT NULL CHECK (amount > 0), price NUMERIC(18,6) NOT NULL,
-  status TEXT NOT NULL DEFAULT 'created' CHECK (status IN ('created','accepted','completed','cancelled','disputed')),
+  status TEXT NOT NULL DEFAULT 'created',
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+ALTER TABLE ex24_orders DROP CONSTRAINT IF EXISTS ex24_orders_status_check;
+ALTER TABLE ex24_orders ADD CONSTRAINT ex24_orders_status_check CHECK (status IN ('created','accepted','paid','completed','cancelled','disputed'));
+CREATE TABLE IF NOT EXISTS ex24_order_messages (
+  id BIGSERIAL PRIMARY KEY,
+  order_id BIGINT NOT NULL REFERENCES ex24_orders(id) ON DELETE CASCADE,
+  sender_id TEXT NOT NULL REFERENCES ex24_users(telegram_id),
+  message TEXT NOT NULL CHECK (char_length(message) BETWEEN 1 AND 2000),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ex24_order_messages_order_idx ON ex24_order_messages(order_id,id);
 CREATE TABLE IF NOT EXISTS ex24_support_messages (
   id BIGSERIAL PRIMARY KEY,
   telegram_id TEXT NOT NULL REFERENCES ex24_users(telegram_id),
@@ -571,6 +581,49 @@ async function route(req, res) {
         await client.query('COMMIT')
         return send(res, 201, { ok: true, order: created.rows[0], notice: 'Заявка сохранена. Оплата и перевод USDT не выполняются приложением; статус заявки не подтверждает оплату.' })
       } catch (error) {
+        await client.query('ROLLBACK')
+        throw error
+      } finally { client.release() }
+    }
+    const orderMessagesMatch = req.url.match(/^\/api\/orders\/(\d+)\/messages$/)
+    if (orderMessagesMatch && ['GET','POST'].includes(req.method)) {
+      const orderResult = await pool.query('SELECT id,buyer_id,seller_id FROM ex24_orders WHERE id=$1',[orderMessagesMatch[1]])
+      if (!orderResult.rows.length) return send(res,404,{ok:false,code:'ORDER_NOT_FOUND'})
+      const order = orderResult.rows[0]
+      if (![order.buyer_id,order.seller_id].includes(user.id)) return send(res,403,{ok:false,code:'NOT_ORDER_PARTICIPANT'})
+      if (req.method === 'GET') {
+        const messages = await pool.query(`SELECT m.id,m.sender_id,u.username AS sender_username,m.message,m.created_at
+          FROM ex24_order_messages m JOIN ex24_users u ON u.telegram_id=m.sender_id
+          WHERE m.order_id=$1 ORDER BY m.id ASC LIMIT 300`,[order.id])
+        return send(res,200,{ok:true,messages:messages.rows})
+      }
+      const b = await readBody(req), message = String(b.message || '').trim()
+      if (!message || message.length > 2000) return send(res,400,{ok:false,code:'INVALID_MESSAGE'})
+      const saved = await pool.query('INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3) RETURNING id,sender_id,message,created_at',[order.id,user.id,message])
+      return send(res,201,{ok:true,message:{...saved.rows[0],sender_username:user.username||null}})
+    }
+    const orderActionMatch = req.url.match(/^\/api\/orders\/(\d+)\/action$/)
+    if (req.method === 'POST' && orderActionMatch) {
+      const b = await readBody(req), action = String(b.action || '')
+      const client = await pool.connect()
+      try {
+        await client.query('BEGIN')
+        const found = await client.query('SELECT * FROM ex24_orders WHERE id=$1 FOR UPDATE',[orderActionMatch[1]])
+        if (!found.rows.length) { await client.query('ROLLBACK'); return send(res,404,{ok:false,code:'ORDER_NOT_FOUND'}) }
+        const order = found.rows[0]
+        if (![order.buyer_id,order.seller_id].includes(user.id)) { await client.query('ROLLBACK'); return send(res,403,{ok:false,code:'NOT_ORDER_PARTICIPANT'}) }
+        let next = null
+        if (action === 'accept' && user.id === order.seller_id && order.status === 'created') next = 'accepted'
+        else if (action === 'mark_paid' && user.id === order.buyer_id && order.status === 'accepted') next = 'paid'
+        else if (action === 'complete' && user.id === order.seller_id && order.status === 'paid') next = 'completed'
+        else if (action === 'cancel' && ['created','accepted'].includes(order.status)) next = 'cancelled'
+        else if (action === 'appeal' && ['created','accepted','paid'].includes(order.status)) next = 'disputed'
+        else { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'ACTION_NOT_ALLOWED'}) }
+        const updated = await client.query('UPDATE ex24_orders SET status=$1,updated_at=now() WHERE id=$2 RETURNING *',[next,order.id])
+        await client.query('INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,$2,$3,$4)',[user.id,'order_action',String(order.id),JSON.stringify({action,from:order.status,to:next})])
+        await client.query('COMMIT')
+        return send(res,200,{ok:true,order:updated.rows[0]})
+      } catch(error) {
         await client.query('ROLLBACK')
         throw error
       } finally { client.release() }
