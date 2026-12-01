@@ -151,10 +151,16 @@ async function handleUpdate(update) {
         [telegramId,String(message.from.first_name||''),message.from.username||null,'EX24'+telegramId.slice(-6),referralCode]
       )
     }
+    // Remove the old persistent request_contact keyboard left by earlier bot versions.
     await telegram('sendMessage', {
       chat_id: message.chat.id,
-      text: 'Добро пожаловать в LLOYD EXCHANGE!\n\nНажми кнопку ниже, чтобы открыть приложение. Здесь можно создать заявку, посмотреть ордера и связаться с поддержкой.',
-      reply_markup: { inline_keyboard: [[{ text: 'Открыть EX24', web_app: { url: APP_URL } }]] }
+      text: 'Добро пожаловать в LLOYD EXCHANGE!\n\nОткрой приложение кнопкой ниже. Номер телефона не требуется.',
+      reply_markup: { remove_keyboard: true }
+    })
+    await telegram('sendMessage', {
+      chat_id: message.chat.id,
+      text: 'LLOYD EXCHANGE · USDT / RUB',
+      reply_markup: { inline_keyboard: [[{ text: 'Открыть приложение', web_app: { url: APP_URL } }]] }
     })
   }}
 
