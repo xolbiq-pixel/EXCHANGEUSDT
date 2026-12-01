@@ -333,7 +333,7 @@ async function route(req, res) {
       await pool.query('INSERT INTO ex24_audit_log (actor_id,action,target_id,details) VALUES ($1,$2,$3,$4)',[user.id,'order_status_changed',orderStatusMatch[1],JSON.stringify({status:b.status})])
       return send(res,200,{ok:true,order:updated.rows[0]})
     }
-    const ratingMatch = req.url.match(/^\\/api\\/orders\\/(\\d+)\\/rating$/)
+    const ratingMatch = req.url.match(/^\/api\/orders\/(\d+)\/rating$/)
     if (req.method === 'POST' && ratingMatch) {
       const b = await readBody(req), score = Number(b.score), comment = String(b.comment || '').trim().slice(0,500)
       if (!Number.isInteger(score) || score < 1 || score > 5) return send(res,400,{ok:false,code:'INVALID_RATING'})
