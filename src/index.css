@@ -1119,3 +1119,7 @@ html,body,#root{background:#040d1d!important;color:#f4f9ff!important}
 .support-modal .support-message-input::placeholder{color:#8ea7c4!important}
 .support-modal-backdrop .zenvex-modal-close{background:rgba(12,35,62,.9)!important;border-color:rgba(78,185,255,.32)!important}
 .brand-mark-svg{mix-blend-mode:normal!important;background:transparent!important}
+
+/* Branded currency-pair exchange marker */
+.p2p-home-brand .pair-separator{display:inline-flex!important;align-items:center!important;justify-content:center!important;vertical-align:middle!important;width:34px!important;height:34px!important;margin:0 10px!important;border:1px solid rgba(65,205,255,.72)!important;border-radius:11px!important;background:linear-gradient(145deg,rgba(26,153,255,.28),rgba(8,48,105,.55))!important;color:#73e7ff!important;font-size:23px!important;font-weight:700!important;line-height:1!important;box-shadow:0 0 16px rgba(0,164,255,.25),inset 0 0 10px rgba(47,190,255,.12)!important;text-shadow:0 0 12px rgba(83,222,255,.8)!important;transform:translateY(-2px)!important}
+@media(prefers-reduced-motion:no-preference){.p2p-home-brand .pair-separator{animation:pairExchangePulse 3s ease-in-out infinite!important}@keyframes pairExchangePulse{0%,100%{box-shadow:0 0 12px rgba(0,164,255,.2),inset 0 0 8px rgba(47,190,255,.1)}50%{box-shadow:0 0 22px rgba(0,190,255,.48),inset 0 0 14px rgba(47,190,255,.22)}}}
