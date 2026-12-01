@@ -11,7 +11,9 @@ type Tab = 'Обмен' | 'Ордера' | 'Рынок' | 'Рефералы' | '
 type Mode = 'Покупка' | 'Продажа'
 type AuthUser = { id: string; first_name: string; username?: string | null; role?: string }
 type Offer = { id: number; owner_id: string; owner_name: string; side: 'buy' | 'sell'; price: string; min_amount: string; max_amount: string; available_amount: string; payment_methods: string[]; terms: string }
-type ServerOrder = { id: number; offer_id: number; buyer_id: string; seller_id: string; amount: string; price: string; status: string; created_at: string }\ntype ReferralPerson = { first_name: string; username?: string | null; created_at: string }\ntype AdminUser = { telegram_id: string; first_name: string; username?: string | null; role: string; created_at: string }
+type ServerOrder = { id: number; offer_id: number; buyer_id: string; seller_id: string; amount: string; price: string; status: string; created_at: string }
+type ReferralPerson = { first_name: string; username?: string | null; created_at: string }
+type AdminUser = { telegram_id: string; first_name: string; username?: string | null; role: string; created_at: string }
 const API_URL = 'https://ex24-telegram-api.onrender.com'
 
 const navItems: { label: Tab; icon: typeof Home }[] = [
