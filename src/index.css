@@ -817,3 +817,10 @@ button,a,.p2p-ad-card,.bybit-order,.referral-person-card,.profile-menu-list>butt
 .offer-composer-modal .market-input{min-height:45px}
 .offer-composer-modal .p2p-side-switch{margin-bottom:14px}
 @media(max-width:390px){.order-ads-management{padding:12px!important}.offer-management-card{padding:13px 11px!important}.offer-management-values{grid-template-columns:1fr 1fr!important}.offer-management-values>div:last-child{grid-column:1/-1}.offer-management-actions{grid-template-columns:1fr 1fr}.offer-management-actions button,.offer-management-actions select{font-size:9px;padding:8px 7px}}
+
+/* Final ZENVEX identity: blue swap mark and crisp verified check */
+.brand-mark-svg{filter:drop-shadow(0 3px 10px #087bff38)!important}
+.verified-maker-icon{width:24px!important;height:24px!important;flex-basis:24px!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;box-shadow:none!important}
+.verified-maker-icon svg{width:100%;height:100%;filter:none!important;display:block}
+.verified-maker-icon:focus-visible{outline:2px solid #65cfff;outline-offset:3px}
+.p2p-home-empty,.empty-state:empty{display:none!important}
