@@ -228,21 +228,6 @@ function App() {
 
   const showNotice = (message: string) => { setNotice(message); window.setTimeout(() => setNotice(''), 2800) }
   const createServerOrder = (offer: Offer) => { setOrderOffer(offer); setOrderRubAmount('') }
-  const submitServerOrder = async () => {
-    if(!orderOffer || orderSubmitting) return
-    const rub=Number(orderRubAmount.replace(',','.')),price=Number(orderOffer.price)
-    const minRub=Number(orderOffer.min_amount)*price,maxRub=Math.min(Number(orderOffer.max_amount),Number(orderOffer.available_amount))*price
-    const usdt=Number((rub/price).toFixed(2))
-    if(!Number.isFinite(rub)||rub<=0||rub<minRub||rub>maxRub||usdt<Number(orderOffer.min_amount)||usdt>Number(orderOffer.max_amount)||usdt>Number(orderOffer.available_amount)){showNotice('Сумма должна быть в пределах '+money(minRub)+'–'+money(maxRub)+' ₽');return}
-    setOrderSubmitting(true)
-    try {
-      await apiRequest('/api/orders', 'POST', { offer_id: orderOffer.id, amount: usdt })
-      const [o,r]=await Promise.all([apiRequest('/api/offers'),apiRequest('/api/orders')])
-      setOffers(o.offers||[]);setServerOrders(r.orders||[]);setTab('Ордера');setOrderOffer(null);setOrderRubAmount('')
-      showNotice('Ордер создан: '+money(usdt)+' USDT · '+money(rub)+' ₽. Оплата выполняется отдельно.')
-    } catch(error:any){showNotice('Ошибка заявки: '+(error.message||'API'))}
-    finally{setOrderSubmitting(false)}
-  }
   const publishOffer = async () => {
     const price=Number(offerPrice.replace(',','.')), minRub=Number(offerMin.replace(',','.')), maxRub=Number(offerMax.replace(',','.')), availableRub=Number(offerAvailable.replace(',','.'))
     if (![price,minRub,maxRub,availableRub].every(n=>Number.isFinite(n)&&n>0) || maxRub<minRub || availableRub<minRub) { showNotice('Проверь курс, RUB-лимиты и доступный объём'); return }
