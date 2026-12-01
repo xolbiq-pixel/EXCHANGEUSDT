@@ -1107,3 +1107,7 @@ html,body,#root{background:#040d1d!important;color:#f4f9ff!important}
 .support-send-button{display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;width:100%!important;min-height:48px!important}
 .zenvex-faq-support>button{cursor:pointer!important;min-height:42px!important;touch-action:manipulation!important}
 @media(prefers-reduced-motion:no-preference){.bottom-nav{transition:background .25s,border-color .25s!important}}
+
+/* Remove the black square baked into the glossy logo artwork */
+.brand-mark-svg{background:transparent!important;mix-blend-mode:screen!important;border:0!important;outline:0!important;box-shadow:none!important}
+.brand-button,.p2p-home-brand{background:transparent!important}
