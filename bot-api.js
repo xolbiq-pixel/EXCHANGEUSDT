@@ -236,6 +236,23 @@ async function route(req, res) {
       return send(res, 401, { ok: false, code })
     }
   }
+  if (req.method === 'GET' && req.url === '/api/network/shasta') {
+    try {
+      const response = await fetch('https://api.shasta.trongrid.io/wallet/getnowblock', {
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}',
+        signal: AbortSignal.timeout(8000)
+      })
+      if (!response.ok) throw new Error('TRONGRID_HTTP_' + response.status)
+      const block = await response.json()
+      const number = Number(block?.block_header?.raw_data?.number)
+      const timestamp = Number(block?.block_header?.raw_data?.timestamp)
+      if (!Number.isSafeInteger(number) || number < 1) throw new Error('INVALID_SHASTA_BLOCK')
+      return send(res, 200, { ok: true, network: 'TRON_SHASTA', chain: 'Shasta testnet', explorer: 'https://shasta.tronscan.org', block_number: number, block_timestamp: Number.isFinite(timestamp) ? timestamp : null, checked_at: new Date().toISOString(), mode: 'READ_ONLY' })
+    } catch (error) {
+      console.error('SHASTA_STATUS_ERROR', error.message)
+      return send(res, 503, { ok: false, network: 'TRON_SHASTA', code: 'SHASTA_UNAVAILABLE' })
+    }
+  }
   if (!req.url.startsWith('/api/')) return send(res, 404, { ok: false, error: 'Not found' })
   if (!pool) return send(res, 503, { ok: false, code: 'DATABASE_NOT_CONFIGURED' })
   try {
