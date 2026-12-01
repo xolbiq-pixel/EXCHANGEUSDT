@@ -146,7 +146,7 @@ async function authenticate(req) {
      RETURNING telegram_id, first_name, username, phone, role, referral_code, verified_maker_override`,
     [user.id, user.first_name, user.username, user.id === OWNER_ID ? 'superadmin' : 'user', 'ZVX' + user.id.slice(-6)]
   )
-  if (user.id === OWNER_ID) await pool.query('UPDATE ex24_users SET verified_maker_override=TRUE WHERE telegram_id=$1',[user.id])
+  if (user.id === OWNER_ID) await pool.query('UPDATE ex24_users SET verified_maker_override=TRUE, level_override=NULL WHERE telegram_id=$1',[user.id])
   const saved = result.rows[0]
   if (user.id === OWNER_ID) saved.verified_maker_override = true
   return { ...user, ...saved, id: saved.telegram_id, databaseReady: true }
@@ -381,7 +381,7 @@ async function route(req, res) {
     if (req.method === 'GET' && req.url === '/api/admin/users') {
       if (!['admin','superadmin'].includes(user.role)) return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
       const result = await pool.query(`
-        SELECT u.telegram_id,u.first_name,u.username,u.role,u.level_override,u.verified_maker_override,u.created_at,
+        SELECT u.telegram_id,u.first_name,u.username,u.role,u.level_override,COALESCE(u.level_override,CASE WHEN COALESCE(s.turnover_rub,0)>10000000 THEN 'VIP' WHEN COALESCE(s.turnover_rub,0)>=5000000 THEN 'Эксперт' WHEN COALESCE(s.turnover_rub,0)>=1000000 THEN 'Опытный' ELSE 'Новичок' END) AS effective_level,u.verified_maker_override,u.created_at,
           COALESCE(s.turnover_rub,0)::numeric(24,2) AS turnover_rub,
           COALESCE(s.completed_orders,0)::int AS completed_orders,
           COALESCE(r.invited,0)::int AS referrals,
