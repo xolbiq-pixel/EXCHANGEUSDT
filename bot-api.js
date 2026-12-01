@@ -90,6 +90,18 @@ CREATE TABLE IF NOT EXISTS ex24_order_ratings (
 ALTER TABLE ex24_users ADD COLUMN IF NOT EXISTS referred_by TEXT REFERENCES ex24_users(telegram_id);
 CREATE UNIQUE INDEX IF NOT EXISTS ex24_users_referral_code_idx ON ex24_users(referral_code) WHERE referral_code IS NOT NULL;
 UPDATE ex24_users SET referral_code='ZVX'||right(telegram_id,6) WHERE referral_code IS NULL OR referral_code LIKE 'EX24%';
+
+CREATE TABLE IF NOT EXISTS ex24_market_history (
+  id BIGSERIAL PRIMARY KEY,
+  pair TEXT NOT NULL DEFAULT 'USDT/RUB',
+  price NUMERIC(18,6) NOT NULL CHECK (price > 0),
+  best_buy NUMERIC(18,6),
+  best_sell NUMERIC(18,6),
+  source TEXT NOT NULL DEFAULT 'RAPIRA_ABCEX',
+  sampled_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ex24_market_history_pair_time_idx
+  ON ex24_market_history(pair, sampled_at DESC);
 `
 
 async function getBybitP2PAds(side) {
@@ -378,7 +390,7 @@ async function route(req, res) {
         if(!quote.configured) return send(res,200,{ok:true,...quote,history:[]})
         const history=pool?await pool.query("SELECT price,best_buy,best_sell,sampled_at FROM ex24_market_history WHERE pair='USDT/RUB' AND sampled_at>now()-interval '24 hours' ORDER BY sampled_at DESC LIMIT 180"): {rows:[]}
         return send(res,200,{ok:true,...quote,history:history.rows.reverse()})
-      } catch(error) { console.error('BYBIT_P2P_MARKET_ERROR',error.message); return send(res,503,{ok:false,code:'BYBIT_P2P_UNAVAILABLE'}) }
+      } catch(error) { console.error('USDT_RUB_MARKET_ERROR',error.message); return send(res,503,{ok:false,code:'USDT_RUB_MARKET_UNAVAILABLE'}) }
     }
     const publicProfileMatch=req.url.match(/^\/api\/users\/(\d+)\/profile$/)
     if(req.method==='GET'&&publicProfileMatch) {
