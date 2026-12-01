@@ -163,6 +163,7 @@ function App() {
   const visibleOffers = offers.filter(o=>marketSide==='all'||(marketSide==='sell'?o.side==='sell':o.side==='buy')).sort((a,b)=>marketSide==='sell'?Number(a.price)-Number(b.price):marketSide==='buy'?Number(b.price)-Number(a.price):0)
   const renderMarket = () => <section className="page-section bybit-market">
     <div className="page-heading"><span className="section-kicker">LLOYD · P2P</span><h1>Рынок<span>.</span></h1><p>Объявления участников. Курс устанавливает автор объявления.</p></div>
+    <div className="market-amount-field"><label>Сумма заявки</label><div><input inputMode="decimal" value={amount} onChange={e=>setAmount(e.target.value.replace(/[^0-9.,]/g,''))}/><b>USDT</b></div></div>
     <div className="p2p-market-tabs"><button className={marketSide==='sell'?'active':''} onClick={()=>setMarketSide('sell')}>Купить USDT</button><button className={marketSide==='buy'?'active':''} onClick={()=>setMarketSide('buy')}>Продать USDT</button><button className={marketSide==='all'?'active':''} onClick={()=>setMarketSide('all')}>Все</button></div>
     <div className="market-list-heading"><b>{marketSide==='sell'?'Продавцы USDT':marketSide==='buy'?'Покупатели USDT':'Все объявления'}</b><span>{visibleOffers.length} объявлений</span></div>
     <div className="p2p-table-head"><span>Пользователь</span><span>Цена / лимиты</span><span></span></div>
