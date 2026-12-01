@@ -103,18 +103,21 @@ async function getBybitP2PAds(side) {
   return Array.isArray(data.result?.items) ? data.result.items : []
 }
 async function loadBybitP2PQuote() {
-  if (!BYBIT_API_KEY || !BYBIT_API_SECRET) return { configured:false, source:'BYBIT_P2P', pair:'USDT/RUB' }
-  if (bybitP2PCache.value && Date.now()-bybitP2PCache.at<20000) return bybitP2PCache.value
-  const [buyers,sellers]=await Promise.all([getBybitP2PAds('0'),getBybitP2PAds('1')])
-  const buyPrices=buyers.filter(x=>x.isOnline!==false).map(x=>Number(x.price)).filter(x=>Number.isFinite(x)&&x>0)
-  const sellPrices=sellers.filter(x=>x.isOnline!==false).map(x=>Number(x.price)).filter(x=>Number.isFinite(x)&&x>0)
-  const bestBuy=buyPrices.length?Math.max(...buyPrices):null
-  const bestSell=sellPrices.length?Math.min(...sellPrices):null
-  const price=bestBuy&&bestSell?(bestBuy+bestSell)/2:(bestBuy||bestSell)
-  if(!price) throw new Error('BYBIT_P2P_NO_QUOTES')
-  const value={configured:true,source:'BYBIT P2P',pair:'USDT/RUB',price,best_buy:bestBuy,best_sell:bestSell,sampled_at:new Date().toISOString()}
+  if (bybitP2PCache.value && Date.now()-bybitP2PCache.at<10000) return bybitP2PCache.value
+  const response=await fetch('https://satoshkin.com/api/public/rates/v1/usdt-rub',{headers:{'Accept':'application/json'},signal:AbortSignal.timeout(10000)})
+  if(!response.ok) throw new Error('USDT_RUB_FEED_HTTP_'+response.status)
+  const data=await response.json()
+  const price=Number(data.rate)
+  if(!Number.isFinite(price)||price<=0||data.status==='unavailable') throw new Error('USDT_RUB_FEED_NO_FRESH_RATE')
+  const sources=Array.isArray(data.sources)?data.sources:[]
+  const bids=sources.map(x=>Number(x.bid)).filter(x=>Number.isFinite(x)&&x>0)
+  const asks=sources.map(x=>Number(x.ask)).filter(x=>Number.isFinite(x)&&x>0)
+  const bestBuy=bids.length?bids.reduce((a,b)=>a+b,0)/bids.length:null
+  const bestSell=asks.length?asks.reduce((a,b)=>a+b,0)/asks.length:null
+  const stale=data.status==='stale'
+  const value={configured:true,source:'Rapira + ABCEX',pair:'USDT/RUB',price,best_buy:bestBuy,best_sell:bestSell,stale,status:data.status||'fresh',source_count:Number(data.source_count||sources.length),sampled_at:data.calculated_at||data.server_time||new Date().toISOString()}
   bybitP2PCache={at:Date.now(),value}
-  if(pool) await pool.query("INSERT INTO ex24_market_history(pair,price,best_buy,best_sell,source) SELECT 'USDT/RUB',$1,$2,$3,'BYBIT_P2P' WHERE NOT EXISTS (SELECT 1 FROM ex24_market_history WHERE pair='USDT/RUB' AND sampled_at>now()-interval '25 seconds')",[price,bestBuy,bestSell])
+  if(pool&&!stale) await pool.query("INSERT INTO ex24_market_history(pair,price,best_buy,best_sell,source) SELECT 'USDT/RUB',$1,$2,$3,'RAPIRA_ABCEX' WHERE NOT EXISTS (SELECT 1 FROM ex24_market_history WHERE pair='USDT/RUB' AND sampled_at>now()-interval '25 seconds')",[price,bestBuy,bestSell])
   return value
 }
 
