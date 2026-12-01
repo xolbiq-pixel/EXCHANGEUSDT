@@ -31,7 +31,6 @@ function App() {
   const [authStatus, setAuthStatus] = useState<'checking' | 'verified' | 'failed'>('checking')
   const [authError, setAuthError] = useState('')
   const [tab, setTab] = useState<Tab>('Обмен')
-  const [amount, setAmount] = useState('100')
   const [notice, setNotice] = useState('')
   const [showFaq, setShowFaq] = useState(false)
   const [profileStats, setProfileStats] = useState({turnover_rub:0,completed_orders:0,referrals:0,level:'Новичок',rating_average:0,rating_count:0})
