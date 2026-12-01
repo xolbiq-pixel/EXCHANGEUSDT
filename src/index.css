@@ -177,3 +177,86 @@ h1 span{color:#57d89d}
 .modal-warning{margin-top:12px;color:#d7b978;font-size:10px;line-height:1.5}
 .confirm-modal .primary-button{margin-top:17px}
 @media(max-width:390px){.bottom-nav{padding-left:3px;padding-right:3px}.bottom-nav button{min-width:52px;font-size:8px}.market-feature>strong{font-size:33px}.quick-stats{gap:6px}.quick-stats>div{padding:10px}}
+
+
+/* EX24 ELECTRIC BLUE — full visual refresh */
+:root{color-scheme:dark;--electric:#39bfff;--electric-2:#167bff;--electric-soft:#8be3ff;--panel:#07162a;--line:#174d80}
+body{background:#020711;color:#f4f8ff}
+.app-shell{max-width:560px;background:radial-gradient(ellipse at 50% 5%,#0b3970 0%,transparent 42%),radial-gradient(ellipse at 100% 42%,#092b55 0%,transparent 36%),linear-gradient(160deg,#061326 0%,#030916 52%,#020711 100%);box-shadow:0 0 90px #087eff12}
+.app-shell:before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;opacity:.22;background-image:linear-gradient(#2c8bff16 1px,transparent 1px),linear-gradient(90deg,#2c8bff16 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(to bottom,#000 0%,transparent 78%)}
+.app-shell:after{content:"";position:absolute;z-index:-1;top:230px;left:-35%;width:170%;height:520px;pointer-events:none;border:1px solid #168dff33;border-radius:50%;box-shadow:0 0 25px #087eff26,inset 0 0 25px #087eff18;transform:rotate(-13deg);animation:energy-wave 8s ease-in-out infinite alternate}
+@keyframes energy-wave{from{transform:rotate(-13deg) translateY(0);opacity:.45}to{transform:rotate(-8deg) translateY(22px);opacity:1}}
+.ambient-one{background:#087eff55;filter:blur(95px);animation:ambient-pulse 5s ease-in-out infinite alternate}
+.ambient-two{background:#00c8ff30;filter:blur(90px);animation:ambient-pulse 7s ease-in-out infinite alternate-reverse}
+@keyframes ambient-pulse{from{opacity:.35;transform:scale(.85)}to{opacity:.9;transform:scale(1.15)}}
+.brand-mark{background:linear-gradient(145deg,#8deaff,#1686ff 55%,#0648b9);color:#00132d;box-shadow:0 0 14px #28aaffaa,0 0 35px #087eff66}
+.brand-accent,.page-heading h1 span,h1 span{color:#39c4ff}
+.demo-pill{border-color:#176bb0;background:#061b32;color:#80dcff;box-shadow:0 0 18px #078dff22}
+.demo-pill>span,.trend-dot{background:#39c4ff;box-shadow:0 0 10px #39c4ff,0 0 22px #168bff}
+.icon-button,.help-button{border-color:#1b5b91;background:#071a31;color:#83dfff;box-shadow:inset 0 0 15px #087eff12,0 0 18px #087eff18}
+.eyebrow,.section-kicker{color:#69d7ff}
+.welcome{padding-top:46px}
+.welcome h1{font-size:clamp(35px,9vw,48px);text-shadow:0 0 28px #168bff28}
+.welcome h1 span{background:linear-gradient(90deg,#9cecff,#38bfff 50%,#1976ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.welcome p{color:#a1b6cf}
+.hero-orb{width:128px;height:128px;background:radial-gradient(circle at 50% 48%,#168cff55,#061b3b 58%,#020a18);border:1px solid #37baff77;box-shadow:inset 0 0 28px #2caeff66,0 0 22px #168bff99,0 0 65px #087eff55;animation:orb-float 4s ease-in-out infinite}
+@keyframes orb-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.orb-ring{inset:7px;border-color:#59d7ff99;box-shadow:0 0 18px #168bff77;animation:orb-spin 12s linear infinite}
+@keyframes orb-spin{to{transform:rotate(360deg)}}
+.orb-core{position:relative;background:radial-gradient(circle at 30% 25%,#d8fbff,#42c8ff 35%,#0965dc 75%);color:#02132b;box-shadow:0 0 24px #31baff,0 0 55px #087eff99}
+.orb-core:after{content:"";position:absolute;inset:-16px;background:#a5efff;opacity:0;clip-path:polygon(48% 0,58% 35%,76% 28%,60% 52%,74% 56%,43% 100%,49% 62%,27% 68%,42% 42%);filter:drop-shadow(0 0 12px #42caff);animation:bolt-flash 3.8s steps(1,end) infinite}
+@keyframes bolt-flash{0%,8%,10%,100%{opacity:0}9%{opacity:1}}
+.orb-caption{color:#83cfff}
+.status-strip,.exchange-card,.market-row,.quick-stats>div,.summary-card,.order-list,.menu-card,.inline-panel,.profile-card,.partner-hero,.disclaimer-card{border-color:#17466f;background:linear-gradient(145deg,#0a1d35ed,#061326f2);box-shadow:inset 0 1px #78d9ff0b,0 12px 35px #0005}
+.status-icon,.info-icon,.order-icon,.partner-symbol{background:#082c50;color:#5bd2ff;box-shadow:inset 0 0 18px #168bff24}
+.status-strip b{color:#eaf7ff}.status-strip span:not(.status-live),.bottom-info span{color:#9bb4cc}
+.status-live,.demo-tag{background:#092c51;color:#7ce0ff}
+.card-heading h2,.market-row h3{color:#f2f8ff}
+.mode-switch{background:#030d1b;border:1px solid #12375d}
+.mode-switch button{color:#90a8c1}
+.mode-switch button.selected{background:linear-gradient(110deg,#0b477e,#0752ad);color:#e4f8ff;box-shadow:inset 0 0 0 1px #32baff,0 0 20px #087eff33}
+.amount-panel{border-color:#17466f;background:#041020}
+.amount-panel:focus-within{border-color:#36bfff;box-shadow:0 0 0 2px #168bff24,0 0 24px #087eff20}
+.field-top label{color:#c0d5e9}
+.field-top span,.field-foot,.quote-note{color:#7f9bb8}
+.amount-row input,.result-amount{color:#f4fbff}
+.asset-chip{border-color:#1a5b8c;background:#092343;color:#e9f8ff}
+.tether-icon{background:linear-gradient(145deg,#70e8ff,#168bff);color:#001b35}
+.swap-control>span{background:#1b4770}
+.swap-control>div{border-color:#2185c3;background:#082343;color:#7be1ff;box-shadow:0 0 16px #087eff2b}
+.muted-value{color:#c3d6e8}.rate-value{color:#71dfff}
+.primary-button{position:relative;overflow:hidden;border:1px solid #72ddff;background:linear-gradient(105deg,#0b5ac7,#078bdc 52%,#164fe0);color:#fff;box-shadow:0 0 16px #078eff66,0 0 38px #087eff3d,inset 0 1px #ffffff55;transition:transform .2s,box-shadow .2s}
+.primary-button:before{content:"";position:absolute;top:-50%;left:-60%;width:35%;height:200%;transform:rotate(22deg);background:linear-gradient(90deg,transparent,#ffffff70,transparent);animation:button-shine 4s ease-in-out infinite}
+@keyframes button-shine{0%,65%{left:-60%}100%{left:130%}}
+.primary-button:active{transform:scale(.985);box-shadow:0 0 28px #16aaff99}
+.secure-note svg{color:#6edfff}
+.market-row{box-shadow:0 0 25px #087eff14}
+.market-spark span{background:linear-gradient(180deg,#9deaff,#167bff);box-shadow:0 0 8px #168bff77}
+.quick-stats b,.summary-card b{color:#f3f9ff}
+.quick-stats span,.summary-card span,.order-main span,.order-side span{color:#91abc5}
+.summary-card>div+div{border-color:#17466f}
+.green-text,.order-side .order-done,.menu-card button span svg{color:#69d9ff}
+.order-item+.order-item,.menu-card button+button{border-color:#153b60}
+.disclaimer-card{color:#65d5ff}.disclaimer-card p,.inline-panel p,.inline-panel li{color:#a1b8d0}
+.partner-hero{background:radial-gradient(circle at 100% 0%,#087eff55,transparent 55%),linear-gradient(145deg,#0b2544,#061326)}
+.partner-symbol{border-color:#1e75b2}
+.secondary-button{border-color:#2688c7;background:#082a4b;color:#8ce5ff;box-shadow:0 0 16px #087eff20}
+.profile-card .avatar{background:linear-gradient(145deg,#8deaff,#1686ff 60%,#0648b9);color:#00132d}
+.menu-card button{color:#c0d4e8}.menu-card button>svg{color:#6da8d5}
+.page-heading p{color:#9cb4cd}
+.market-feature{border-color:#1c6098;background:radial-gradient(circle at 100% 0%,#087eff66,transparent 58%),linear-gradient(145deg,#0c2b50,#061326);box-shadow:0 0 32px #087eff20}
+.market-feature>strong{background:linear-gradient(90deg,#f3fbff,#68d9ff 55%,#398cff);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 24px #168bff22}
+.market-bars i{background:linear-gradient(180deg,#a4edff,#168bff);box-shadow:0 0 10px #168bff44}
+.bottom-nav{border-top:1px solid #17466f;background:#041020ed;box-shadow:0 -12px 40px #020711aa;backdrop-filter:blur(22px)}
+.bottom-nav button{color:#7795b3}.bottom-nav button.active{color:#6bdcff;text-shadow:0 0 16px #168bff88}
+.toast-panel{border-color:#2378ae;background:#071d35;color:#e4f7ff;box-shadow:0 0 28px #087eff33}
+.footer-note{color:#6e8baa}.footer-note span{color:#3bc3ff}
+.telegram-only-screen{background:radial-gradient(ellipse at top,#0b3970,#020711 65%)}
+.telegram-only-card{border-color:#1b5b91;background:linear-gradient(145deg,#0b2544,#061326)}
+.telegram-only-card .brand-mark{background:linear-gradient(145deg,#8deaff,#1686ff);color:#00132d}
+.modal-backdrop{background:#000c}
+.confirm-modal{border-color:#1b5b91;background:linear-gradient(145deg,#0b2544,#061326)}
+.modal-close{border-color:#1b5b91;background:#071a31;color:#83dfff}
+.modal-total{border-color:#17466f;background:#041020}
+@media(max-width:390px){.hero-orb{width:96px;height:96px}.welcome{gap:4px}.welcome h1{font-size:34px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
