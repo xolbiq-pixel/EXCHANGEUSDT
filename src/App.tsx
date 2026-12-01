@@ -35,7 +35,7 @@ const BrandMark = ({variant=0,className="",size=64}:{variant?:number;className?:
 function App() {
   useEffect(() => {
     const tg = window.Telegram?.WebApp
-    tg?.ready(); tg?.expand(); tg?.setHeaderColor?.('#0B0B10'); tg?.setBackgroundColor?.('#0B0B10')
+    tg?.ready(); tg?.expand(); tg?.setHeaderColor?.('#061329'); tg?.setBackgroundColor?.('#061329')
   }, [])
 
   const [authUser, setAuthUser] = useState<AuthUser | null>(null)
