@@ -343,10 +343,10 @@ button,a,.p2p-ad-card,.bybit-order,.referral-person-card,.profile-menu-list>butt
 @media(max-width:390px){.p2p-chart-price b{font-size:24px}.p2p-chart-canvas{height:96px}.p2p-chart-foot{gap:8px}.p2p-chart-foot small{width:100%;margin-left:0}.zenvex-profile-modal,.zenvex-badge-modal{padding:18px;border-radius:19px}.zenvex-modal-backdrop{padding:14px}}
 @media(prefers-reduced-motion:reduce){.page-section>*,.p2p-live-chart,.p2p-home-offer,.p2p-ad-card,.bybit-order,.referral-person-card,.admin-user-expanded,.zenvex-modal-backdrop,.zenvex-profile-modal,.zenvex-badge-modal{animation:none!important;transition:none!important}}
 
-.verified-maker-icon{display:inline-grid;place-items:center;flex:0 0 auto;width:25px;height:25px;padding:2px;border:1px solid #d5b3ff;border-radius:50%;background:linear-gradient(145deg,#e8d2ff 0%,#b879ff 48%,#7132c5 100%);color:#fff;box-shadow:0 0 0 2px #a66bff25,0 0 16px #a66bff65;vertical-align:middle;animation:verified-glow 2.8s ease-in-out infinite}
-.verified-maker-icon svg{display:block;width:21px;height:21px;color:#fff;filter:drop-shadow(0 1px 2px #43206f99)}
-.verified-maker-icon svg path,.verified-maker-icon svg polyline{stroke:#fff}
-.public-profile-badges .verified-maker-icon,.profile-badges .verified-maker-icon{border-color:#e4ccff;background:linear-gradient(145deg,#e8d2ff,#a969ff 52%,#6630b5);box-shadow:0 0 0 2px #a66bff25,0 0 17px #a66bff65}
+.verified-maker-icon{display:inline-grid;place-items:center;flex:0 0 auto;width:27px;height:27px;padding:3px;border:1px solid #e8d7ff;border-radius:50%;background:radial-gradient(circle at 30% 22%,#e8cfff 0%,#ad70ff 38%,#7136ca 100%);color:#fff;box-shadow:0 0 0 2px #9b59ff22,0 3px 13px #9b59ff66;vertical-align:middle;animation:verified-glow 3.2s ease-in-out infinite}
+.verified-maker-icon svg{display:block;width:100%;height:100%;color:#fff;filter:drop-shadow(0 1px 1px #4c2678)}
+.verified-maker-icon svg path:last-child{stroke:#fff}
+.public-profile-badges .verified-maker-icon,.profile-badges .verified-maker-icon{width:31px;height:31px;padding:3px;border-color:#f0e2ff;background:radial-gradient(circle at 30% 22%,#efdfff,#ad70ff 42%,#7136ca);box-shadow:0 0 0 2px #9b59ff22,0 3px 16px #9b59ff77}
 .public-profile-badges .verified-maker-icon{width:29px;height:29px}
 .public-profile-badges .verified-maker-icon svg{width:25px;height:25px}
 .profile-badges .verified-maker-icon{width:29px;height:29px}
@@ -486,3 +486,39 @@ button,a,.p2p-ad-card,.bybit-order,.referral-person-card,.profile-menu-list>butt
 @keyframes verified-glow{0%,100%{box-shadow:0 0 0 2px #a66bff25,0 0 12px #a66bff55}50%{box-shadow:0 0 0 4px #a66bff18,0 0 21px #a66bff99}}
 @media(max-width:390px){.p2p-home-hero{padding:18px 13px 14px}.p2p-home-brand>.brand-mark-svg{width:68px;height:68px}.p2p-home-brand h1{font-size:24px}.p2p-trust-grid{gap:6px}.p2p-trust-grid article{padding:9px 7px;min-height:128px}.p2p-trust-grid article>b{font-size:9px}.p2p-trust-grid article>small{font-size:7.5px}.p2p-home-action{min-height:142px}.p2p-home-action .p2p-action-main b{font-size:15px}}
 @media(prefers-reduced-motion:reduce){.p2p-home-hero:before,.p2p-home-hero:after,.p2p-trust-panel,.p2p-trust-grid article,.p2p-home-action,.verified-maker-icon{animation:none!important;transition:none!important}}
+
+
+/* Final ZENVEX refinement: compact exchange glyph, crisp seal and functional order controls */
+.pair-swap-icon{width:18px!important;height:18px!important;filter:drop-shadow(0 0 4px #a66bff55);animation:pair-orbit 6s ease-in-out infinite}
+.pair-swap-v5{width:18px!important;height:18px!important;overflow:visible}
+.p2p-home-brand .pair-swap-icon{width:18px!important;height:18px!important;vertical-align:-4px;margin:0 3px}
+.brand-mark-v7{filter:drop-shadow(0 0 10px #9b59ff88);overflow:visible}
+.brand-mark-v7 path{vector-effect:non-scaling-stroke}
+.p2p-home-brand>.brand-mark-v7{width:76px;height:76px}
+.brand-logo-mark.brand-mark-v7{width:43px;height:43px}
+.profile-hero,.profile-rank-card,.profile-kpi-grid>div,.profile-menu-list,.official-bot-card{position:relative;overflow:hidden;animation:zenvex-rise .48s both;transition:transform .24s,border-color .24s,box-shadow .24s}
+.profile-rank-card{animation-delay:.06s}.profile-kpi-grid>div:nth-child(1){animation-delay:.08s}.profile-kpi-grid>div:nth-child(2){animation-delay:.13s}.profile-kpi-grid>div:nth-child(3){animation-delay:.18s}.profile-kpi-grid>div:nth-child(4){animation-delay:.23s}
+.profile-kpi-grid>div:hover,.profile-rank-card:hover{transform:translateY(-3px);border-color:#8055aa;box-shadow:0 13px 28px #0005,0 0 16px #9b59ff14}
+.profile-hero:after,.profile-rank-card:after,.profile-kpi-grid>div:after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 15%,#ffffff07 48%,transparent 78%);transform:translateX(-130%);animation:chart-sheen 10s ease-in-out infinite;pointer-events:none}
+.profile-avatar-large{position:relative;overflow:hidden;animation:brand-float 5s ease-in-out infinite}
+.profile-menu-list button{transition:background .2s,transform .2s}.profile-menu-list button:active{background:#21172f;transform:scale(.99)}
+.profile-badges{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.order-staff-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid #382c48}
+.order-staff-actions button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:37px;padding:8px 11px;border:1px solid #57406f;border-radius:11px;background:#1a1424;color:#cbb2e8;font-size:10px;font-weight:800;transition:transform .18s,filter .18s,box-shadow .18s}
+.order-staff-actions button:active{transform:scale(.97)}
+.order-staff-actions .order-action-primary{border-color:#8e58c7;background:linear-gradient(110deg,#8b45d8,#612ab4);color:#fff;box-shadow:0 5px 16px #803dd733}
+.order-staff-actions .order-action-danger{border-color:#71404c;background:#27151c;color:#f0a8b7}
+.order-staff-actions .order-action-quiet{background:#17131e}
+.bybit-order{position:relative;overflow:hidden;border-radius:18px;background:linear-gradient(145deg,#1b1624,#100f17);box-shadow:0 12px 30px #0004;animation:zenvex-rise .42s both;transition:transform .22s,border-color .22s,box-shadow .22s}
+.bybit-order:hover{transform:translateY(-2px);border-color:#8055a8;box-shadow:0 15px 32px #0005,0 0 16px #9b59ff13}
+.bybit-order-top{padding-bottom:11px;border-bottom:1px solid #332840}
+.bybit-order-grid>div{padding:9px 8px;border:1px solid #30253d;border-radius:11px;background:#15121c}
+.bybit-order-grid>div b{font-variant-numeric:tabular-nums}
+.p2p-create-panel{position:relative;overflow:hidden;border-radius:22px;background:radial-gradient(ellipse at 100% 0%,#9b59ff20,transparent 48%),linear-gradient(145deg,#1a1523,#100f17);box-shadow:0 16px 36px #0004;animation:zenvex-rise .5s both}
+.p2p-create-panel .primary-button{box-shadow:0 8px 20px #853edb35;transition:transform .2s,box-shadow .2s}
+.p2p-create-panel .primary-button:active{transform:scale(.985)}
+.p2p-side-switch button{transition:background .2s,color .2s,transform .2s}
+.p2p-ad-card{border-radius:18px;box-shadow:0 10px 24px #0003;transition:transform .22s,border-color .22s,box-shadow .22s}
+.p2p-ad-card:hover{transform:translateY(-3px);border-color:#8255aa;box-shadow:0 15px 30px #0005,0 0 17px #9b59ff13}
+@media(max-width:390px){.pair-swap-icon,.pair-swap-v5,.p2p-home-brand .pair-swap-icon{width:16px!important;height:16px!important}.p2p-home-brand>.brand-mark-v7{width:66px;height:66px}.order-staff-actions button{font-size:9px;padding:7px 9px}}
+@media(prefers-reduced-motion:reduce){.profile-hero,.profile-rank-card,.profile-kpi-grid>div,.profile-menu-list,.official-bot-card,.profile-avatar-large,.bybit-order,.p2p-create-panel,.p2p-ad-card,.brand-mark-v7{animation:none!important;transition:none!important}}
