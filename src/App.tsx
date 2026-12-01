@@ -228,6 +228,21 @@ function App() {
 
   const showNotice = (message: string) => { setNotice(message); window.setTimeout(() => setNotice(''), 2800) }
   const createServerOrder = (offer: Offer) => { setOrderOffer(offer); setOrderRubAmount('') }
+  const submitServerOrder = async () => {
+    if(!orderOffer || orderSubmitting) return
+    const rub=Number(orderRubAmount.replace(',','.')),price=Number(orderOffer.price)
+    const minRub=Number(orderOffer.min_amount)*price,maxRub=Math.min(Number(orderOffer.max_amount),Number(orderOffer.available_amount))*price
+    const usdt=Number((rub/price).toFixed(6))
+    if(!Number.isFinite(rub)||rub<=0||rub<minRub||rub>maxRub||usdt<Number(orderOffer.min_amount)||usdt>Number(orderOffer.max_amount)||usdt>Number(orderOffer.available_amount)){showNotice('Сумма должна быть в пределах '+money(minRub)+'–'+money(maxRub)+' ₽');return}
+    setOrderSubmitting(true)
+    try {
+      await apiRequest('/api/orders','POST',{offer_id:orderOffer.id,amount:usdt})
+      const [o,r]=await Promise.all([apiRequest('/api/offers'),apiRequest('/api/orders')])
+      setOffers(o.offers||[]);setServerOrders(r.orders||[]);setTab('Ордера');setOrderOffer(null);setOrderRubAmount('')
+      showNotice('Ордер создан: '+money(usdt,4)+' USDT · '+money(rub)+' ₽')
+    } catch(error:any){showNotice('Ошибка заявки: '+(error.message||'API'))}
+    finally{setOrderSubmitting(false)}
+  }
   const publishOffer = async () => {
     const price=Number(offerPrice.replace(',','.')), minRub=Number(offerMin.replace(',','.')), maxRub=Number(offerMax.replace(',','.')), availableRub=Number(offerAvailable.replace(',','.'))
     if (![price,minRub,maxRub,availableRub].every(n=>Number.isFinite(n)&&n>0) || maxRub<minRub || availableRub<minRub) { showNotice('Проверь курс, RUB-лимиты и доступный объём'); return }
@@ -428,6 +443,16 @@ function App() {
     <nav className="bottom-nav" aria-label="Основная навигация">{navItems.map(({label,icon:Icon})=><button key={label} className={tab===label?'active':''} aria-current={tab===label?'page':undefined} onClick={()=>{setTab(label);setShowFaq(false)}}><Icon size={19}/><span>{label==='Объявления'?'P2P':label}</span></button>)}</nav>
 
 
+    {orderOffer&&<div className="zenvex-modal-backdrop order-amount-backdrop" onClick={()=>setOrderOffer(null)}><section className="zenvex-order-amount-modal" onClick={e=>e.stopPropagation()}>
+      <button className="zenvex-modal-close" onClick={()=>setOrderOffer(null)} aria-label="Закрыть"><X size={18}/></button>
+      <span className="section-kicker">ZENVEX · P2P ORDER</span><h2>{orderOffer.side==='sell'?'Купить USDT':'Продать USDT'}</h2><p className="order-amount-subtitle">Предложение от @{orderOffer.owner_username||'telegram_user'}</p>
+      <div className="order-amount-rate"><span>Курс за 1 USDT</span><b>{money(Number(orderOffer.price),2)} RUB</b></div>
+      <label className="order-amount-label">Сумма в RUB</label><input className="market-input order-rub-input" value={orderRubAmount} onChange={e=>setOrderRubAmount(e.target.value)} inputMode="decimal" placeholder="Введи сумму в рублях"/>
+      <div className="order-amount-conversion"><span>Ты получишь / передашь</span><b>{Number(orderRubAmount.replace(',','.'))>0?money(Number((Number(orderRubAmount.replace(',','.'))/Number(orderOffer.price)).toFixed(6)),4)+' USDT':'— USDT'}</b></div>
+      <p className="order-amount-limits">Лимиты: {money(Number(orderOffer.min_amount)*Number(orderOffer.price))} – {money(Math.min(Number(orderOffer.max_amount),Number(orderOffer.available_amount))*Number(orderOffer.price))} RUB · доступно {money(Number(orderOffer.available_amount),4)} USDT</p>
+      <button className="primary-button" disabled={orderSubmitting||!orderRubAmount.trim()} onClick={()=>void submitServerOrder()}>{orderSubmitting?'Создаём ордер…':'Создать ордер'} <ArrowRight size={16}/></button>
+      <p className="order-detail-disclaimer">Создание ордера не означает оплату. Сумма и статус будут видны в карточке сделки.</p>
+    </section></div>}
     {selectedOrder&&<div className="zenvex-modal-backdrop order-detail-backdrop" onClick={()=>setSelectedOrder(null)}><section className="zenvex-order-detail" onClick={e=>e.stopPropagation()}>
       <div className="order-detail-header"><div><span className="section-kicker">ZENVEX · P2P ORDER</span><h2>Ордер №{selectedOrder.id}</h2><small>USDT / RUB · {selectedOrder.status==='created'?'Ожидает принятия':selectedOrder.status==='accepted'?'Ожидает оплаты':selectedOrder.status==='paid'?'Оплата отмечена':selectedOrder.status==='completed'?'Завершён':selectedOrder.status==='cancelled'?'Отменён':'Апелляция'}</small></div><button className="zenvex-modal-close" onClick={()=>setSelectedOrder(null)} aria-label="Закрыть"><X size={18}/></button></div>
       <div className="order-detail-summary"><div><small>Сумма RUB</small><b>{money(Number(selectedOrder.amount)*Number(selectedOrder.price))} RUB</b></div><div><small>Курс</small><b>{money(Number(selectedOrder.price))} RUB</b></div><div><small>Количество</small><b>{money(Number(selectedOrder.amount),4)} USDT</b></div></div>
