@@ -206,9 +206,23 @@ async function route(req, res) {
       const result = await pool.query(`SELECT telegram_id,first_name,username,role,created_at FROM ex24_users ORDER BY created_at DESC LIMIT 100`)
       return send(res,200,{ok:true,users:result.rows})
     }
-    if (req.method === 'GET' && req.url === '/api/offers') {
-      const result = await pool.query(`SELECT o.*, u.first_name AS owner_name FROM ex24_offers o JOIN ex24_users u ON u.telegram_id=o.owner_id WHERE o.status='active' ORDER BY o.created_at DESC LIMIT 100`)
+    if (req.method === 'GET' && req.url.startsWith('/api/offers')) {
+      const url = new URL(req.url, 'http://localhost')
+      const mine = url.searchParams.get('mine') === '1'
+      if (mine && !['operator','admin','superadmin'].includes(user.role)) return send(res,403,{ok:false,code:'STAFF_REQUIRED'})
+      const result = mine
+        ? await pool.query(`SELECT o.*, u.first_name AS owner_name FROM ex24_offers o JOIN ex24_users u ON u.telegram_id=o.owner_id WHERE o.owner_id=$1 ORDER BY o.created_at DESC LIMIT 100`,[user.id])
+        : await pool.query(`SELECT o.*, u.first_name AS owner_name FROM ex24_offers o JOIN ex24_users u ON u.telegram_id=o.owner_id WHERE o.status='active' ORDER BY o.created_at DESC LIMIT 100`)
       return send(res, 200, { ok: true, offers: result.rows })
+    }
+    const offerStatusMatch = req.url.match(/^\\/api\\/offers\\/(\\d+)\\/status$/)
+    if (req.method === 'POST' && offerStatusMatch) {
+      if (!['operator','admin','superadmin'].includes(user.role)) return send(res,403,{ok:false,code:'STAFF_REQUIRED'})
+      const b = await readBody(req)
+      if (!['active','paused','closed'].includes(b.status)) return send(res,400,{ok:false,code:'INVALID_STATUS'})
+      const updated = await pool.query('UPDATE ex24_offers SET status=$1 WHERE id=$2 AND owner_id=$3 RETURNING *',[b.status,offerStatusMatch[1],user.id])
+      if (!updated.rows.length) return send(res,404,{ok:false,code:'OFFER_NOT_FOUND_OR_NOT_OWNED'})
+      return send(res,200,{ok:true,offer:updated.rows[0]})
     }
     if (req.method === 'POST' && req.url === '/api/offers') {
       if (!['operator','admin','superadmin'].includes(user.role)) return send(res, 403, { ok: false, code: 'ROLE_REQUIRED' })
