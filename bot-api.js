@@ -36,8 +36,17 @@ CREATE TABLE IF NOT EXISTS ex24_users (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 ALTER TABLE ex24_users ADD COLUMN IF NOT EXISTS uid BIGINT;
-CREATE SEQUENCE IF NOT EXISTS ex24_user_uid_seq START WITH 11;
-SELECT setval('ex24_user_uid_seq', GREATEST(10, COALESCE((SELECT MAX(uid) FROM ex24_users WHERE uid >= 11),10)), true);
+CREATE OR REPLACE FUNCTION ex24_generate_uid() RETURNS BIGINT LANGUAGE plpgsql AS $
+DECLARE candidate BIGINT;
+BEGIN
+  PERFORM pg_advisory_xact_lock(824202612);
+  LOOP
+    candidate := 11 + floor(random() * 999999989)::BIGINT;
+    EXIT WHEN NOT EXISTS (SELECT 1 FROM ex24_users WHERE uid=candidate);
+  END LOOP;
+  RETURN candidate;
+END;
+$;
 UPDATE ex24_users SET uid=1 WHERE telegram_id='${OWNER_ID}';
 WITH reserved_admins AS (
   SELECT telegram_id, ROW_NUMBER() OVER (ORDER BY created_at,telegram_id) AS slot
@@ -46,8 +55,8 @@ WITH reserved_admins AS (
 )
 UPDATE ex24_users u SET uid=reserved_admins.slot+1
 FROM reserved_admins WHERE u.telegram_id=reserved_admins.telegram_id;
-UPDATE ex24_users SET uid=nextval('ex24_user_uid_seq') WHERE uid IS NULL;
-ALTER TABLE ex24_users ALTER COLUMN uid SET DEFAULT nextval('ex24_user_uid_seq');
+UPDATE ex24_users SET uid=ex24_generate_uid() WHERE uid IS NULL;
+ALTER TABLE ex24_users ALTER COLUMN uid SET DEFAULT ex24_generate_uid();
 ALTER TABLE ex24_users ALTER COLUMN uid SET NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS ex24_users_uid_unique ON ex24_users(uid);
 CREATE TABLE IF NOT EXISTS ex24_offers (
@@ -297,7 +306,7 @@ async function authenticate(req) {
   if (!pool) return { ...user, role: user.id === OWNER_ID ? 'superadmin' : 'user', phone: null, databaseReady: false }
   const result = await pool.query(
     `INSERT INTO ex24_users (telegram_id, first_name, username, role, referral_code, uid)
-     VALUES ($1,$2,$3,$4,$5,CASE WHEN $1=$6 THEN 1 ELSE nextval('ex24_user_uid_seq') END)
+     VALUES ($1,$2,$3,$4,$5,CASE WHEN $1=$6 THEN 1 ELSE ex24_generate_uid() END)
      ON CONFLICT (telegram_id) DO UPDATE SET first_name=EXCLUDED.first_name, username=EXCLUDED.username,
        referral_code=COALESCE(ex24_users.referral_code,EXCLUDED.referral_code),
        uid=CASE WHEN ex24_users.telegram_id=$1 AND $1=$6 THEN 1 ELSE ex24_users.uid END,
@@ -331,7 +340,7 @@ async function handleUpdate(update) {
       await telegram('sendMessage', { chat_id: message.chat.id, text: 'Формат: /grantadmin TELEGRAM_ID' })
       return
     }
-    const changed = await pool.query("UPDATE ex24_users u SET role='admin', uid=COALESCE((SELECT n FROM generate_series(2,10) n WHERE NOT EXISTS (SELECT 1 FROM ex24_users x WHERE x.uid=n AND x.telegram_id<>u.telegram_id) ORDER BY n LIMIT 1),nextval('ex24_user_uid_seq')), updated_at=now() WHERE telegram_id=$1 RETURNING telegram_id, first_name, uid", [targetId])
+    const changed = await pool.query("UPDATE ex24_users u SET role='admin', uid=COALESCE((SELECT n FROM generate_series(2,10) n WHERE NOT EXISTS (SELECT 1 FROM ex24_users x WHERE x.uid=n AND x.telegram_id<>u.telegram_id) ORDER BY n LIMIT 1),ex24_generate_uid()), updated_at=now() WHERE telegram_id=$1 RETURNING telegram_id, first_name, uid", [targetId])
     await telegram('sendMessage', { chat_id: message.chat.id, text: changed.rowCount ? 'Права администратора выданы: ' + changed.rows[0].first_name + ' (' + targetId + ')' : 'Пользователь не найден. Пусть сначала запустит бота командой /start.' })
     return
   }
