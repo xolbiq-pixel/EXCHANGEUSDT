@@ -1455,3 +1455,17 @@ html,body,#root{background:#040d1d!important;color:#f4f9ff!important}
 .home-wallet-actions .p2p-wallet-button{position:relative;z-index:6;pointer-events:auto!important;touch-action:manipulation;cursor:pointer}
 .wallet-action-backdrop{z-index:100200!important;pointer-events:auto!important}
 .wallet-action-modal,.wallet-action-modal button{pointer-events:auto!important}
+
+
+/* Order card alignment and in-tab order chat visibility */
+.orders-page .bybit-order-row{padding:18px 16px!important;overflow:hidden}
+.orders-page .bybit-order-title{align-items:flex-start;flex-wrap:wrap;row-gap:8px}
+.orders-page .bybit-order-title>b{line-height:1.35}
+.orders-page .bybit-order-title .order-state{flex:0 0 auto;white-space:nowrap}
+.orders-page .bybit-order-values{grid-template-columns:minmax(0,1.15fr) minmax(0,.8fr) minmax(0,1fr);align-items:start;gap:8px}
+.orders-page .bybit-order-values>div{min-width:0}
+.orders-page .bybit-order-values small{line-height:1.35;min-height:2.5em}
+.orders-page .bybit-order-values b{display:block;line-height:1.35;overflow-wrap:anywhere}
+.order-detail-backdrop{z-index:2147483000!important;position:fixed!important;inset:0!important;align-items:flex-end!important;padding:0!important}
+.order-detail-backdrop .zenvex-order-detail{width:min(100%,560px);max-height:calc(100dvh - env(safe-area-inset-top));padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+@media(max-width:390px){.orders-page .bybit-order-values{grid-template-columns:1fr 1fr}.orders-page .bybit-order-values>div:last-child{grid-column:1/-1}.orders-page .bybit-order-values small{min-height:0}}
