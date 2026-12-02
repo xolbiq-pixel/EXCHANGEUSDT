@@ -1944,3 +1944,14 @@ body:has(.order-amount-backdrop){overflow:hidden!important}
 .rating-score-picker button.active{color:#ffd166;text-shadow:0 0 15px #ffd16655}
 .rating-modal>.primary-button{width:100%;justify-content:center}
 @media(max-width:390px){.zenvex-maker-card{padding:13px!important}.maker-price-strip b{font-size:25px}.maker-facts-grid{gap:7px}.maker-facts-grid>div{padding:9px}.maker-facts-grid b{font-size:10px}.maker-card-footer{align-items:flex-start;flex-direction:column}.maker-card-footer>button{width:100%}.maker-profile-link{padding:7px 8px}.order-card-actions .order-open-button{margin-left:0}}
+
+
+.rating-anonymous-toggle{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:12px 0 16px;padding:13px 14px;border:1px solid #285477;border-radius:13px;background:#0b2038;cursor:pointer}
+.rating-anonymous-copy{display:flex;flex-direction:column;gap:4px}
+.rating-anonymous-copy b{color:#eaf6ff;font-size:13px}
+.rating-anonymous-copy small{color:#91abc4;font-size:10px;line-height:1.35}
+.rating-anonymous-toggle input{position:absolute;opacity:0;width:1px;height:1px}
+.rating-toggle-track{position:relative;flex:0 0 46px;width:46px;height:26px;border-radius:99px;background:#33475d;transition:background .18s}
+.rating-toggle-track:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .18s}
+.rating-anonymous-toggle input:checked+.rating-toggle-track{background:#087edc}
+.rating-anonymous-toggle input:checked+.rating-toggle-track:after{transform:translateX(20px)}
