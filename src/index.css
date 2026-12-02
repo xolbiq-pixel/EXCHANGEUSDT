@@ -1437,3 +1437,10 @@ html,body,#root{background:#040d1d!important;color:#f4f9ff!important}
 .home-wallet-foot{display:flex;align-items:center;gap:7px;margin-top:13px;color:#8da9c9;font-size:10px;line-height:1.4}
 .home-wallet-foot svg{flex:0 0 auto;color:#64d7ff}
 @media(max-width:390px){.home-wallet-card{padding:14px;border-radius:19px}.home-wallet-balance{padding:13px}.home-wallet-balance strong{font-size:30px}.home-wallet-actions{gap:8px}}
+
+
+/* Clean wallet presentation and recognizable Tether mark */
+.home-wallet-mode{display:none!important}
+.home-wallet-token{width:58px!important;height:58px!important;flex:0 0 58px;border:0!important;border-radius:50%!important;padding:3px;background:linear-gradient(145deg,#2fc69b,#168566)!important;box-shadow:0 5px 20px #26a17b45!important}
+.home-wallet-token svg{display:block;width:100%;height:100%}
+.home-wallet-balance strong{font-variant-numeric:tabular-nums}
