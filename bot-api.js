@@ -64,6 +64,10 @@ ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS fee_rate NUMERIC(8,6) NOT NULL 
 ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS fee_amount NUMERIC(18,6) NOT NULL DEFAULT 0;
 ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS escrow_amount NUMERIC(18,6) NOT NULL DEFAULT 0;
 ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS escrow_status TEXT NOT NULL DEFAULT 'none';
+ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS cancel_requested_by TEXT;
+ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS cancel_requested_at TIMESTAMPTZ;
+ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS cancel_request_expires_at TIMESTAMPTZ;
+CREATE INDEX IF NOT EXISTS ex24_orders_cancel_request_idx ON ex24_orders(status,cancel_request_expires_at);
 UPDATE ex24_orders SET expires_at=created_at + interval '45 minutes' WHERE expires_at IS NULL AND status IN ('created','accepted');
 CREATE INDEX IF NOT EXISTS ex24_orders_expiry_idx ON ex24_orders(status,expires_at);
 CREATE TABLE IF NOT EXISTS ex24_p2p_fees (id BIGSERIAL PRIMARY KEY, order_id BIGINT NOT NULL UNIQUE REFERENCES ex24_orders(id), amount NUMERIC(18,6) NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now());
@@ -682,34 +686,56 @@ async function route(req, res) {
     if (req.method === 'POST' && orderActionMatch) {
       const b = await readBody(req), action = String(b.action || '')
       const client = await pool.connect()
+      let notify = null
       try {
         await client.query('BEGIN')
         const found = await client.query('SELECT * FROM ex24_orders WHERE id=$1 FOR UPDATE',[orderActionMatch[1]])
         if (!found.rows.length) { await client.query('ROLLBACK'); return send(res,404,{ok:false,code:'ORDER_NOT_FOUND'}) }
         const order = found.rows[0]
         if (![order.buyer_id,order.seller_id].includes(user.id)) { await client.query('ROLLBACK'); return send(res,403,{ok:false,code:'NOT_ORDER_PARTICIPANT'}) }
-        let next = null
-        if (action === 'accept' && user.id === order.seller_id && order.status === 'created') next = 'accepted'
-        else if (action === 'mark_paid' && user.id === order.buyer_id && order.status === 'accepted') next = 'paid'
-        else if (action === 'complete' && user.id === order.seller_id && order.status === 'paid') next = 'completed'
-        else if (action === 'cancel' && ['created','accepted'].includes(order.status)) next = 'cancelled'
-        else if (action === 'appeal' && ['created','accepted','paid'].includes(order.status)) next = 'disputed'
-        else { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'ACTION_NOT_ALLOWED'}) }
-        if (action === 'cancel') {
-          await client.query("UPDATE ex24_offers SET available_amount=available_amount+$1, status=CASE WHEN deleted_at IS NULL THEN 'active' ELSE status END WHERE id=$2",[order.amount,order.offer_id])
-        }
-        if (action === 'complete') {
+        const otherId = user.id===order.buyer_id ? order.seller_id : order.buyer_id
+        let updated
+        if (action === 'accept' && user.id === order.seller_id && order.status === 'created') {
+          updated = await client.query("UPDATE ex24_orders SET status='accepted',updated_at=now() WHERE id=$1 RETURNING *",[order.id])
+        } else if (action === 'mark_paid' && user.id === order.buyer_id && order.status === 'accepted') {
+          updated = await client.query("UPDATE ex24_orders SET status='paid',updated_at=now() WHERE id=$1 RETURNING *",[order.id])
+        } else if (action === 'complete' && user.id === order.seller_id && order.status === 'paid' && !order.cancel_requested_at) {
           if (order.escrow_status !== 'held' || Number(order.escrow_amount) < Number(order.amount)) { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'ESCROW_NOT_HELD'}) }
           const fee = Number((Number(order.amount)*0.001).toFixed(6)), buyerCredit = Number((Number(order.amount)-fee).toFixed(6))
           await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[order.buyer_id])
           await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.buyer_id,buyerCredit])
           await client.query('INSERT INTO ex24_p2p_fees(order_id,amount) VALUES($1,$2)',[order.id,fee])
           await client.query("UPDATE ex24_orders SET escrow_status='released',fee_amount=$2 WHERE id=$1",[order.id,fee])
+          updated = await client.query("UPDATE ex24_orders SET status='completed',updated_at=now() WHERE id=$1 RETURNING *",[order.id])
+        } else if (action === 'cancel' && ['created','accepted'].includes(order.status)) {
+          await client.query("UPDATE ex24_offers SET available_amount=available_amount+$1,status=CASE WHEN deleted_at IS NULL THEN 'active' ELSE status END WHERE id=$2",[order.amount,order.offer_id])
+          await client.query("UPDATE ex24_orders SET escrow_status=CASE WHEN escrow_status='held' THEN 'refunded' ELSE escrow_status END WHERE id=$1",[order.id])
+          updated = await client.query("UPDATE ex24_orders SET status='cancelled',cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1 RETURNING *",[order.id])
+          await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[order.id,user.id,'Ордер отменён участником до отметки об оплате.'])
+        } else if (action === 'cancel_request' && order.status === 'paid' && !order.cancel_requested_at) {
+          updated = await client.query("UPDATE ex24_orders SET cancel_requested_by=$2,cancel_requested_at=now(),cancel_request_expires_at=now()+interval '24 hours',updated_at=now() WHERE id=$1 RETURNING *",[order.id,user.id])
+          const who = user.username ? '@'+user.username : user.first_name
+          await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[order.id,user.id,'Участник '+who+' запросил отмену ордера. Подтверди или отклони запрос в карточке сделки. Если ответа не будет, ордер автоматически отменится через 24 часа.'])
+          notify={to:otherId,text:'⚠️ ZENVEX · Запрос отмены ордера №'+order.id+'\nКонтрагент запросил отмену сделки. Открой ордер в мини-приложении и подтверди или отклони запрос. При отсутствии ответа ордер автоматически отменится через 24 часа.'}
+        } else if (action === 'cancel_approve' && order.status === 'paid' && order.cancel_requested_at && order.cancel_requested_by !== user.id) {
+          await client.query("UPDATE ex24_offers SET available_amount=available_amount+$1,status=CASE WHEN deleted_at IS NULL THEN 'active' ELSE status END WHERE id=$2",[order.amount,order.offer_id])
+          await client.query("UPDATE ex24_orders SET escrow_status=CASE WHEN escrow_status='held' THEN 'refunded' ELSE escrow_status END WHERE id=$1",[order.id])
+          updated = await client.query("UPDATE ex24_orders SET status='cancelled',cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1 RETURNING *",[order.id])
+          await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[order.id,user.id,'Запрос отмены подтверждён. Ордер отменён, резерв возвращён в объявление.'])
+          notify={to:otherId,text:'✅ Запрос отмены ордера №'+order.id+' подтверждён. Сделка отменена.'}
+        } else if (action === 'cancel_reject' && order.status === 'paid' && order.cancel_requested_at && order.cancel_requested_by !== user.id) {
+          updated = await client.query("UPDATE ex24_orders SET cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1 RETURNING *",[order.id])
+          await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[order.id,user.id,'Запрос отмены отклонён. Ордер продолжает работу в статусе «Оплата отмечена».'])
+          notify={to:otherId,text:'↩️ Запрос отмены ордера №'+order.id+' отклонён. Сделка продолжается.'}
+        } else if (action === 'appeal' && ['created','accepted','paid'].includes(order.status)) {
+          updated = await client.query("UPDATE ex24_orders SET status='disputed',updated_at=now() WHERE id=$1 RETURNING *",[order.id])
+        } else {
+          await client.query('ROLLBACK')
+          return send(res,409,{ok:false,code:'ACTION_NOT_ALLOWED'})
         }
-        if (action === 'cancel') await client.query("UPDATE ex24_orders SET escrow_status=CASE WHEN escrow_status='held' THEN 'refunded' ELSE escrow_status END WHERE id=$1",[order.id])
-        const updated = await client.query('UPDATE ex24_orders SET status=$1,updated_at=now() WHERE id=$2 RETURNING *',[next,order.id])
-        await client.query('INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,$2,$3,$4)',[user.id,'order_action',String(order.id),JSON.stringify({action,from:order.status,to:next})])
+        await client.query('INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,$2,$3,$4)',[user.id,'order_action',String(order.id),JSON.stringify({action,from:order.status,to:updated.rows[0].status})])
         await client.query('COMMIT')
+        if (notify) { try { await telegram('sendMessage',{chat_id:notify.to,text:notify.text}) } catch(error) { console.warn('ORDER_CANCEL_NOTIFY_FAILED',error.message) } }
         return send(res,200,{ok:true,order:updated.rows[0]})
       } catch(error) {
         await client.query('ROLLBACK')
@@ -768,7 +794,7 @@ async function expireP2POrders() {
   const client = await pool.connect()
   try {
     await client.query('BEGIN')
-    const expired = await client.query("SELECT * FROM ex24_orders WHERE status IN ('created','accepted') AND expires_at IS NOT NULL AND expires_at<=now() LIMIT 50 FOR UPDATE SKIP LOCKED")
+    const expired = await client.query("SELECT * FROM ex24_orders WHERE ((status IN ('created','accepted') AND expires_at IS NOT NULL AND expires_at<=now()) OR (status='paid' AND cancel_request_expires_at IS NOT NULL AND cancel_request_expires_at<=now())) LIMIT 50 FOR UPDATE SKIP LOCKED")
     for (const order of expired.rows) {
       if (order.escrow_status === 'held' && Number(order.escrow_amount)>0) {
         await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[order.seller_id])
@@ -776,8 +802,11 @@ async function expireP2POrders() {
       }
       await client.query("UPDATE ex24_offers SET available_amount=available_amount+$1,status=CASE WHEN deleted_at IS NULL THEN 'active' ELSE status END WHERE id=$2",[order.amount,order.offer_id])
       await client.query("UPDATE ex24_orders SET status='cancelled',escrow_status=CASE WHEN escrow_status='held' THEN 'refunded' ELSE escrow_status END,updated_at=now() WHERE id=$1",[order.id])
-      await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[order.id,order.seller_id,'Время оплаты истекло. Ордер автоматически отменён, резерв тестовых USDT возвращён продавцу.'])
-      await client.query("INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,'order_auto_expired',$2,$3)",[order.seller_id,String(order.id),JSON.stringify({reason:'45_minute_timeout'})])
+      const cancelRequestExpired = order.status === 'paid' && order.cancel_request_expires_at && new Date(order.cancel_request_expires_at).getTime() <= Date.now()
+      await client.query("UPDATE ex24_orders SET status='cancelled',escrow_status=CASE WHEN escrow_status='held' THEN 'refunded' ELSE escrow_status END,cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1",[order.id])
+      const expiryMessage = cancelRequestExpired ? 'Срок ответа на запрос отмены истёк. Ордер автоматически отменён через 24 часа.' : 'Время оплаты истекло. Ордер автоматически отменён, резерв тестовых USDT возвращён продавцу.'
+      await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[order.id,order.seller_id,expiryMessage])
+      await client.query("INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,'order_auto_expired',$2,$3)",[order.seller_id,String(order.id),JSON.stringify({reason:cancelRequestExpired?'cancel_request_24_hour_timeout':'45_minute_timeout'})])
     }
     await client.query('COMMIT')
   } catch (error) { await client.query('ROLLBACK'); console.error('P2P_ORDER_EXPIRY_FAILED:',error.message) } finally { client.release() }
