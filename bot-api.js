@@ -138,6 +138,13 @@ CREATE TABLE IF NOT EXISTS ex24_wallet_transactions (
 ALTER TABLE ex24_wallet_transactions DROP CONSTRAINT IF EXISTS ex24_wallet_transactions_kind_check;
 ALTER TABLE ex24_wallet_transactions ADD CONSTRAINT ex24_wallet_transactions_kind_check CHECK (kind IN ('test_credit','test_withdraw','transfer_in','transfer_out'));
 CREATE INDEX IF NOT EXISTS ex24_wallet_tx_user_idx ON ex24_wallet_transactions(telegram_id,created_at DESC);
+CREATE TABLE IF NOT EXISTS ex24_wallet_contacts (
+  owner_id TEXT NOT NULL REFERENCES ex24_users(telegram_id) ON DELETE CASCADE,
+  contact_id TEXT NOT NULL REFERENCES ex24_users(telegram_id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY(owner_id,contact_id),
+  CHECK(owner_id <> contact_id)
+);
 CREATE TABLE IF NOT EXISTS ex24_audit_log (
   id BIGSERIAL PRIMARY KEY, actor_id TEXT NOT NULL, action TEXT NOT NULL,
   target_id TEXT, details JSONB NOT NULL DEFAULT '{}', created_at TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -451,6 +458,25 @@ async function route(req, res) {
       const available = Number(account.rows[0]?.test_balance||0)
       const inOrders = Number(escrow.rows[0]?.in_orders||0)
       return send(res,200,{ok:true,network:'SIMULATOR',asset:'TEST USDT',uid:account.rows[0]?.uid,balance:available.toFixed(6),available_balance:available.toFixed(6),in_orders:inOrders.toFixed(6),total_balance:(available+inOrders).toFixed(6),transactions:history.rows})
+    }
+    if (req.method === 'GET' && req.url === '/api/wallet/contacts') {
+      const contacts = await pool.query('SELECT u.uid,u.first_name,c.created_at FROM ex24_wallet_contacts c JOIN ex24_users u ON u.telegram_id=c.contact_id WHERE c.owner_id=$1 ORDER BY lower(u.first_name),u.uid',[user.id])
+      return send(res,200,{ok:true,contacts:contacts.rows})
+    }
+    if (req.method === 'POST' && req.url === '/api/wallet/contacts') {
+      const b=await readBody(req), targetUid=Number(b.uid)
+      if(!Number.isSafeInteger(targetUid)||targetUid<1) return send(res,400,{ok:false,code:'INVALID_UID'})
+      const recipient=await pool.query('SELECT telegram_id,uid,first_name FROM ex24_users WHERE uid=$1 LIMIT 1',[targetUid])
+      if(!recipient.rowCount) return send(res,404,{ok:false,code:'RECIPIENT_NOT_FOUND',message:'Пользователь с таким UID не найден'})
+      if(recipient.rows[0].telegram_id===user.id) return send(res,400,{ok:false,code:'SELF_CONTACT',message:'Нельзя добавить собственный UID'})
+      await pool.query('INSERT INTO ex24_wallet_contacts(owner_id,contact_id) VALUES($1,$2) ON CONFLICT(owner_id,contact_id) DO NOTHING',[user.id,recipient.rows[0].telegram_id])
+      return send(res,200,{ok:true,contact:{uid:recipient.rows[0].uid,first_name:recipient.rows[0].first_name}})
+    }
+    const contactDelete=req.url.match(/^\/api\/wallet\/contacts\/(\d+)$/)
+    if(req.method==='DELETE'&&contactDelete){
+      const targetUid=Number(contactDelete[1])
+      const removed=await pool.query('DELETE FROM ex24_wallet_contacts c USING ex24_users u WHERE c.contact_id=u.telegram_id AND c.owner_id=$1 AND u.uid=$2 RETURNING u.uid',[user.id,targetUid])
+      return send(res,200,{ok:true,deleted:!!removed.rowCount})
     }
     if (req.method === 'POST' && req.url === '/api/wallet/test-credit') {
       const b=await readBody(req), amount=safeNumber(b.amount)
