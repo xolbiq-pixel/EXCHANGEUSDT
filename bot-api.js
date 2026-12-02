@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS ex24_users (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 ALTER TABLE ex24_users ADD COLUMN IF NOT EXISTS uid BIGINT;
-CREATE OR REPLACE FUNCTION ex24_generate_uid() RETURNS BIGINT LANGUAGE plpgsql AS $
+CREATE OR REPLACE FUNCTION ex24_generate_uid() RETURNS BIGINT LANGUAGE plpgsql AS $uidfn$
 DECLARE candidate BIGINT;
 BEGIN
   PERFORM pg_advisory_xact_lock(824202612);
@@ -46,7 +46,7 @@ BEGIN
   END LOOP;
   RETURN candidate;
 END;
-$;
+$uidfn$;
 UPDATE ex24_users SET uid=1 WHERE telegram_id='${OWNER_ID}';
 WITH reserved_admins AS (
   SELECT telegram_id, ROW_NUMBER() OVER (ORDER BY created_at,telegram_id) AS slot
@@ -55,14 +55,14 @@ WITH reserved_admins AS (
 )
 UPDATE ex24_users u SET uid=reserved_admins.slot+1
 FROM reserved_admins WHERE u.telegram_id=reserved_admins.telegram_id;
-DO $
+DO $uiddo$
 DECLARE pending_user RECORD;
 BEGIN
   FOR pending_user IN SELECT telegram_id FROM ex24_users WHERE uid IS NULL ORDER BY created_at,telegram_id LOOP
     UPDATE ex24_users SET uid=ex24_generate_uid() WHERE telegram_id=pending_user.telegram_id;
   END LOOP;
 END;
-$;
+$uiddo$;
 ALTER TABLE ex24_users ALTER COLUMN uid SET DEFAULT ex24_generate_uid();
 ALTER TABLE ex24_users ALTER COLUMN uid SET NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS ex24_users_uid_unique ON ex24_users(uid);
