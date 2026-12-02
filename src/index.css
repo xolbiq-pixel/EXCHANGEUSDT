@@ -1498,3 +1498,56 @@ html,body,#root{background:#040d1d!important;color:#f4f9ff!important}
 .wallet-action-page-card .primary-button{width:100%;min-height:54px;margin-top:18px;justify-content:center;border-radius:15px}
 .wallet-action-page-card .order-detail-disclaimer{margin:14px 2px 0;color:#829ab7;font-size:10px;line-height:1.55}
 @media(max-width:420px){.wallet-action-page{padding-left:0!important;padding-right:0!important}.wallet-action-page-card{padding:19px 15px 22px;border-radius:20px}.wallet-action-page-card h2{font-size:25px}.wallet-network-row{padding:13px 11px}.wallet-network-row>b{font-size:13px}}
+
+
+/* Global mobile polish: prevent iOS input auto-zoom and keep forms clear of keyboard */
+input,textarea,select{font-size:16px!important}
+input,textarea,select,button{-webkit-tap-highlight-color:transparent}
+.offer-composer-backdrop{
+  position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;
+  z-index:2147483000!important;display:flex!important;align-items:flex-start!important;
+  justify-content:center!important;overflow-y:auto!important;overscroll-behavior:contain!important;
+  padding:calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 14px)!important;
+  background:rgba(2,8,19,.88)!important;backdrop-filter:blur(12px)!important;
+  -webkit-backdrop-filter:blur(12px)!important;box-sizing:border-box!important;
+}
+.offer-composer-modal{
+  position:relative!important;flex:0 0 auto!important;width:min(100%,560px)!important;
+  max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 26px)!important;
+  height:auto!important;min-height:0!important;margin:0 auto!important;
+  overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;
+  -webkit-overflow-scrolling:touch!important;scroll-padding-block:24px!important;
+  padding:18px 15px calc(24px + env(safe-area-inset-bottom))!important;
+  border:1px solid rgba(67,155,224,.55)!important;border-radius:22px!important;
+  background:radial-gradient(ellipse at 90% 0%,rgba(0,132,255,.18),transparent 44%),linear-gradient(155deg,#102744,#09182d 70%,#081326)!important;
+  box-shadow:0 22px 65px rgba(0,0,0,.55)!important;transform:none!important;
+}
+.offer-composer-modal .order-detail-header{position:sticky;top:-18px;z-index:3;margin:-18px -15px 14px!important;padding:18px 56px 14px 15px!important;background:linear-gradient(180deg,#102744 80%,rgba(16,39,68,.96))!important;border-bottom:1px solid rgba(100,175,226,.18)!important}
+.offer-composer-modal .order-detail-header h2{font-size:22px!important;line-height:1.2!important}
+.offer-composer-modal .zenvex-modal-close{top:12px!important;right:12px!important;z-index:4!important}
+.offer-composer-modal .p2p-create-panel{width:100%!important;min-width:0!important;margin:0!important;padding:14px!important;overflow:visible!important;border:1px solid rgba(73,143,198,.35)!important;border-radius:17px!important;background:rgba(5,18,35,.58)!important}
+.offer-composer-modal .p2p-create-panel label{display:block!important;margin:14px 0 7px!important;font-size:12px!important;line-height:1.35!important;color:#c5d9ee!important}
+.offer-composer-modal .market-input{display:block!important;width:100%!important;min-width:0!important;min-height:50px!important;padding:13px 14px!important;font-size:16px!important;line-height:1.35!important;border:1px solid rgba(55,151,219,.58)!important;border-radius:13px!important;background:#071a30!important;color:#f3f8ff!important;box-shadow:none!important}
+.offer-composer-modal textarea.market-input{min-height:112px!important;resize:vertical!important}
+.offer-composer-modal .market-input::placeholder{color:#8198b5!important;opacity:1}
+.offer-composer-modal .offer-form-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+.offer-composer-modal .offer-form-grid>div{min-width:0!important}
+.offer-composer-modal .amount-convert-hint{display:block!important;min-height:18px;margin:6px 2px 0!important;font-size:11px!important;line-height:1.35!important;color:#72cfff!important;overflow-wrap:anywhere}
+.offer-composer-modal .p2p-side-switch{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin:0 0 14px!important}
+.offer-composer-modal .p2p-side-switch button{min-width:0!important;min-height:44px!important;padding:9px 7px!important;font-size:12px!important;line-height:1.25!important}
+.offer-composer-modal .offer-form-actions{display:flex!important;flex-direction:column!important;gap:9px!important;margin-top:18px!important}
+.offer-composer-modal .offer-form-actions button{width:100%!important;min-height:50px!important;justify-content:center!important}
+.app-shell:has(.offer-composer-backdrop) .bottom-nav{display:none!important}
+.app-shell:has(.offer-composer-backdrop) .footer-note{display:none!important}
+@media(max-width:390px){
+  .offer-composer-backdrop{padding-left:9px!important;padding-right:9px!important}
+  .offer-composer-modal{padding-left:11px!important;padding-right:11px!important}
+  .offer-composer-modal .p2p-create-panel{padding:11px!important}
+  .offer-composer-modal .offer-form-grid{gap:8px!important}
+  .offer-composer-modal .offer-form-grid>div label{min-height:30px}
+  .offer-composer-modal .market-input{padding:12px!important}
+}
+@media(max-height:620px){
+  .offer-composer-backdrop{padding-top:6px!important;padding-bottom:6px!important}
+  .offer-composer-modal{max-height:calc(100dvh - 12px)!important}
+}
