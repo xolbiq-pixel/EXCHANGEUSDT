@@ -1448,3 +1448,10 @@ html,body,#root{background:#040d1d!important;color:#f4f9ff!important}
 
 .home-wallet-token{width:46px!important;height:46px!important;flex:0 0 46px!important;padding:0!important;border-radius:50%!important;overflow:hidden!important;background:transparent!important;box-shadow:none!important}
 .home-wallet-token svg{display:block;width:46px!important;height:46px!important;overflow:visible}
+
+
+/* Ensure wallet controls remain tappable inside Telegram Mini App */
+.home-wallet-card,.home-wallet-actions{position:relative;z-index:5;pointer-events:auto}
+.home-wallet-actions .p2p-wallet-button{position:relative;z-index:6;pointer-events:auto!important;touch-action:manipulation;cursor:pointer}
+.wallet-action-backdrop{z-index:100200!important;pointer-events:auto!important}
+.wallet-action-modal,.wallet-action-modal button{pointer-events:auto!important}
