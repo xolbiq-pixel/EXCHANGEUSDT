@@ -685,7 +685,7 @@ async function route(req, res) {
         if (target.rows[0].telegram_id === OWNER_ID) { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'OWNER_UID_LOCKED'}) }
         let nextUid = Number(target.rows[0].uid)
         if (b.assigned) {
-          const slot = await client.query('SELECT n AS uid FROM generate_series(2,10) AS n WHERE NOT EXISTS (SELECT 1 FROM ex24_users WHERE uid=n) ORDER BY n LIMIT 1')
+          const slot = await client.query('SELECT slot AS uid FROM generate_series(2,10) AS slots(slot) WHERE NOT EXISTS (SELECT 1 FROM ex24_users WHERE uid=slot) ORDER BY slot LIMIT 1')
           if (!slot.rowCount) { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'ADMIN_UID_POOL_FULL'}) }
           nextUid = Number(slot.rows[0].uid)
         } else if (nextUid >= 2 && nextUid <= 10) {
