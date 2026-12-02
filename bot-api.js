@@ -649,7 +649,7 @@ async function route(req, res) {
     if (req.method === 'GET' && req.url === '/api/admin/users') {
       if (!['admin','superadmin'].includes(user.role)) return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
       const result = await pool.query(`
-        SELECT u.telegram_id,u.first_name,u.username,u.role,u.level_override,COALESCE(u.level_override,CASE WHEN COALESCE(s.turnover_rub,0)>10000000 THEN 'VIP' WHEN COALESCE(s.turnover_rub,0)>=5000000 THEN 'Эксперт' WHEN COALESCE(s.turnover_rub,0)>=1000000 THEN 'Опытный' ELSE 'Новичок' END) AS effective_level,u.verified_maker_override,u.created_at,
+        SELECT u.telegram_id,u.uid,u.first_name,u.username,u.role,u.level_override,COALESCE(u.level_override,CASE WHEN COALESCE(s.turnover_rub,0)>10000000 THEN 'VIP' WHEN COALESCE(s.turnover_rub,0)>=5000000 THEN 'Эксперт' WHEN COALESCE(s.turnover_rub,0)>=1000000 THEN 'Опытный' ELSE 'Новичок' END) AS effective_level,u.verified_maker_override,u.created_at,
           COALESCE(s.turnover_rub,0)::numeric(24,2) AS turnover_rub,
           (COALESCE(s.turnover_rub,0)/90)::numeric(24,2) AS turnover_usdt,
           COALESCE(s.completed_orders,0)::int AS completed_orders,
@@ -670,6 +670,91 @@ async function route(req, res) {
       if (!['admin','superadmin'].includes(user.role)) return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
       const result = await pool.query(`SELECT o.*, b.first_name AS buyer_name, s.first_name AS seller_name FROM ex24_orders o JOIN ex24_users b ON b.telegram_id=o.buyer_id JOIN ex24_users s ON s.telegram_id=o.seller_id ORDER BY o.created_at DESC LIMIT 200`)
       return send(res,200,{ok:true,orders:result.rows})
+    }
+    const adminUidMatch = req.url.match(/^\/api\/admin\/users\/(\d+)\/admin-uid$/)
+    if (req.method === 'POST' && adminUidMatch) {
+      if (user.role !== 'superadmin') return send(res,403,{ok:false,code:'SUPERADMIN_REQUIRED'})
+      const b = await readBody(req)
+      if (typeof b.assigned !== 'boolean') return send(res,400,{ok:false,code:'INVALID_ADMIN_UID_ACTION'})
+      const client = await pool.connect()
+      try {
+        await client.query('BEGIN')
+        await client.query('SELECT pg_advisory_xact_lock(824202612)')
+        const target = await client.query('SELECT telegram_id,uid FROM ex24_users WHERE telegram_id=$1 FOR UPDATE',[adminUidMatch[1]])
+        if (!target.rowCount) { await client.query('ROLLBACK'); return send(res,404,{ok:false,code:'USER_NOT_FOUND'}) }
+        if (target.rows[0].telegram_id === OWNER_ID) { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'OWNER_UID_LOCKED'}) }
+        let nextUid = Number(target.rows[0].uid)
+        if (b.assigned) {
+          const slot = await client.query('SELECT n AS uid FROM generate_series(2,10) AS n WHERE NOT EXISTS (SELECT 1 FROM ex24_users WHERE uid=n) ORDER BY n LIMIT 1')
+          if (!slot.rowCount) { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'ADMIN_UID_POOL_FULL'}) }
+          nextUid = Number(slot.rows[0].uid)
+        } else if (nextUid >= 2 && nextUid <= 10) {
+          const generated = await client.query('SELECT ex24_generate_uid() AS uid')
+          nextUid = Number(generated.rows[0].uid)
+        }
+        await client.query('UPDATE ex24_users SET uid=$1,updated_at=now() WHERE telegram_id=$2',[nextUid,adminUidMatch[1]])
+        await client.query('INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,$2,$3,$4)',[user.id,'admin_uid_changed',adminUidMatch[1],JSON.stringify({assigned:b.assigned,uid:nextUid,previous_uid:Number(target.rows[0].uid)})])
+        await client.query('COMMIT')
+        return send(res,200,{ok:true,uid:nextUid,assigned:nextUid>=2&&nextUid<=10})
+      } catch(error) {
+        await client.query('ROLLBACK')
+        throw error
+      } finally { client.release() }
+    }
+    const appealResolveMatch = req.url.match(/^\/api\/admin\/orders\/(\d+)\/resolve$/)
+    if (req.method === 'POST' && appealResolveMatch) {
+      if (user.role !== 'superadmin') return send(res,403,{ok:false,code:'SUPERADMIN_REQUIRED'})
+      const b = await readBody(req), winner = String(b.winner||'')
+      if (!['buyer','seller'].includes(winner)) return send(res,400,{ok:false,code:'INVALID_APPEAL_WINNER'})
+      const client = await pool.connect()
+      let recipients = []
+      try {
+        await client.query('BEGIN')
+        const found = await client.query('SELECT * FROM ex24_orders WHERE id=$1 FOR UPDATE',[appealResolveMatch[1]])
+        if (!found.rowCount) { await client.query('ROLLBACK'); return send(res,404,{ok:false,code:'ORDER_NOT_FOUND'}) }
+        const order = found.rows[0]
+        if (order.status !== 'disputed') { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'ORDER_NOT_ON_APPEAL'}) }
+        if (order.escrow_status !== 'held' || Number(order.escrow_amount) < Number(order.amount) || Number(order.escrow_amount) <= 0) {
+          await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'ESCROW_NOT_HELD'})
+        }
+        const amount = Number(order.escrow_amount)
+        let fee = 0, finalStatus = 'cancelled', message = ''
+        if (winner === 'buyer') {
+          const feeRate = Number(order.fee_rate || 0.002)
+          fee = Number((Number(order.amount)*feeRate).toFixed(6))
+          const buyerCredit = Number((amount-fee).toFixed(6))
+          if (buyerCredit < 0) { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'INVALID_APPEAL_AMOUNT'}) }
+          await client.query("INSERT INTO ex24_users (telegram_id,first_name,role) VALUES ($1,'Владелец ZENVEX','superadmin') ON CONFLICT (telegram_id) DO UPDATE SET role='superadmin'",[OWNER_ID])
+          await client.query('INSERT INTO ex24_wallet_accounts(telegram_id) VALUES($1),($2) ON CONFLICT(telegram_id) DO NOTHING',[order.buyer_id,OWNER_ID])
+          const feeRecord = await client.query('INSERT INTO ex24_p2p_fees(order_id,amount) VALUES($1,$2) ON CONFLICT(order_id) DO NOTHING RETURNING id',[order.id,fee])
+          if (!feeRecord.rowCount) { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'ORDER_FEE_ALREADY_POSTED'}) }
+          await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.buyer_id,buyerCredit])
+          if (fee>0) await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[OWNER_ID,fee])
+          finalStatus = 'completed'
+          message = 'Апелляция рассмотрена главным администратором в пользу покупателя. Зарезервированные USDT перечислены покупателю за вычетом комиссии биржи.'
+        } else {
+          await client.query('INSERT INTO ex24_wallet_accounts(telegram_id) VALUES($1) ON CONFLICT(telegram_id) DO NOTHING',[order.seller_id])
+          await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.seller_id,amount])
+          await client.query("UPDATE ex24_offers SET available_amount=available_amount+$1,status=CASE WHEN deleted_at IS NULL THEN 'active' ELSE status END,updated_at=now() WHERE id=$2",[order.amount,order.offer_id])
+          message = 'Апелляция рассмотрена главным администратором в пользу продавца. Зарезервированные USDT возвращены продавцу, объявление восстановлено.'
+        }
+        await client.query("UPDATE ex24_orders SET status=$2,escrow_status=$3,fee_amount=$4,cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1",[order.id,finalStatus,winner==='buyer'?'released':'refunded',fee])
+        await client.query('INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)',[order.id,user.id,message])
+        await client.query('INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,$2,$3,$4)',[user.id,'appeal_resolved',String(order.id),JSON.stringify({winner,amount,fee,status:finalStatus,buyer_id:order.buyer_id,seller_id:order.seller_id})])
+        await client.query('COMMIT')
+        recipients = [
+          {id:order.buyer_id,text:winner==='buyer'?'✅ Апелляция по ордеру №'+order.id+' решена в вашу пользу. Средства зачислены на ваш баланс.':'Апелляция по ордеру №'+order.id+' решена в пользу продавца. Зарезервированные средства возвращены продавцу.'},
+          {id:order.seller_id,text:winner==='seller'?'✅ Апелляция по ордеру №'+order.id+' решена в вашу пользу. Зарезервированные USDT возвращены на ваш баланс.':'Апелляция по ордеру №'+order.id+' решена в пользу покупателя. Средства перечислены покупателю.'}
+        ]
+        for (const recipient of recipients) {
+          try { await telegram('sendMessage',{chat_id:recipient.id,text:recipient.text+'\n\nОткрой чат ордера для подробностей.',reply_markup:{inline_keyboard:[[{text:'Открыть ордер',url:'https://t.me/ZENVEXagent?startapp=order_'+order.id}]]}}) }
+          catch(error) { console.warn('APPEAL_RESOLUTION_NOTIFY_FAILED',recipient.id,error.message) }
+        }
+        return send(res,200,{ok:true,order_id:order.id,winner,status:finalStatus,fee})
+      } catch(error) {
+        await client.query('ROLLBACK')
+        throw error
+      } finally { client.release() }
     }
     const verifiedMakerMatch = req.url.match(/^\/api\/admin\/users\/(\d+)\/verified-maker$/)
     if (req.method === 'POST' && verifiedMakerMatch) {
