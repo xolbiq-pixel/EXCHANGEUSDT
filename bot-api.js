@@ -782,6 +782,26 @@ async function route(req, res) {
         throw error
       } finally { client.release() }
     }
+    const appealResumeMatch = req.url.match(/^\/api\/admin\/orders\/(\d+)\/resume$/)
+    if (req.method === 'POST' && appealResumeMatch) {
+      if (user.role !== 'superadmin') return send(res,403,{ok:false,code:'SUPERADMIN_REQUIRED'})
+      const client=await pool.connect()
+      try {
+        await client.query('BEGIN')
+        const found=await client.query('SELECT * FROM ex24_orders WHERE id=$1 FOR UPDATE',[appealResumeMatch[1]])
+        if(!found.rowCount){await client.query('ROLLBACK');return send(res,404,{ok:false,code:'ORDER_NOT_FOUND'})}
+        const order=found.rows[0]
+        if(order.status!=='disputed'){await client.query('ROLLBACK');return send(res,409,{ok:false,code:'ORDER_NOT_ON_APPEAL'})}
+        if(order.escrow_status!=='held'||Number(order.escrow_amount)<Number(order.amount)||Number(order.escrow_amount)<=0){await client.query('ROLLBACK');return send(res,409,{ok:false,code:'ESCROW_NOT_HELD'})}
+        const updated=await client.query("UPDATE ex24_orders SET status='accepted',cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1 RETURNING *",[order.id])
+        await client.query('INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)',[order.id,user.id,'Главный администратор вернул ордер в работу после рассмотрения апелляции. Резерв USDT остаётся замороженным.'])
+        await client.query('INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,$2,$3,$4)',[user.id,'appeal_resumed',String(order.id),JSON.stringify({escrow_status:order.escrow_status,escrow_amount:order.escrow_amount})])
+        await client.query('COMMIT')
+        for(const recipientId of [order.buyer_id,order.seller_id]){try{await telegram('sendMessage',{chat_id:recipientId,text:'↩️ Ордер №'+order.id+' возвращён главным администратором в работу. Открой чат сделки для продолжения.',reply_markup:{inline_keyboard:[[{text:'Открыть ордер',url:'https://t.me/ZENVEXagent?startapp=order_'+order.id}]]}})}catch(error){console.warn('APPEAL_RESUME_NOTIFY_FAILED',recipientId,error.message)}}
+        return send(res,200,{ok:true,order:updated.rows[0]})
+      }catch(error){await client.query('ROLLBACK');throw error}
+      finally{client.release()}
+    }
     const verifiedMakerMatch = req.url.match(/^\/api\/admin\/users\/(\d+)\/verified-maker$/)
     if (req.method === 'POST' && verifiedMakerMatch) {
       if (user.role !== 'superadmin') return send(res,403,{ok:false,code:'SUPERADMIN_REQUIRED'})
