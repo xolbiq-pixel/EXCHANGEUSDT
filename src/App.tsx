@@ -236,12 +236,12 @@ function App() {
     if(!window.confirm('Удалить отзыв по ордеру №'+review.order_id+'? Он исчезнет из рейтинга пользователя.'))return
     setAdminReviewDeleting(review.id)
     try{
-      await apiRequest('/api/admin/reviews/'+review.id,'DELETE')
+      const removed=await apiRequest('/api/admin/reviews/'+review.id,'DELETE')
       const remaining=adminReviews.filter(r=>r.id!==review.id)
       setAdminReviews(remaining)
-      const avg=remaining.length?remaining.reduce((sum,r)=>sum+Number(r.score),0)/remaining.length:0
-      setAdminUsers(prev=>prev.map(u=>u.telegram_id===adminReviewUserId?{...u,rating_average:avg.toFixed(2),rating_count:remaining.length}:u))
-      if(ownReviewsOpen&&adminReviewUserId===authUser?.id){setOwnReviews(prev=>prev.filter(r=>r.id!==review.id));setProfileStats(prev=>({...prev,rating_average:avg,rating_count:remaining.length}))}
+      const avg=Number(removed.rating_average||0),count=Number(removed.rating_count||0)
+      setAdminUsers(prev=>prev.map(u=>u.telegram_id===adminReviewUserId?{...u,rating_average:avg.toFixed(2),rating_count:count}:u))
+      if(adminReviewUserId===authUser?.id){setOwnReviews(prev=>prev.filter(r=>r.id!==review.id));setProfileStats(prev=>({...prev,rating_average:avg,rating_count:count}))}
       showNotice('Отзыв удалён из рейтинга')
     }catch(e:any){showNotice('Не удалось удалить отзыв: '+(e.message||'ошибка'))}
     finally{setAdminReviewDeleting(null)}
