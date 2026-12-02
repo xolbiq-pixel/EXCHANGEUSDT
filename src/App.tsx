@@ -40,7 +40,6 @@ function App() {
   const [notice, setNotice] = useState('')
   const [walletAction, setWalletAction] = useState<'deposit'|'withdraw'|null>(null)
   const [walletBalance,setWalletBalance]=useState(0)
-  const [walletNetwork,setWalletNetwork]=useState<any>(null)
   const [walletAmount,setWalletAmount]=useState('10')
   const [walletDestination,setWalletDestination]=useState('')
   const [walletBusy,setWalletBusy]=useState(false)
@@ -181,7 +180,7 @@ function App() {
     const timer=window.setInterval(refresh,30000)
     return()=>{alive=false;window.clearInterval(timer)}
   },[authStatus])
-  const refreshWallet=async()=>{try{const [w,n]=await Promise.all([apiRequest('/api/wallet'),apiRequest('/api/network/shasta')]);setWalletBalance(Number(w.balance||0));setWalletNetwork(n)}catch(e:any){showNotice('Кошелёк: '+(e.message||'ошибка API'))}}
+  const refreshWallet=async()=>{try{const w=await apiRequest('/api/wallet');setWalletBalance(Number(w.balance||0))}catch(e:any){showNotice('Кошелёк: '+(e.message||'ошибка API'))}}
   useEffect(()=>{if(authStatus==='verified')void refreshWallet()},[authStatus])
   const submitWalletTestAction=async()=>{const amount=Number(walletAmount.replace(',','.'));if(!Number.isFinite(amount)||amount<=0){showNotice('Введи корректную сумму USDT');return}if(walletAction==='withdraw'&&!walletDestination.trim()){showNotice('Укажи тестовый адрес-получатель');return}setWalletBusy(true);try{const r=await apiRequest(walletAction==='deposit'?'/api/wallet/test-credit':'/api/wallet/test-withdraw','POST',walletAction==='deposit'?{amount}:{amount,destination:walletDestination.trim()});setWalletBalance(Number(r.balance||0));await refreshWallet();setWalletAmount('10');setWalletDestination('');showNotice(walletAction==='deposit'?'Тестовый баланс пополнен':'Тестовое списание выполнено');setWalletAction(null)}catch(e:any){showNotice('Операция не выполнена: '+(e.message||'API'))}finally{setWalletBusy(false)}}
   const openPublicProfile=async(id?:string)=>{
