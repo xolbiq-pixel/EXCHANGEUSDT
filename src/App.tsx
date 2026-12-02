@@ -237,8 +237,11 @@ function App() {
     setAdminReviewDeleting(review.id)
     try{
       await apiRequest('/api/admin/reviews/'+review.id,'DELETE')
-      setAdminReviews(prev=>prev.filter(r=>r.id!==review.id))
-      setAdminUsers(prev=>prev.map(u=>u.telegram_id===adminReviewUserId?{...u,rating_count:Math.max(0,u.rating_count-1)}:u))
+      const remaining=adminReviews.filter(r=>r.id!==review.id)
+      setAdminReviews(remaining)
+      const avg=remaining.length?remaining.reduce((sum,r)=>sum+Number(r.score),0)/remaining.length:0
+      setAdminUsers(prev=>prev.map(u=>u.telegram_id===adminReviewUserId?{...u,rating_average:avg.toFixed(2),rating_count:remaining.length}:u))
+      if(ownReviewsOpen&&adminReviewUserId===authUser?.id){setOwnReviews(prev=>prev.filter(r=>r.id!==review.id));setProfileStats(prev=>({...prev,rating_average:avg,rating_count:remaining.length}))}
       showNotice('Отзыв удалён из рейтинга')
     }catch(e:any){showNotice('Не удалось удалить отзыв: '+(e.message||'ошибка'))}
     finally{setAdminReviewDeleting(null)}
