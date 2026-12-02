@@ -316,9 +316,9 @@ function App() {
   const renderExchange = () => {
     return <section className="page-section trading-home">
       <section className="home-wallet-card">
-        <div className="home-wallet-top"><div><span className="section-kicker">ZENVEX WALLET · TRC20</span><h2>Мой кошелёк</h2></div><span className="home-wallet-mode"><i/> DEMO MODE</span></div>
-        <div className="home-wallet-balance"><div><small>ОБЩИЙ БАЛАНС</small><strong>— <em>USDT</em></strong><span>Баланс появится после подключения реального кошелька</span></div><div className="home-wallet-token">₮</div></div>
-        <div className="home-wallet-stats"><div><small>ДОСТУПНО</small><b>— USDT</b></div><div><small>В ОРДЕРАХ</small><b>— USDT</b></div></div>
+        <div className="home-wallet-top"><div><span className="section-kicker">ZENVEX WALLET · TRC20</span><h2>Мой кошелёк</h2></div></div>
+        <div className="home-wallet-balance"><div><small>ОБЩИЙ БАЛАНС</small><strong>0.00 <em>USDT</em></strong><span>Баланс USDT</span></div><div className="home-wallet-token" aria-label="Tether USD"><svg viewBox="0 0 64 64" role="img" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#26A17B"/><path fill="#fff" d="M17 16h30v7H35.5v5.1c8.5.4 14.8 1.8 14.8 3.5v5.1c0 1.9-8.1 3.4-18.3 3.4s-18.3-1.5-18.3-3.4v-5.1c0-1.7 6.3-3.1 14.8-3.5V23H17v-7Zm15 13.1c-8.2 0-14.8 1-14.8 2.2s6.6 2.2 14.8 2.2 14.8-1 14.8-2.2-6.6-2.2-14.8-2.2Zm-14.8 7.1v2.2c0 1.2 6.6 2.2 14.8 2.2s14.8-1 14.8-2.2v-2.2c-3.6 1.4-9.2 2.1-14.8 2.1s-11.2-.7-14.8-2.1Z"/></svg></div></div>
+        <div className="home-wallet-stats"><div><small>ДОСТУПНО</small><b>0.00 USDT</b></div><div><small>В ОРДЕРАХ</small><b>0.00 USDT</b></div></div>
         <div className="home-wallet-actions">
           <button className="p2p-wallet-button deposit" onClick={()=>setWalletAction('deposit')}><ArrowDownToLine size={19}/><span><b>Депозит</b><small>Пополнить USDT</small></span><ChevronRight size={17}/></button>
           <button className="p2p-wallet-button withdraw" onClick={()=>setWalletAction('withdraw')}><ArrowUpFromLine size={19}/><span><b>Вывод</b><small>Вывести USDT</small></span><ChevronRight size={17}/></button>
