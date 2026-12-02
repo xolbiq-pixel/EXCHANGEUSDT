@@ -584,8 +584,9 @@ async function route(req, res) {
         const review=found.rows[0]
         await client.query('UPDATE ex24_order_ratings SET deleted_at=now() WHERE id=$1',[review.id])
         await client.query('INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,$2,$3,$4)',[user.id,'review_deleted',String(review.id),JSON.stringify({rated_user_id:review.rated_user_id,rater_id:review.rater_id,order_id:review.order_id,score:review.score,comment:review.comment})])
+        const summary=await client.query('SELECT COALESCE(AVG(score),0)::numeric(3,2) AS rating_average,COUNT(*)::int AS rating_count FROM ex24_order_ratings WHERE rated_user_id=$1 AND deleted_at IS NULL',[review.rated_user_id])
         await client.query('COMMIT')
-        return send(res,200,{ok:true,deleted_review_id:Number(review.id),rated_user_id:review.rated_user_id})
+        return send(res,200,{ok:true,deleted_review_id:Number(review.id),rated_user_id:review.rated_user_id,rating_average:Number(summary.rows[0]?.rating_average||0),rating_count:Number(summary.rows[0]?.rating_count||0)})
       } catch(error) { await client.query('ROLLBACK'); throw error } finally { client.release() }
     }
     const publicProfileMatch=req.url.match(/^\/api\/users\/(\d+)\/profile$/)
