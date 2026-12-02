@@ -147,6 +147,26 @@ CREATE TABLE IF NOT EXISTS ex24_wallet_contacts (
   PRIMARY KEY(owner_id,contact_id),
   CHECK(owner_id <> contact_id)
 );
+CREATE TABLE IF NOT EXISTS ex24_tron_deposit_addresses (
+  id BIGSERIAL PRIMARY KEY,
+  telegram_id TEXT NOT NULL UNIQUE REFERENCES ex24_users(telegram_id) ON DELETE CASCADE,
+  address TEXT NOT NULL UNIQUE,
+  network TEXT NOT NULL DEFAULT 'TRON_MAINNET' CHECK (network='TRON_MAINNET'),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_scanned_at TIMESTAMPTZ
+);
+CREATE TABLE IF NOT EXISTS ex24_tron_deposits (
+  id BIGSERIAL PRIMARY KEY,
+  telegram_id TEXT NOT NULL REFERENCES ex24_users(telegram_id) ON DELETE CASCADE,
+  address TEXT NOT NULL,
+  txid TEXT NOT NULL UNIQUE,
+  from_address TEXT NOT NULL,
+  amount NUMERIC(24,6) NOT NULL CHECK (amount > 0),
+  block_timestamp BIGINT,
+  status TEXT NOT NULL DEFAULT 'detected_uncredited' CHECK (status IN ('detected_uncredited','credited','ignored')),
+  detected_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ex24_tron_deposits_user_idx ON ex24_tron_deposits(telegram_id,detected_at DESC);
 CREATE TABLE IF NOT EXISTS ex24_audit_log (
   id BIGSERIAL PRIMARY KEY, actor_id TEXT NOT NULL, action TEXT NOT NULL,
   target_id TEXT, details JSONB NOT NULL DEFAULT '{}', created_at TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -464,6 +484,59 @@ async function route(req, res) {
       const available = Number(account.rows[0]?.test_balance||0)
       const inOrders = Number(escrow.rows[0]?.in_orders||0)
       return send(res,200,{ok:true,network:'SIMULATOR',asset:'TEST USDT',uid:account.rows[0]?.uid,balance:available.toFixed(6),available_balance:available.toFixed(6),in_orders:inOrders.toFixed(6),total_balance:(available+inOrders).toFixed(6),transactions:history.rows})
+    }
+    if (req.method === 'GET' && req.url === '/api/wallet/deposit-address') {
+      const address = await pool.query('SELECT address,network,created_at FROM ex24_tron_deposit_addresses WHERE telegram_id=$1',[user.id])
+      const deposits = await pool.query("SELECT txid,from_address,amount::text AS amount,block_timestamp,status,detected_at FROM ex24_tron_deposits WHERE telegram_id=$1 ORDER BY detected_at DESC LIMIT 50",[user.id])
+      return send(res,200,{ok:true,network:'TRON_MAINNET',asset:'USDT TRC20',address:address.rows[0]||null,deposits:deposits.rows,automatic_credit:false})
+    }
+    if (req.method === 'POST' && req.url === '/api/wallet/deposit-address') {
+      const b=await readBody(req), address=String(b.address||'').trim()
+      if(!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(address)) return send(res,400,{ok:false,code:'INVALID_TRON_ADDRESS'})
+      const existing=await pool.query('SELECT address FROM ex24_tron_deposit_addresses WHERE telegram_id=$1',[user.id])
+      if(existing.rowCount) {
+        if(existing.rows[0].address!==address) return send(res,409,{ok:false,code:'DEPOSIT_ADDRESS_ALREADY_SET',message:'Адрес уже закреплён за вашим UID. Замена отключена, чтобы не потерять историю депозитов.'})
+        return send(res,200,{ok:true,address:existing.rows[0].address,unchanged:true})
+      }
+      try {
+        const saved=await pool.query("INSERT INTO ex24_tron_deposit_addresses(telegram_id,address) VALUES($1,$2) RETURNING address,network,created_at",[user.id,address])
+        return send(res,201,{ok:true,address:saved.rows[0],automatic_credit:false})
+      } catch(error) {
+        if(error.code==='23505') return send(res,409,{ok:false,code:'ADDRESS_ALREADY_ASSIGNED',message:'Этот адрес уже закреплён за другим пользователем.'})
+        throw error
+      }
+    }
+    if (req.method === 'POST' && req.url === '/api/wallet/deposit-address/scan') {
+      const saved=await pool.query('SELECT address,last_scanned_at FROM ex24_tron_deposit_addresses WHERE telegram_id=$1',[user.id])
+      if(!saved.rowCount) return send(res,404,{ok:false,code:'DEPOSIT_ADDRESS_NOT_SET'})
+      if(saved.rows[0].last_scanned_at && Date.now()-new Date(saved.rows[0].last_scanned_at).getTime()<15000) return send(res,429,{ok:false,code:'SCAN_TOO_SOON',message:'Повторная проверка доступна через 15 секунд.'})
+      const address=saved.rows[0].address
+      const base=(process.env.TRONGRID_API_BASE_URL||'https://api.trongrid.io').replace(/\/$/,'')
+      const params=new URLSearchParams({only_confirmed:'true',only_to:'true',limit:'200',contract_address:'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'})
+      const headers={accept:'application/json'}
+      if(process.env.TRONGRID_API_KEY) headers['TRON-PRO-API-KEY']=process.env.TRONGRID_API_KEY
+      const response=await fetch(base+'/v1/accounts/'+encodeURIComponent(address)+'/transactions/trc20?'+params.toString(),{headers,signal:AbortSignal.timeout(12000)})
+      if(!response.ok) {
+        console.warn('TRON_DEPOSIT_SCAN_FAILED',response.status)
+        return send(res,502,{ok:false,code:'TRONGRID_UNAVAILABLE',message:'Не удалось получить историю TRON. Попробуйте позже.'})
+      }
+      const payload=await response.json()
+      const transfers=Array.isArray(payload.data)?payload.data:[]
+      let inserted=0
+      for(const item of transfers) {
+        if(item.type!=='Transfer'||item.to!==address||item.token_info?.address!=='TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'||item.success===false) continue
+        if(!/^[0-9]+$/.test(String(item.value||''))) continue
+        const amount=Number(item.value)/1e6
+        if(!Number.isFinite(amount)||amount<=0||!item.transaction_id) continue
+        const result=await pool.query(
+          "INSERT INTO ex24_tron_deposits(telegram_id,address,txid,from_address,amount,block_timestamp) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(txid) DO NOTHING RETURNING id",
+          [user.id,address,String(item.transaction_id),String(item.from||''),amount,Number(item.block_timestamp)||null]
+        )
+        inserted+=result.rowCount
+      }
+      await pool.query('UPDATE ex24_tron_deposit_addresses SET last_scanned_at=now() WHERE telegram_id=$1',[user.id])
+      const deposits=await pool.query("SELECT txid,from_address,amount::text AS amount,block_timestamp,status,detected_at FROM ex24_tron_deposits WHERE telegram_id=$1 ORDER BY detected_at DESC LIMIT 50",[user.id])
+      return send(res,200,{ok:true,network:'TRON_MAINNET',confirmed_only:true,detected_new:inserted,automatic_credit:false,deposits:deposits.rows})
     }
     if (req.method === 'GET' && req.url === '/api/wallet/contacts') {
       const contacts = await pool.query('SELECT u.uid,u.first_name,c.created_at FROM ex24_wallet_contacts c JOIN ex24_users u ON u.telegram_id=c.contact_id WHERE c.owner_id=$1 ORDER BY lower(u.first_name),u.uid',[user.id])
