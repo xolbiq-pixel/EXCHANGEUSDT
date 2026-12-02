@@ -1955,3 +1955,10 @@ body:has(.order-amount-backdrop){overflow:hidden!important}
 .rating-toggle-track:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .18s}
 .rating-anonymous-toggle input:checked+.rating-toggle-track{background:#087edc}
 .rating-anonymous-toggle input:checked+.rating-toggle-track:after{transform:translateX(20px)}
+
+
+.maker-deal-type{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding:8px 10px;border:1px solid #285579;border-radius:10px;background:#0a2039}
+.maker-deal-type>span:last-child{color:#7899b8;font-size:8px;font-weight:800;letter-spacing:.1em}
+.maker-deal-type>span:first-child{font-size:11px;font-weight:900;letter-spacing:.09em}
+.maker-deal-type-sell{color:#75dbb1}
+.maker-deal-type-buy{color:#77d9ff}
