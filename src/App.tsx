@@ -99,6 +99,7 @@ function App() {
   const [offerManagerTab, setOfferManagerTab] = useState<'market'|'open'>('market')
   const [orderOffer,setOrderOffer] = useState<Offer|null>(null)
   const [selectedOrder,setSelectedOrder] = useState<ServerOrder|null>(null)
+  const [,setOrderDetailsExpanded]=useState(false)
   const [startOrderHandled,setStartOrderHandled] = useState(false)
   const [ratingOrder,setRatingOrder] = useState<ServerOrder|null>(null)
   const [ratingScore,setRatingScore] = useState(5)
