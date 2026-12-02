@@ -151,6 +151,10 @@ CREATE TABLE IF NOT EXISTS ex24_audit_log (
   id BIGSERIAL PRIMARY KEY, actor_id TEXT NOT NULL, action TEXT NOT NULL,
   target_id TEXT, details JSONB NOT NULL DEFAULT '{}', created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+UPDATE ex24_orders o SET appeal_opened_by=COALESCE(
+  (SELECT a.actor_id FROM ex24_audit_log a WHERE a.target_id=o.id::text AND a.action='order_action' AND a.details->>'action'='appeal' ORDER BY a.created_at DESC LIMIT 1),
+  (SELECT a.actor_id FROM ex24_audit_log a WHERE a.target_id=o.id::text AND a.action='order_status_changed' AND a.details->>'status'='disputed' ORDER BY a.created_at DESC LIMIT 1)
+) WHERE o.status='disputed' AND o.appeal_opened_by IS NULL;
 CREATE INDEX IF NOT EXISTS ex24_offers_feed_idx ON ex24_offers(status, side, created_at DESC);
 CREATE INDEX IF NOT EXISTS ex24_orders_user_idx ON ex24_orders(buyer_id, seller_id, created_at DESC);
 ALTER TABLE ex24_users ADD COLUMN IF NOT EXISTS referral_code TEXT;
