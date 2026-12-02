@@ -511,7 +511,7 @@ function App() {
     <nav className="bottom-nav" aria-label="Основная навигация">{navItems.map(({label,icon:Icon})=><button key={label} className={tab===label?'active':''} aria-current={tab===label?'page':undefined} onClick={()=>{setTab(label);setWalletAction(null);setShowFaq(false)}}><Icon size={19}/><span>{label==='Объявления'?'P2P':label}</span></button>)}</nav>
 
 
-    {orderOffer&&<div className="zenvex-modal-backdrop order-amount-backdrop" onClick={()=>setOrderOffer(null)}><section className="zenvex-order-amount-modal" onClick={e=>e.stopPropagation()}>
+    {orderOffer&&createPortal(<div className="zenvex-modal-backdrop order-amount-backdrop" onClick={()=>setOrderOffer(null)}><section className="zenvex-order-amount-modal" onClick={e=>e.stopPropagation()}>
       <button className="zenvex-modal-close" onClick={()=>setOrderOffer(null)} aria-label="Закрыть"><X size={18}/></button>
       <span className="section-kicker">ZENVEX · P2P ORDER</span><h2>{orderOffer.side==='sell'?'Купить USDT':'Продать USDT'}</h2><p className="order-amount-subtitle">Предложение от @{orderOffer.owner_username||'telegram_user'}</p>
       <div className="order-amount-rate"><span>Курс за 1 USDT</span><b>{money(Number(orderOffer.price),2)} RUB</b></div>
@@ -520,7 +520,7 @@ function App() {
       <p className="order-amount-limits">Лимиты: {money(Number(orderOffer.min_amount)*Number(orderOffer.price),0)} – {money(Math.min(Number(orderOffer.max_amount),Number(orderOffer.available_amount))*Number(orderOffer.price),0)} RUB · доступно {money(Number(orderOffer.available_amount),4)} USDT</p>
       <button className="primary-button" disabled={orderSubmitting||!orderRubAmount.trim()} onClick={submitServerOrder}>{orderSubmitting?'Создаём ордер…':'Создать ордер'} <ArrowRight size={16}/></button>
       <p className="order-detail-disclaimer">Создание ордера не означает оплату. Сумма и статус будут видны в карточке сделки.</p>
-    </section></div>}
+    </section></div>,document.body)}
     {selectedOrder&&<div className="zenvex-modal-backdrop order-detail-backdrop" onClick={()=>setSelectedOrder(null)}><section className="zenvex-order-detail" onClick={e=>e.stopPropagation()}>
       <div className="order-detail-header"><div><span className="section-kicker">ZENVEX · P2P ORDER</span><h2>Ордер №{selectedOrder.id}</h2><small>USDT / RUB · {selectedOrder.status==='created'?'Ожидает принятия':selectedOrder.status==='accepted'?'Ожидает оплаты':selectedOrder.status==='paid'?'Оплата отмечена':selectedOrder.status==='completed'?'Завершён':selectedOrder.status==='cancelled'?'Отменён':'Апелляция'}</small></div><button className="zenvex-modal-close" onClick={()=>setSelectedOrder(null)} aria-label="Закрыть"><X size={18}/></button></div>
       <div className="order-detail-summary"><div><small>Сумма RUB</small><b>{money(Number(selectedOrder.amount)*Number(selectedOrder.price))} RUB</b></div><div><small>Курс</small><b>{money(Number(selectedOrder.price))} RUB</b></div><div><small>Количество</small><b>{money(Number(selectedOrder.amount),4)} USDT</b></div></div>
