@@ -315,6 +315,16 @@ function App() {
   const visibleOrders = serverOrders.filter(o=>orderFilter==='open'?['created','accepted','paid'].includes(o.status):orderFilter==='closed'?['completed','cancelled'].includes(o.status):o.status==='disputed')
   const renderExchange = () => {
     return <section className="page-section trading-home">
+      <section className="home-wallet-card">
+        <div className="home-wallet-top"><div><span className="section-kicker">ZENVEX WALLET · TRC20</span><h2>Мой кошелёк</h2></div><span className="home-wallet-mode"><i/> DEMO MODE</span></div>
+        <div className="home-wallet-balance"><div><small>ОБЩИЙ БАЛАНС</small><strong>— <em>USDT</em></strong><span>Баланс появится после подключения реального кошелька</span></div><div className="home-wallet-token">₮</div></div>
+        <div className="home-wallet-stats"><div><small>ДОСТУПНО</small><b>— USDT</b></div><div><small>В ОРДЕРАХ</small><b>— USDT</b></div></div>
+        <div className="home-wallet-actions">
+          <button className="p2p-wallet-button deposit" onClick={()=>setWalletAction('deposit')}><ArrowDownToLine size={19}/><span><b>Депозит</b><small>Пополнить USDT</small></span><ChevronRight size={17}/></button>
+          <button className="p2p-wallet-button withdraw" onClick={()=>setWalletAction('withdraw')}><ArrowUpFromLine size={19}/><span><b>Вывод</b><small>Вывести USDT</small></span><ChevronRight size={17}/></button>
+        </div>
+        <div className="home-wallet-foot"><ShieldCheck size={14}/> Реальные переводы пока не подключены</div>
+      </section>
       <div className="p2p-home-hero p2p-home-hero-clean">
         <div className="p2p-clean-kicker"><span className="p2p-live-dot"/> P2P MARKET <span className="p2p-clean-line"/></div>
         <div className="p2p-clean-title">
@@ -327,10 +337,6 @@ function App() {
           <span className="p2p-clean-swap" aria-label="обмен"><ArrowDownUp size={20}/></span>
           <span className="p2p-clean-currency"><b>₮</b><span>USDT</span></span>
           <span className="p2p-clean-network">TRON NETWORK · TRC20</span>
-        </div>
-        <div className="p2p-wallet-actions home-wallet-actions">
-          <button className="p2p-wallet-button deposit" onClick={()=>setWalletAction('deposit')}><ArrowDownToLine size={19}/><span><b>Депозит</b><small>Пополнить USDT</small></span><ChevronRight size={17}/></button>
-          <button className="p2p-wallet-button withdraw" onClick={()=>setWalletAction('withdraw')}><ArrowUpFromLine size={19}/><span><b>Вывод</b><small>Вывести USDT</small></span><ChevronRight size={17}/></button>
         </div>
         <div className="p2p-clean-bottom"><span>ПРЯМЫЕ СДЕЛКИ</span><span>ПРОЗРАЧНЫЕ УСЛОВИЯ</span><span>КОНТРОЛЬ ОРДЕРА</span></div>
       </div>
@@ -464,14 +470,6 @@ function App() {
     <div className="profile-hero"><div className="profile-avatar-large">{firstName.slice(0,1).toUpperCase()}</div><div className="profile-identity"><span className="section-kicker">PERSONAL ACCOUNT</span><h1>{firstName}</h1><p className="profile-username">@{authUser?.username||'telegram-user'}</p><p className="profile-user-id">TELEGRAM ID · {userId}</p></div><div className="profile-badges">{(profileStats.verified_maker||referralStats.verified_maker||authUser?.role==='superadmin')&&<button className="verified-maker-icon badge-trigger" title="Проверенный мейкер" aria-label="Проверенный мейкер" onClick={()=>setBadgeInfo('verified')}><VerifiedIcon size={18}/></button>}{['admin','superadmin'].includes(authUser?.role||'')&&<button className="staff-badge staff-admin badge-trigger" onClick={()=>setBadgeInfo('admin')}><AdminIcon/> ADMIN</button>}{authUser?.role==='operator'&&<span className="staff-badge staff-operator">◆ TEAM</span>}</div></div>
     <div className="profile-rank-card"><div><span className="section-kicker">ТВОЙ СТАТУС</span><b>{profileStats.level}</b><small>Репутация участника ZENVEX</small></div><div className="rank-symbol">✦</div></div>
     <div className="profile-kpi-grid"><div><small>ОБОРОТ</small><b>{money(Number(profileStats.turnover_usdt||profileStats.turnover_rub/90))} USDT</b></div><div><small>ЗАВЕРШЕНО</small><b>{profileStats.completed_orders}</b></div><div><small>РЕЙТИНГ</small><b>{profileStats.rating_count?Number(profileStats.rating_average).toFixed(1)+' ★':'—'}</b></div><div><small>ПРИГЛАШЕНО</small><b>{referralCount}</b></div></div>
-    <section className="profile-wallet-panel">
-      <div className="profile-wallet-heading"><div><span className="section-kicker">USDT · TRC20</span><h2>Кошелёк</h2><p>Управление пополнением и выводом</p></div><span className="profile-wallet-chip">DEMO MODE</span></div>
-      <div className="profile-wallet-actions">
-        <button className="p2p-wallet-button deposit" onClick={()=>setWalletAction('deposit')}><ArrowDownToLine size={19}/><span><b>Депозит</b><small>Пополнить USDT</small></span><ChevronRight size={17}/></button>
-        <button className="p2p-wallet-button withdraw" onClick={()=>setWalletAction('withdraw')}><ArrowUpFromLine size={19}/><span><b>Вывод</b><small>Отправить USDT</small></span><ChevronRight size={17}/></button>
-      </div>
-      <div className="profile-wallet-disclaimer"><ShieldCheck size={15}/> Реальные переводы пока не подключены. Балансы и транзакции не имитируются.</div>
-    </section>
     <div className="clean-section-head"><div><span className="section-kicker">ACCOUNT & SECURITY</span><h2>Аккаунт и помощь</h2></div></div>
     <div className="profile-menu-list">
       <button onClick={()=>{setSupportMessage("");setSupportOpen(true)}}><span className="profile-menu-icon"><Headphones size={19}/></span><span><b>Поддержка ZENVEX</b><small>Связаться с командой</small></span><ChevronRight size={18}/></button>
