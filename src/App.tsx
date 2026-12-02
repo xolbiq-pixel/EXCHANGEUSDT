@@ -300,10 +300,27 @@ function App() {
   useEffect(()=>{
     if(authStatus!=='verified'||startOrderHandled)return
     const startParam=(window.Telegram?.WebApp as any)?.initDataUnsafe?.start_param||''
-    const match=String(startParam).match(/^order_(\d+)$/)
+    const match=String(startParam).match(/^order_(\\d+)$/)
     if(!match)return
-    const target=serverOrders.find(o=>o.id===Number(match[1]))
-    if(target){setStartOrderHandled(true);void openOrder(target)}
+    const orderId=Number(match[1])
+    const target=serverOrders.find(o=>o.id===orderId)
+    if(target){
+      setStartOrderHandled(true)
+      setOrderFilter('open')
+      void openOrder(target)
+      return
+    }
+    if(serverOrders.length===0)return
+    setStartOrderHandled(true)
+    void (async()=>{
+      try{
+        const result=await apiRequest('/api/orders/'+orderId)
+        if(result.order){
+          setOrderFilter('open')
+          await openOrder(result.order as ServerOrder)
+        }else showNotice('Ордер не найден или у тебя нет доступа к этой сделке')
+      }catch(e:any){showNotice('Не удалось открыть ордер: '+(e.message||'ошибка загрузки'))}
+    })()
   },[authStatus,serverOrders,startOrderHandled])
   const refreshOrderMessages = async (id:number) => {
     try { const r=await apiRequest('/api/orders/'+id+'/messages'); setOrderMessages(r.messages||[]) } catch {}
