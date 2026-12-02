@@ -348,8 +348,8 @@ function App() {
     const webApp=window.Telegram?.WebApp as any
     const startParam=webApp?.initDataUnsafe?.start_param||''
     const queryOrderId=new URLSearchParams(window.location.search).get('order_id')||''
-    const match=String(startParam).match(/^order_(\\d+)$/)
-    const queryMatch=String(queryOrderId).match(/^(\\d+)$/)
+    const match=String(startParam).match(/^order_(\d+)$/)
+    const queryMatch=String(queryOrderId).match(/^(\d+)$/)
     const orderId=match?Number(match[1]):queryMatch?Number(queryMatch[1]):0
     if(!orderId)return
     setStartOrderHandled(true)
