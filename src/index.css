@@ -1986,3 +1986,119 @@ body:has(.order-amount-backdrop){overflow:hidden!important}
 .own-reviews-modal h2{margin:10px 0 16px;color:#f3f7ff;font-size:25px}
 .own-reviews-summary{display:flex;align-items:baseline;gap:10px;margin:0 0 18px;padding:15px 16px;border:1px solid rgba(69,173,239,.3);border-radius:15px;background:rgba(12,48,83,.52)}
 .own-reviews-summary b{font-size:30px;color:#6ddcff}.own-reviews-summary span{font-size:12px;color:#9db1ca}
+
+/* ZENVEX layout polish: consistent cards, compact profile and readable UID */
+.clean-profile{padding-top:18px!important}
+.clean-profile .profile-hero{
+  display:grid!important;grid-template-columns:58px minmax(0,1fr)!important;
+  align-items:center!important;gap:12px 14px!important;
+  padding:18px!important;border:1px solid #23618c!important;border-radius:22px!important;
+  background:linear-gradient(145deg,#12365a 0%,#0b2441 58%,#091b32 100%)!important;
+  box-shadow:0 12px 28px #020d1d66!important
+}
+.clean-profile .profile-avatar-large{grid-column:1;grid-row:1;width:58px!important;height:58px!important;min-width:58px!important;flex-basis:58px!important;border:1px solid #348ac0!important;border-radius:17px!important;background:linear-gradient(145deg,#2474a5,#123553)!important;color:#f2fbff!important;font-size:25px!important;box-shadow:0 6px 18px #007bcb2b!important}
+.clean-profile .profile-identity{grid-column:2;grid-row:1;min-width:0!important;width:100%;overflow:visible!important}
+.clean-profile .profile-identity .section-kicker{color:#74dfff!important;font-size:9px!important;letter-spacing:.14em!important}
+.clean-profile .profile-identity h1{margin:4px 0 3px!important;color:#f5faff!important;font-size:23px!important;line-height:1.12!important}
+.clean-profile .profile-identity .profile-username{margin:0!important;color:#b8d2e8!important;font-size:12px!important}
+.profile-id-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px;min-width:0}
+.clean-profile .profile-identity p.profile-user-id{margin:0!important;color:#9bbbd5!important;font-size:9px!important;font-weight:650!important;letter-spacing:.07em!important;line-height:1.3!important}
+.clean-profile .profile-hero .profile-badges{grid-column:1/-1;grid-row:2;display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0;margin:0!important}
+.clean-profile .profile-hero .staff-badge{margin:0!important}
+.clean-profile .uid-copy-button{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;
+  min-height:32px!important;margin:0!important;padding:6px 11px!important;
+  border:1px solid #38bdf8!important;border-radius:10px!important;
+  background:linear-gradient(135deg,#123e65,#0c2d4d)!important;
+  color:#e7f8ff!important;font-family:inherit!important;font-size:11px!important;
+  font-weight:850!important;line-height:1!important;letter-spacing:.06em!important;
+  box-shadow:inset 0 1px #ffffff18,0 4px 12px #001a2e66!important;cursor:pointer!important
+}
+.clean-profile .uid-copy-button span{color:#72dfff!important;font-size:9px!important;letter-spacing:.13em!important}
+.clean-profile .uid-copy-button b{color:#fff!important;font-size:14px!important;font-variant-numeric:tabular-nums!important}
+.clean-profile .uid-copy-button svg{color:#72dfff!important;flex:0 0 auto}
+.clean-profile .uid-copy-button:disabled{opacity:.7!important}
+.clean-profile .profile-rank-card{
+  margin-top:12px!important;padding:17px 18px!important;min-height:112px!important;
+  border:1px solid #245b84!important;border-radius:19px!important;
+  background:linear-gradient(120deg,#10365b,#0b2440 78%)!important
+}
+.clean-profile .profile-rank-card .section-kicker{color:#72dfff!important}
+.clean-profile .profile-rank-card b{color:#f5faff!important;font-size:23px!important}
+.clean-profile .rank-symbol{width:48px!important;height:48px!important;border-color:#3376a5!important;background:#12395d!important;color:#82ddff!important}
+.clean-profile .profile-kpi-grid{gap:10px!important;margin-top:11px!important}
+.clean-profile .profile-kpi-grid>div,.clean-profile .profile-rating-kpi{
+  min-height:112px!important;padding:15px!important;border:1px solid #20547b!important;
+  border-radius:17px!important;background:linear-gradient(145deg,#102b49,#0b2038)!important;
+  box-shadow:0 7px 18px #020d1d44!important
+}
+.clean-profile .profile-kpi-grid small,.clean-profile .profile-rating-kpi small{color:#72dfff!important;font-size:9px!important;letter-spacing:.13em!important}
+.clean-profile .profile-kpi-grid b,.clean-profile .profile-rating-kpi b{color:#f3f9ff!important;font-size:21px!important;line-height:1.2!important;font-variant-numeric:tabular-nums!important}
+.clean-profile .profile-rating-kpi{gap:7px!important;text-align:left!important}
+.clean-profile .profile-rating-kpi span{color:#83dfff!important;font-size:10px!important}
+.clean-profile .clean-section-head{margin:23px 0 12px!important}
+.clean-profile .clean-section-head h2{color:#f2f8ff!important}
+.clean-profile .profile-menu-list{border:1px solid #205078!important;border-radius:18px!important;background:linear-gradient(145deg,#102944,#0b1c31)!important}
+.clean-profile .profile-menu-list button{min-height:66px!important;border-color:#1a3b59!important}
+.clean-profile .profile-menu-icon{border-color:#28628c!important;background:#103454!important;color:#73dcff!important}
+.clean-profile .profile-menu-list b{color:#edf7ff!important}
+.clean-profile .profile-menu-list small{color:#a7c0d8!important}
+
+/* Completed order cards: consistent grid, aligned meta and actions */
+.orders-page .bybit-order-row{
+  margin:11px 0!important;padding:18px!important;border:1px solid #20547b!important;
+  border-radius:19px!important;background:linear-gradient(145deg,#102b49 0%,#0a1e36 100%)!important;
+  box-shadow:0 10px 24px #020d1d55!important;overflow:hidden!important
+}
+.orders-page .bybit-order-row:before{color:#47799e!important;top:13px!important;right:16px!important;font-size:8px!important;letter-spacing:.14em!important}
+.orders-page .bybit-order-row .bybit-order-title{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;margin:14px 0 16px!important;min-height:34px!important}
+.orders-page .bybit-order-row .bybit-order-title>b{font-size:15px!important;line-height:1.25!important}
+.orders-page .bybit-order-values{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;margin:0 0 13px!important}
+.orders-page .bybit-order-values>div{display:flex!important;flex-direction:column!important;justify-content:space-between!important;gap:8px!important;min-width:0!important;min-height:65px!important;padding:10px 9px!important;border:1px solid #1c4568!important;border-radius:12px!important;background:#0a2039!important}
+.orders-page .bybit-order-values small{color:#8eacc9!important;font-size:9px!important;line-height:1.2!important}
+.orders-page .bybit-order-values b{color:#f1f7ff!important;font-size:12px!important;line-height:1.3!important;font-variant-numeric:tabular-nums!important;overflow-wrap:anywhere!important}
+.orders-page .bybit-order-meta{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto!important;align-items:center!important;gap:7px!important;margin:0!important;padding:11px 0!important;border-top:1px solid #1d405e!important;color:#a6bfd8!important;font-size:10px!important}
+.orders-page .bybit-order-meta .order-counterparty{justify-self:start!important;max-width:100%!important;padding:5px 8px!important;border:1px solid #365a7d!important;border-radius:20px!important;background:#102d4b!important;color:#d4c2ff!important;overflow:hidden!important;text-overflow:ellipsis!important}
+.orders-page .bybit-order-meta time{white-space:nowrap!important;font-size:9px!important}
+.orders-page .order-card-actions{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:8px!important;margin-top:10px!important}
+.orders-page .order-card-actions button{min-height:42px!important;padding:9px 10px!important;border-radius:11px!important;font-size:11px!important}
+.orders-page .order-card-actions .order-open-button{grid-column:1/-1!important;justify-content:center!important;margin:0!important;border:1px solid #1e5b83!important;background:#0d2b49!important;color:#76dcff!important}
+.orders-page .order-card-actions .order-card-profile{border-color:#28648e!important;background:#102f4e!important;color:#9be2ff!important}
+.orders-page .order-card-actions .order-card-review{border-color:#7353a5!important;background:#2a2044!important;color:#e3c9ff!important}
+
+/* My ads use the same visual rhythm and evenly aligned metrics */
+.order-ads-management{margin-top:22px!important;padding:16px!important;border:1px solid #20547b!important;border-radius:20px!important;background:linear-gradient(145deg,#0d2744,#091b31)!important}
+.offer-management-heading{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;margin:0 0 14px!important}
+.offer-management-heading>b{color:#f0f7ff!important;font-size:17px!important}
+.offer-management-list{gap:12px!important}
+.offer-management-card{margin:0!important;padding:16px!important;border:1px solid #245b83!important;border-radius:17px!important;background:linear-gradient(145deg,#123151,#0b2039)!important;box-shadow:0 8px 20px #020d1d44!important}
+.offer-management-card .bybit-order-title{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;margin:13px 0 15px!important;min-height:34px!important}
+.offer-management-card .bybit-order-title>b{font-size:14px!important;line-height:1.25!important}
+.offer-management-card .bybit-order-title .order-state{flex:0 0 auto!important;min-height:29px!important;padding:6px 10px!important;border:1px solid #28618a!important;border-radius:20px!important;background:#0c2945!important;line-height:1.1!important}
+.offer-management-card .offer-management-values{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important;margin:0 0 12px!important}
+.offer-management-card .offer-management-values>div{display:flex!important;flex-direction:column!important;justify-content:space-between!important;gap:7px!important;min-width:0!important;min-height:70px!important;padding:9px 8px!important;border:1px solid #1f4b70!important;border-radius:11px!important;background:#0a2039!important}
+.offer-management-card .offer-management-values small{color:#8eacc9!important;font-size:9px!important;line-height:1.2!important}
+.offer-management-card .offer-management-values b{color:#edf7ff!important;font-size:10px!important;line-height:1.35!important;overflow-wrap:anywhere!important}
+.offer-management-card .offer-terms-visible{margin:10px 0 12px!important;padding:12px!important;border:1px solid #255b80!important;border-left:3px solid #3ac9f5!important;border-radius:12px!important;background:#0b2038!important}
+.offer-management-card .offer-management-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin-top:13px!important;padding-top:12px!important;border-top:1px solid #1e4566!important}
+.offer-management-card .offer-management-actions>*{width:100%!important;min-width:0!important;min-height:42px!important;border-radius:11px!important}
+.offer-management-card .offer-management-actions .delete-offer-button{grid-column:1/-1!important}
+@media(max-width:390px){
+ .clean-profile .profile-hero{grid-template-columns:48px minmax(0,1fr)!important;gap:10px!important;padding:14px!important}
+ .clean-profile .profile-avatar-large{width:48px!important;height:48px!important;min-width:48px!important;flex-basis:48px!important}
+ .clean-profile .profile-identity h1{font-size:20px!important}
+ .clean-profile .profile-kpi-grid{gap:8px!important}
+ .clean-profile .profile-kpi-grid>div,.clean-profile .profile-rating-kpi{min-height:104px!important;padding:12px!important}
+ .clean-profile .profile-kpi-grid b,.clean-profile .profile-rating-kpi b{font-size:18px!important}
+ .orders-page .bybit-order-row{padding:15px 12px!important}
+ .orders-page .bybit-order-values{gap:5px!important}
+ .orders-page .bybit-order-values>div{padding:8px 6px!important;min-height:67px!important}
+ .orders-page .bybit-order-values small{font-size:8px!important}
+ .orders-page .bybit-order-values b{font-size:10px!important}
+ .orders-page .bybit-order-meta{grid-template-columns:auto minmax(0,1fr)!important}
+ .orders-page .bybit-order-meta time{grid-column:1/-1;justify-self:end}
+ .offer-management-card .offer-management-values{gap:5px!important}
+ .offer-management-card .offer-management-values>div{padding:8px 6px!important;min-height:68px!important}
+ .offer-management-card .offer-management-values small{font-size:8px!important}
+ .offer-management-card .offer-management-values b{font-size:9px!important}
+}
