@@ -2680,22 +2680,25 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 }
 
 
-/* Wallet form on iOS: let the focused field and numeric keyboard use the full viewport */
-.app-shell:has(.wallet-action-page-card input:focus) .bottom-nav,
-.app-shell:has(.wallet-action-page-card input:focus) .footer-note{
-  display:none!important
-}
-.app-shell:has(.wallet-action-page-card input:focus) .wallet-action-page{
-  padding-bottom:max(38vh,300px)!important;
-  scroll-padding-bottom:320px!important
+/* Wallet input focus: native iOS keyboard must not zoom or cover the form */
+.app-shell.wallet-input-active{
+  overflow:visible!important;
+  padding-bottom:18px!important;
+  min-height:100dvh
 }
 .wallet-action-page-card input{
-  scroll-margin-top:110px!important;
-  scroll-margin-bottom:300px!important;
-  -webkit-appearance:none
+  min-height:56px!important;
+  padding:14px 15px!important;
+  font-size:18px!important;
+  line-height:1.35!important;
+  scroll-margin:18px 0!important;
+  -webkit-appearance:none;
+  -webkit-text-size-adjust:100%;
+  touch-action:manipulation
 }
 .wallet-action-page-card input:focus{
   outline:none!important;
   border-color:#54d7ff!important;
-  box-shadow:0 0 0 2px #38c8ff35,0 0 18px #25aaff18!important
+  box-shadow:0 0 0 2px #38c8ff35,inset 0 1px #d5f4ff10!important
 }
+.wallet-action-page-card .order-amount-label{font-size:13px!important}
