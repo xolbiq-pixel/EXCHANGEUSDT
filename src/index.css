@@ -1962,3 +1962,5 @@ body:has(.order-amount-backdrop){overflow:hidden!important}
 .maker-deal-type>span:first-child{font-size:11px;font-weight:900;letter-spacing:.09em}
 .maker-deal-type-sell{color:#75dbb1}
 .maker-deal-type-buy{color:#77d9ff}
+
+.uid-copy-button{display:inline-flex;align-items:center;gap:6px;margin-top:5px;padding:5px 8px;border:1px solid rgba(89,190,255,.28);border-radius:8px;background:rgba(22,112,185,.12);color:#72d9ff;font:700 10px/1.2 inherit;letter-spacing:.08em;cursor:pointer}.uid-copy-button:disabled{opacity:.55;cursor:default}
