@@ -2763,3 +2763,31 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 }
 .wallet-action-form{display:block!important;width:100%!important;margin:0!important;padding:0!important}
 .wallet-action-form .primary-button{width:100%!important;touch-action:manipulation!important}
+
+
+/* Compact feedback toast: keep it in view without scrolling */
+.toast-panel{
+  position:fixed!important;top:calc(env(safe-area-inset-top) + 10px)!important;
+  bottom:auto!important;left:50%!important;right:auto!important;
+  z-index:100200!important;transform:translateX(-50%)!important;
+  width:max-content!important;max-width:calc(100vw - 28px)!important;
+  min-height:38px!important;padding:9px 13px!important;
+  border:1px solid #287ca2!important;border-radius:12px!important;
+  background:rgba(7,28,49,.97)!important;color:#d9f4ff!important;
+  font-size:12px!important;line-height:1.35!important;
+  box-shadow:0 8px 26px #0008!important;
+  animation:zenvex-toast-in .18s ease-out both!important;
+  pointer-events:none!important;
+}
+@keyframes zenvex-toast-in{from{opacity:0;translate:0 -6px}to{opacity:1;translate:0 0}}
+.orders-empty-state{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  min-height:76px!important;margin:10px 0 14px!important;padding:18px 14px!important;
+  border:1px dashed #294b68!important;border-radius:16px!important;
+  background:#0a1a2c!important;color:#8fa9c1!important;
+  text-align:center!important;font-size:13px!important;
+}
+.orders-page{min-height:0!important}
+.orders-page .home-info-note{margin-top:12px!important}
+.market-workspace-tabs{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.wallet-action-form .order-amount-rate b{font-variant-numeric:tabular-nums!important}
