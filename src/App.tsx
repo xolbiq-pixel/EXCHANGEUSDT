@@ -74,6 +74,7 @@ function App() {
   const [offerComposerOpen, setOfferComposerOpen] = useState(false)
   const [orderOffer,setOrderOffer] = useState<Offer|null>(null)
   const [selectedOrder,setSelectedOrder] = useState<ServerOrder|null>(null)
+  const [startOrderHandled,setStartOrderHandled] = useState(false)
   const [ratingOrder,setRatingOrder] = useState<ServerOrder|null>(null)
   const [ratingScore,setRatingScore] = useState(5)
   const [ratingComment,setRatingComment] = useState('')
@@ -217,6 +218,14 @@ function App() {
     try { const r=await apiRequest('/api/orders/'+order.id+'/messages'); setOrderMessages(r.messages||[]) }
     catch(e:any) { showNotice('Ордер открыт, чат временно недоступен: '+e.message) }
   }
+  useEffect(()=>{
+    if(authStatus!=='verified'||startOrderHandled)return
+    const startParam=(window.Telegram?.WebApp as any)?.initDataUnsafe?.start_param||''
+    const match=String(startParam).match(/^order_(\\d+)$/)
+    if(!match)return
+    const target=serverOrders.find(o=>o.id===Number(match[1]))
+    if(target){setStartOrderHandled(true);void openOrder(target)}
+  },[authStatus,serverOrders,startOrderHandled])
   const refreshOrderMessages = async (id:number) => {
     try { const r=await apiRequest('/api/orders/'+id+'/messages'); setOrderMessages(r.messages||[]) } catch {}
   }
