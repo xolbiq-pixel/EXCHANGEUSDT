@@ -240,25 +240,30 @@ function App() {
   const submitServerOrder = async () => {
     if(!orderOffer || orderSubmitting) return
     const rub=Number(orderRubAmount.replace(',','.')),price=Number(orderOffer.price)
-    const minRub=Number(orderOffer.min_amount)*price,maxRub=Math.min(Number(orderOffer.max_amount),Number(orderOffer.available_amount))*price
+    const minRub=Number(orderOffer.min_amount)*price
+    const maxRub=Math.min(Number(orderOffer.max_amount),Number(orderOffer.available_amount))*price
     const usdt=Number((rub/price).toFixed(6))
-    if(!Number.isFinite(rub)||rub<=0||rub<minRub||rub>maxRub||usdt<Number(orderOffer.min_amount)||usdt>Number(orderOffer.max_amount)||usdt>Number(orderOffer.available_amount)){showNotice('Сумма должна быть в пределах '+money(minRub)+'–'+money(maxRub)+' ₽');return}
+    const epsilon=0.000001
+    if(!Number.isFinite(rub)||rub<=0||rub<minRub-0.01||rub>maxRub+0.01||!Number.isFinite(usdt)||usdt<=0||usdt>Number(orderOffer.available_amount)+epsilon){showNotice('Сумма должна быть в пределах '+money(minRub)+'–'+money(maxRub)+' ₽');return}
     setOrderSubmitting(true)
     try {
-      const previousOrderIds=new Set(serverOrders.map((item:any)=>Number(item.id)))
       const createdResult=await apiRequest('/api/orders','POST',{offer_id:orderOffer.id,amount:usdt})
-      const [o,r]=await Promise.all([apiRequest('/api/offers'),apiRequest('/api/orders')])
-      const freshOrders=(r.orders||[]) as ServerOrder[]
-      const createdOrder=(createdResult?.order||createdResult?.data?.order||freshOrders.find((item:any)=>Number(item.id)===Number(createdResult?.order_id||createdResult?.id))||freshOrders.find((item:any)=>!previousOrderIds.has(Number(item.id))&&(Number(item.offer_id)===Number(orderOffer.id)||Number(item.amount)===usdt))||null) as ServerOrder|null
-      setOffers(o.offers||[]);setServerOrders(freshOrders);setTab('Ордера');setOrderOffer(null);setOrderRubAmount('')
-      if(createdOrder){
-        setSelectedOrder(createdOrder);setOrderMessages([]);setOrderMessageDraft('')
-        try{const messagesResult=await apiRequest('/api/orders/'+createdOrder.id+'/messages');setOrderMessages(messagesResult.messages||[])}
-        catch(error:any){showNotice('Ордер создан. Чат пока недоступен: '+(error?.message||'ошибка'))}
-      }else{
-        showNotice('Ордер создан, но не удалось автоматически открыть его. Найди его во вкладке «Ордера».')
-      }
+      const createdOrder=(createdResult?.order||createdResult?.data?.order||null) as ServerOrder|null
+      if(!createdOrder?.id) throw new Error(createdResult?.message||createdResult?.code||'Сервер не вернул созданный ордер')
+      // Open the order immediately from the successful POST response; list refresh must not block navigation.
+      setOrderOffer(null);setOrderRubAmount('');setTab('Ордера')
+      setSelectedOrder(createdOrder);setOrderMessages([]);setOrderMessageDraft('')
       showNotice('Ордер создан: '+money(usdt,4)+' USDT · '+money(rub)+' ₽')
+      void Promise.all([apiRequest('/api/offers'),apiRequest('/api/orders')]).then(([offersResult,ordersResult])=>{
+        setOffers(offersResult.offers||[])
+        setServerOrders(ordersResult.orders||[])
+      }).catch((refreshError:any)=>showNotice('Ордер открыт. Не удалось обновить список: '+(refreshError?.message||'ошибка')))
+      try{
+        const messagesResult=await apiRequest('/api/orders/'+createdOrder.id+'/messages')
+        setOrderMessages(messagesResult.messages||[])
+      }catch(messageError:any){
+        showNotice('Ордер создан. Чат пока недоступен: '+(messageError?.message||'ошибка'))
+      }
     } catch(error:any){showNotice('Ошибка заявки: '+(error.message||'API'))}
     finally{setOrderSubmitting(false)}
   }
