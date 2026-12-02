@@ -25,7 +25,7 @@ const money = (n: number, digits = 2) => n.toLocaleString('ru-RU', { minimumFrac
 const dateTime = (n: number) => new Date(n).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 const VerifiedIcon = ({size=18}:{size?:number}) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 1.8 14.2 3.1 16.8 3 18 5.3 20.3 6.5 20.2 9.1 21.5 11.3 20.2 13.5 20.3 16.1 18 17.3 16.8 19.6 14.2 19.5 12 20.8 9.8 19.5 7.2 19.6 6 17.3 3.7 16.1 3.8 13.5 2.5 11.3 3.8 9.1 3.7 6.5 6 5.3 7.2 3 9.8 3.1 12 1.8Z" fill="#168BFF"/><path d="m7.4 11.5 3.1 3.1 6.2-6.2" stroke="#fff" strokeWidth="2.15" strokeLinecap="round" strokeLinejoin="round"/></svg>
 const AdminIcon = ({size=15}:{size?:number}) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2.8 21.2 12 12 21.2 2.8 12 12 2.8Z" stroke="currentColor" strokeWidth="1.7"/><path d="m12 6.8 5.2 5.2-5.2 5.2L6.8 12 12 6.8Z" fill="currentColor" opacity=".9"/></svg>
-const BrandMark = ({variant=0,className="",size=64}:{variant?:number;className?:string;size?:number}) => <img className={className+" brand-mark-svg brand-mark-v"+variant} width={size} height={size} src="/zenvex-mark.svg" alt="ZENVEX" draggable={false}/> 
+const BrandMark = ({variant=0,className="",size=64}:{variant?:number;className?:string;size?:number}) => <img className={className+" brand-mark-svg brand-mark-v"+variant} width={size} height={size} src="/zenvex-mark.svg?v=10" alt="ZENVEX" draggable={false}/> 
 
 function App() {
   useEffect(() => {
