@@ -629,6 +629,19 @@ async function route(req, res) {
         return send(res,200,{ok:true,deleted_review_id:Number(review.id),rated_user_id:review.rated_user_id,rating_average:Number(summary.rows[0]?.rating_average||0),rating_count:Number(summary.rows[0]?.rating_count||0)})
       } catch(error) { await client.query('ROLLBACK'); throw error } finally { client.release() }
     }
+    const publicTurnoverMatch=req.url.match(/^\/api\/users\/(\d+)\/turnover$/)
+    if(req.method==='GET'&&publicTurnoverMatch) {
+      const url=new URL(req.url,'http://localhost'),days=Math.min(30,Math.max(1,Number(url.searchParams.get('days')||7)))
+      const target=await pool.query('SELECT 1 FROM ex24_users WHERE telegram_id=$1',[publicTurnoverMatch[1]])
+      if(!target.rowCount)return send(res,404,{ok:false,code:'USER_NOT_FOUND'})
+      const history=await pool.query(`SELECT to_char(day,'YYYY-MM-DD') AS date,to_char(day,'DD.MM') AS label,
+        COALESCE(SUM(o.amount*o.price)/90,0)::numeric(24,2) AS turnover_usd
+        FROM generate_series(current_date-($2::int-1),current_date,interval '1 day') day
+        LEFT JOIN ex24_orders o ON o.status='completed' AND (o.buyer_id=$1 OR o.seller_id=$1)
+          AND o.created_at>=day AND o.created_at<day+interval '1 day'
+        GROUP BY day ORDER BY day ASC`,[publicTurnoverMatch[1],days])
+      return send(res,200,{ok:true,days,points:history.rows})
+    }
     const publicProfileMatch=req.url.match(/^\/api\/users\/(\d+)\/profile$/)
     if(req.method==='GET'&&publicProfileMatch) {
       const result=await pool.query("SELECT u.telegram_id,u.first_name,u.username,u.role,u.level_override,u.verified_maker_override,u.created_at,COALESCE(s.turnover_rub,0)::numeric(24,2) AS turnover_rub,(COALESCE(s.turnover_rub,0)/90)::numeric(24,2) AS turnover_usdt,COALESCE(s.completed_orders,0)::int AS completed_orders,COALESCE(rt.rating_average,0)::numeric(3,2) AS rating_average,COALESCE(rt.rating_count,0)::int AS rating_count,COALESCE(ref.active_referrals,0)::int AS active_referrals FROM ex24_users u LEFT JOIN LATERAL (SELECT SUM(amount*price) AS turnover_rub,COUNT(*) AS completed_orders FROM ex24_orders WHERE status='completed' AND (buyer_id=u.telegram_id OR seller_id=u.telegram_id)) s ON true LEFT JOIN LATERAL (SELECT AVG(score) AS rating_average,COUNT(*) AS rating_count FROM ex24_order_ratings WHERE rated_user_id=u.telegram_id AND deleted_at IS NULL) rt ON true LEFT JOIN LATERAL (SELECT COUNT(*) AS active_referrals FROM ex24_users r WHERE r.referred_by=u.telegram_id AND EXISTS(SELECT 1 FROM ex24_offers o WHERE o.owner_id=r.telegram_id AND o.deleted_at IS NULL) AND EXISTS(SELECT 1 FROM ex24_orders ord WHERE ord.status='completed' AND (ord.buyer_id=r.telegram_id OR ord.seller_id=r.telegram_id) AND ord.amount*ord.price>0)) ref ON true WHERE u.telegram_id=$1",[publicProfileMatch[1]])
