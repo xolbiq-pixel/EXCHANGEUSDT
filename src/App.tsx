@@ -204,7 +204,37 @@ function App() {
   },[authStatus])
   const refreshWallet=async()=>{try{const w=await apiRequest('/api/wallet');setWalletBalance(Number(w.available_balance??w.balance??0));setWalletInOrders(Number(w.in_orders||0));setWalletTotalBalance(Number(w.total_balance??w.balance??0));setWalletUid(Number(w.uid||0)||null)}catch(e:any){showNotice('Кошелёк: '+(e.message||'ошибка API'))}}
   useEffect(()=>{if(authStatus==='verified')void refreshWallet()},[authStatus])
-  const submitWalletTestAction=async()=>{const amount=Number(walletAmount.replace(',','.'));if(!Number.isFinite(amount)||amount<=0){showNotice('Введи корректную сумму USDT');return}const targetUid=Number(walletTransferUid);if(walletAction==='withdraw'&&!walletDestination.trim()){showNotice('Укажи тестовый адрес-получатель');return}if(walletAction==='transfer'&&(!Number.isSafeInteger(targetUid)||targetUid<1)){showNotice('Введи корректный UID получателя');return}setWalletBusy(true);try{const endpoint=walletAction==='deposit'?'/api/wallet/test-credit':walletAction==='withdraw'?'/api/wallet/test-withdraw':'/api/wallet/transfer';const body=walletAction==='deposit'?{amount}:walletAction==='withdraw'?{amount,destination:walletDestination.trim()}:{amount,uid:targetUid};const r=await apiRequest(endpoint,'POST',body);setWalletBalance(Number(r.balance||0));await refreshWallet();setWalletAmount('10');setWalletDestination('');setWalletTransferUid('');showNotice(walletAction==='deposit'?'Тестовый баланс пополнен':walletAction==='withdraw'?'Тестовое списание выполнено':'Перевод '+amount.toFixed(2)+' USDT на UID '+targetUid+' выполнен');setWalletAction(null)}catch(e:any){showNotice('Операция не выполнена: '+(e.message||'API'))}finally{setWalletBusy(false)}}
+  const submitWalletTestAction=async()=>{
+    const amount=Number(walletAmount.trim().replace(/\s/g,'').replace(',','.'))
+    if(!Number.isFinite(amount)||amount<=0){showNotice('Введи корректную сумму USDT');return}
+    const targetUid=Number(walletTransferUid.trim())
+    if(walletAction==='withdraw'&&!walletDestination.trim()){showNotice('Укажи тестовый адрес-получатель');return}
+    if(walletAction==='transfer'&&(!Number.isSafeInteger(targetUid)||targetUid<1)){showNotice('Введи UID получателя из его профиля, не Telegram ID');return}
+    if(walletAction==='transfer'&&amount>walletBalance){showNotice('Недостаточно доступных USDT');return}
+    const action=walletAction
+    setWalletBusy(true)
+    try{
+      const endpoint=action==='deposit'?'/api/wallet/test-credit':action==='withdraw'?'/api/wallet/test-withdraw':'/api/wallet/transfer'
+      const body=action==='deposit'?{amount}:action==='withdraw'?{amount,destination:walletDestination.trim()}:{amount,uid:targetUid}
+      const r=await apiRequest(endpoint,'POST',body)
+      if(typeof r.balance!=='undefined')setWalletBalance(Number(r.balance))
+      setWalletAmount('10');setWalletDestination('');setWalletTransferUid('')
+      setWalletAction(null)
+      showNotice(action==='deposit'?'Тестовый баланс пополнен':action==='withdraw'?'Тестовое списание выполнено':'Успешно отправлено '+amount.toFixed(2)+' USDT на UID '+targetUid)
+      void refreshWallet().catch(()=>{})
+    }catch(e:any){
+      const code=String(e?.message||'')
+      const messages:Record<string,string>={
+        RECIPIENT_NOT_FOUND:'Такой UID не найден. Проверь UID в профиле получателя.',
+        SELF_TRANSFER:'Нельзя переводить самому себе.',
+        INSUFFICIENT_TEST_BALANCE:'Недостаточно доступных USDT для перевода.',
+        INVALID_TRANSFER:'Проверь UID и сумму перевода.',
+        DATABASE_NOT_CONFIGURED:'База данных временно недоступна.',
+        INTERNAL_ERROR:'Ошибка сервера. Средства не были переведены.'
+      }
+      showNotice('Перевод не выполнен: '+(messages[code]||code||'неизвестная ошибка'))
+    }finally{setWalletBusy(false)}
+  }
   const submitOrderRating=async()=>{
     if(!ratingOrder||ratingBusy)return
     setRatingBusy(true)
