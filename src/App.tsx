@@ -179,7 +179,7 @@ function App() {
         setReferralStats({published:refs.published||0,active:refs.active||0,referred_turnover_rub:Number(refs.referred_turnover_rub||0),verified_maker:!!refs.verified_maker,goal:refs.goal||25})
       }catch{}
     }
-    const timer=window.setInterval(refresh,30000)
+    const timer=window.setInterval(refresh,10000)
     return()=>{alive=false;window.clearInterval(timer)}
   },[authStatus])
   const refreshWallet=async()=>{try{const w=await apiRequest('/api/wallet');setWalletBalance(Number(w.balance||0))}catch(e:any){showNotice('Кошелёк: '+(e.message||'ошибка API'))}}
@@ -215,9 +215,10 @@ function App() {
     setOrderActionBusy(true)
     try {
       const r=await apiRequest('/api/orders/'+selectedOrder.id+'/action','POST',{action})
-      const orders=await apiRequest('/api/orders')
+      const [orders,stats]=await Promise.all([apiRequest('/api/orders'),apiRequest('/api/profile/stats').catch(()=>null)])
       setServerOrders(orders.orders||[])
       setSelectedOrder((orders.orders||[]).find((o:ServerOrder)=>o.id===selectedOrder.id)||r.order)
+      if(stats) setProfileStats(stats)
       showNotice(action==='appeal'?'Апелляция открыта':action==='cancel'?'Ордер отменён':action==='cancel_request'?'Запрос на отмену отправлен':action==='cancel_approve'?'Ордер отменён по согласию сторон':action==='cancel_reject'?'Запрос отклонён, сделка продолжается':'Статус ордера обновлён')
     } catch(e:any) { showNotice('Не удалось выполнить действие: '+e.message) }
     finally { setOrderActionBusy(false) }
