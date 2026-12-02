@@ -100,6 +100,7 @@ ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS escrow_status TEXT NOT NULL DEF
 ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS cancel_requested_by TEXT;
 ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS cancel_requested_at TIMESTAMPTZ;
 ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS cancel_request_expires_at TIMESTAMPTZ;
+ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS appeal_previous_status TEXT;
 CREATE INDEX IF NOT EXISTS ex24_orders_cancel_request_idx ON ex24_orders(status,cancel_request_expires_at);
 UPDATE ex24_orders SET expires_at=created_at + interval '45 minutes' WHERE expires_at IS NULL AND status IN ('created','accepted');
 CREATE INDEX IF NOT EXISTS ex24_orders_expiry_idx ON ex24_orders(status,expires_at);
@@ -764,7 +765,7 @@ async function route(req, res) {
           await client.query("UPDATE ex24_offers SET available_amount=available_amount+$1,status=CASE WHEN deleted_at IS NULL THEN 'active' ELSE status END,updated_at=now() WHERE id=$2",[order.amount,order.offer_id])
           message = 'Апелляция рассмотрена главным администратором в пользу продавца. Зарезервированные USDT возвращены продавцу, объявление восстановлено.'
         }
-        await client.query("UPDATE ex24_orders SET status=$2,escrow_status=$3,fee_amount=$4,cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1",[order.id,finalStatus,winner==='buyer'?'released':'refunded',fee])
+        await client.query("UPDATE ex24_orders SET status=$2,escrow_status=$3,fee_amount=$4,appeal_previous_status=NULL,cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1",[order.id,finalStatus,winner==='buyer'?'released':'refunded',fee])
         await client.query('INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)',[order.id,user.id,message])
         await client.query('INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,$2,$3,$4)',[user.id,'appeal_resolved',String(order.id),JSON.stringify({winner,amount,fee,status:finalStatus,buyer_id:order.buyer_id,seller_id:order.seller_id})])
         await client.query('COMMIT')
@@ -793,7 +794,8 @@ async function route(req, res) {
         const order=found.rows[0]
         if(order.status!=='disputed'){await client.query('ROLLBACK');return send(res,409,{ok:false,code:'ORDER_NOT_ON_APPEAL'})}
         if(order.escrow_status!=='held'||Number(order.escrow_amount)<Number(order.amount)||Number(order.escrow_amount)<=0){await client.query('ROLLBACK');return send(res,409,{ok:false,code:'ESCROW_NOT_HELD'})}
-        const updated=await client.query("UPDATE ex24_orders SET status='accepted',cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1 RETURNING *",[order.id])
+        const restoredStatus=['created','accepted','paid'].includes(order.appeal_previous_status)?order.appeal_previous_status:'accepted'
+        const updated=await client.query("UPDATE ex24_orders SET status=$2,appeal_previous_status=NULL,cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1 RETURNING *",[order.id,restoredStatus])
         await client.query('INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)',[order.id,user.id,'Главный администратор вернул ордер в работу после рассмотрения апелляции. Резерв USDT остаётся замороженным.'])
         await client.query('INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,$2,$3,$4)',[user.id,'appeal_resumed',String(order.id),JSON.stringify({escrow_status:order.escrow_status,escrow_amount:order.escrow_amount})])
         await client.query('COMMIT')
@@ -992,7 +994,7 @@ async function route(req, res) {
           await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[order.id,user.id,'Запрос отмены отклонён. Ордер продолжается; после отметки оплаты 45-минутный срок не действует.'])
           notify={to:otherId,text:'↩️ Запрос отмены ордера №'+order.id+' отклонён. Сделка продолжается.'}
         } else if (action === 'appeal' && ['created','accepted','paid'].includes(order.status)) {
-          updated = await client.query("UPDATE ex24_orders SET status='disputed',updated_at=now() WHERE id=$1 RETURNING *",[order.id])
+          updated = await client.query("UPDATE ex24_orders SET status='disputed',appeal_previous_status=$2,cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1 RETURNING *",[order.id,order.status])
         } else {
           await client.query('ROLLBACK')
           return send(res,409,{ok:false,code:'ACTION_NOT_ALLOWED'})
