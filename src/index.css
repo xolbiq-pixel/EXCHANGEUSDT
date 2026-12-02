@@ -2702,3 +2702,21 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   box-shadow:0 0 0 2px #38c8ff35,inset 0 1px #d5f4ff10!important
 }
 .wallet-action-page-card .order-amount-label{font-size:13px!important}
+
+
+/* Final iOS Telegram Mini App keyboard handling */
+.app-shell:has(.wallet-action-page-card input:focus) .bottom-nav,
+.app-shell:has(.wallet-action-page-card input:focus) .footer-note{display:none!important}
+.app-shell.wallet-input-active{overflow-x:clip!important;overflow-y:visible!important;min-height:100dvh!important;padding-bottom:calc(16px + env(safe-area-inset-bottom))!important}
+.wallet-action-page{scroll-padding-top:calc(env(safe-area-inset-top) + 24px)!important}
+.wallet-action-page-card input{
+  box-sizing:border-box!important;width:100%!important;max-width:100%!important;
+  min-height:54px!important;font-size:16px!important;line-height:1.35!important;
+  -webkit-text-size-adjust:100%!important;transform:none!important;zoom:1!important;
+  scroll-margin-top:24px!important;touch-action:manipulation!important
+}
+.wallet-action-page-card input:focus{font-size:16px!important;transform:none!important;zoom:1!important}
+.wallet-action-page-card{overflow:visible!important}
+@supports (padding: max(0px)){
+  .wallet-action-page-card{padding-bottom:max(22px,env(safe-area-inset-bottom))!important}
+}
