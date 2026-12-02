@@ -296,14 +296,15 @@ async function authenticate(req) {
   const user = validateTelegramInitData(initData)
   if (!pool) return { ...user, role: user.id === OWNER_ID ? 'superadmin' : 'user', phone: null, databaseReady: false }
   const result = await pool.query(
-    `INSERT INTO ex24_users (telegram_id, first_name, username, role, referral_code)
-     VALUES ($1,$2,$3,$4,$5)
+    `INSERT INTO ex24_users (telegram_id, first_name, username, role, referral_code, uid)
+     VALUES ($1,$2,$3,$4,$5,CASE WHEN $1=$6 THEN 1 ELSE nextval('ex24_user_uid_seq') END)
      ON CONFLICT (telegram_id) DO UPDATE SET first_name=EXCLUDED.first_name, username=EXCLUDED.username,
        referral_code=COALESCE(ex24_users.referral_code,EXCLUDED.referral_code),
+       uid=CASE WHEN ex24_users.telegram_id=$1 AND $1=$6 THEN 1 ELSE ex24_users.uid END,
        role=CASE WHEN ex24_users.telegram_id=$1 AND $4='superadmin' THEN 'superadmin' ELSE ex24_users.role END,
        updated_at=now()
      RETURNING telegram_id, uid, first_name, username, phone, role, referral_code, verified_maker_override`,
-    [user.id, user.first_name, user.username, user.id === OWNER_ID ? 'superadmin' : 'user', 'ZVX' + user.id.slice(-6)]
+    [user.id, user.first_name, user.username, user.id === OWNER_ID ? 'superadmin' : 'user', 'ZVX' + user.id.slice(-6), OWNER_ID]
   )
   if (user.id === OWNER_ID) await pool.query('UPDATE ex24_users SET verified_maker_override=TRUE, level_override=NULL WHERE telegram_id=$1',[user.id])
   const saved = result.rows[0]
