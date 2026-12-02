@@ -314,10 +314,20 @@ function App() {
   const visibleOrders = serverOrders.filter(o=>orderFilter==='open'?['created','accepted','paid'].includes(o.status):orderFilter==='closed'?['completed','cancelled'].includes(o.status):o.status==='disputed')
   const renderExchange = () => {
     return <section className="page-section trading-home">
-      <div className="p2p-home-hero">
-        <div className="p2p-home-brand"><BrandMark variant={brandVariant} size={44}/><div><span className="section-kicker">ZENVEX · PEER TO PEER</span><h1><em>СВОБОДА</em><br/>ТОРГОВЛИ</h1><p className="currency-pair"><span className="currency-code rub-code"><i>₽</i> RUB</span><b className="pair-separator" aria-label="обмен">⇄</b><span className="currency-code usdt-code"><i>₮</i> USDT</span></p></div></div>
-        <div className="p2p-hero-copy"><span className="p2p-hero-eyebrow"><i/> ZENVEX NETWORK · RUB / USDT</span><p>Создавай объявления, выбирай подходящий курс и находи контрагентов напрямую. Никаких лишних экранов — только инструменты для удобной P2P-торговли USDT.</p></div>
-        <div className="p2p-home-tags"><span><i/> Без лишних уровней</span><span><ShieldCheck size={12}/> Контроль ордера</span><span><ArrowDownUp size={12}/> USDT · TRC20</span></div>
+      <div className="p2p-home-hero p2p-home-hero-clean">
+        <div className="p2p-clean-kicker"><span className="p2p-live-dot"/> P2P MARKET <span className="p2p-clean-line"/></div>
+        <div className="p2p-clean-title">
+          <span className="p2p-clean-overline">ОБМЕН КРИПТОВАЛЮТЫ</span>
+          <h1>ТВОИ УСЛОВИЯ.<br/><em>ТВОЯ СДЕЛКА.</em></h1>
+          <p>Покупай и продавай USDT напрямую — выбирай курс и подходящее объявление.</p>
+        </div>
+        <div className="p2p-clean-pair">
+          <span className="p2p-clean-currency"><b>₽</b><span>RUB</span></span>
+          <span className="p2p-clean-swap" aria-label="обмен"><ArrowLeftRight size={20}/></span>
+          <span className="p2p-clean-currency"><b>₮</b><span>USDT</span></span>
+          <span className="p2p-clean-network">TRON NETWORK · TRC20</span>
+        </div>
+        <div className="p2p-clean-bottom"><span>ПРЯМЫЕ СДЕЛКИ</span><span>ПРОЗРАЧНЫЕ УСЛОВИЯ</span><span>КОНТРОЛЬ ОРДЕРА</span></div>
       </div>
       <section className="p2p-trust-panel p2p-benefits-panel">
         <div className="p2p-trust-heading"><span className="section-kicker">ZENVEX P2P</span><b>Торговля без лишнего шума</b><small>Всё важное для работы с объявлениями и сделками — в одном пространстве.</small></div>
