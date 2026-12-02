@@ -481,7 +481,7 @@ async function route(req, res) {
       } catch(error) { await client.query('ROLLBACK'); throw error } finally { client.release() }
     }
     if (req.method === 'POST' && req.url === '/api/wallet/transfer') {
-      const b=await readBody(req), rawAmount=String(b.amount??'').trim().replace(/\\s/g,'').replace(',','.'), amount=Number(Number(rawAmount).toFixed(6)), targetUid=Number(b.uid)
+      const b=await readBody(req), rawAmount=String(b.amount??'').trim().replace(/\s/g,'').replace(',','.'), amount=Number(Number(rawAmount).toFixed(6)), targetUid=Number(b.uid)
       if(!Number.isFinite(amount)||amount<=0||amount>100000||!Number.isSafeInteger(targetUid)||targetUid<1) return send(res,400,{ok:false,code:'INVALID_TRANSFER'})
       const client=await pool.connect()
       try {
