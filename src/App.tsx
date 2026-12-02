@@ -317,7 +317,7 @@ function App() {
     return <section className="page-section trading-home">
       <section className="home-wallet-card">
         <div className="home-wallet-top"><div><span className="section-kicker">ZENVEX WALLET · TRC20</span><h2>Мой кошелёк</h2></div></div>
-        <div className="home-wallet-balance"><div><small>ОБЩИЙ БАЛАНС</small><strong>0.00 <em>USDT</em></strong><span>Баланс USDT</span></div><div className="home-wallet-token" aria-label="Tether USD"><svg viewBox="0 0 64 64" role="img" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="#26A17B"/><path fill="#fff" d="M14 17h36v7H36v5.2c9.2.5 15 2.1 15 4.1v4.1c0 2.5-8.5 4.5-19 4.5s-19-2-19-4.5v-4.1c0-2 5.8-3.6 15-4.1V24H14v-7Zm18 13.2c-8.2 0-14.8 1-14.8 2.1s6.6 2.1 14.8 2.1 14.8-1 14.8-2.1-6.6-2.1-14.8-2.1Zm-14.8 6.7v.5c0 1.2 6.6 2.2 14.8 2.2s14.8-1 14.8-2.2v-.5c-3.8 1.2-9.4 1.8-14.8 1.8s-11-.6-14.8-1.8Z"/></svg></div></div>
+        <div className="home-wallet-balance"><div><small>ОБЩИЙ БАЛАНС</small><strong>0.00 <em>USDT</em></strong><span>Баланс USDT</span></div><div className="home-wallet-token" aria-label="Tether USD"><svg viewBox="0 0 64 64" role="img" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="#26A17B"/><path fill="#fff" d="M13 16h38v7H35.5v17h-7V23H13z"/><rect x="18" y="41" width="28" height="4" rx="2" fill="#fff"/></svg></div></div>
         <div className="home-wallet-stats"><div><small>ДОСТУПНО</small><b>0.00 USDT</b></div><div><small>В ОРДЕРАХ</small><b>0.00 USDT</b></div></div>
         <div className="home-wallet-actions">
           <button className="p2p-wallet-button deposit" onClick={()=>setWalletAction('deposit')}><ArrowDownToLine size={19}/><span><b>Депозит</b><small>Пополнить USDT</small></span><ChevronRight size={17}/></button>
