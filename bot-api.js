@@ -803,7 +803,7 @@ async function route(req, res) {
           {id:order.seller_id,text:winner==='seller'?'✅ Апелляция по ордеру №'+order.id+' решена в вашу пользу. Зарезервированные USDT возвращены на ваш баланс.':'Апелляция по ордеру №'+order.id+' решена в пользу покупателя. Средства перечислены покупателю.'}
         ]
         for (const recipient of recipients) {
-          try { await telegram('sendMessage',{chat_id:recipient.id,text:recipient.text+'\n\nОткрой чат ордера для подробностей.',reply_markup:{inline_keyboard:[[{text:'Открыть ордер',url:'https://t.me/ZENVEXagent?startapp=order_'+order.id}]]}}) }
+          try { await telegram('sendMessage',{chat_id:recipient.id,text:recipient.text+'\n\nОткрой чат ордера для подробностей.',reply_markup:{inline_keyboard:[[{text:'Открыть ордер',web_app:{url:APP_URL+'?order_id='+order.id}}]]}}) }
           catch(error) { console.warn('APPEAL_RESOLUTION_NOTIFY_FAILED',recipient.id,error.message) }
         }
         return send(res,200,{ok:true,order_id:order.id,winner,status:finalStatus,fee})
@@ -828,7 +828,7 @@ async function route(req, res) {
         await client.query('INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)',[order.id,user.id,'Главный администратор вернул ордер в работу после рассмотрения апелляции. Резерв USDT остаётся замороженным.'])
         await client.query('INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,$2,$3,$4)',[user.id,'appeal_resumed',String(order.id),JSON.stringify({escrow_status:order.escrow_status,escrow_amount:order.escrow_amount})])
         await client.query('COMMIT')
-        for(const recipientId of [order.buyer_id,order.seller_id]){try{await telegram('sendMessage',{chat_id:recipientId,text:'↩️ Ордер №'+order.id+' возвращён главным администратором в работу. Открой чат сделки для продолжения.',reply_markup:{inline_keyboard:[[{text:'Открыть ордер',url:'https://t.me/ZENVEXagent?startapp=order_'+order.id}]]}})}catch(error){console.warn('APPEAL_RESUME_NOTIFY_FAILED',recipientId,error.message)}}
+        for(const recipientId of [order.buyer_id,order.seller_id]){try{await telegram('sendMessage',{chat_id:recipientId,text:'↩️ Ордер №'+order.id+' возвращён главным администратором в работу. Открой чат сделки для продолжения.',reply_markup:{inline_keyboard:[[{text:'Открыть ордер',web_app:{url:APP_URL+'?order_id='+order.id}}]]}})}catch(error){console.warn('APPEAL_RESUME_NOTIFY_FAILED',recipientId,error.message)}}
         return send(res,200,{ok:true,order:updated.rows[0]})
       }catch(error){await client.query('ROLLBACK');throw error}
       finally{client.release()}
@@ -937,8 +937,8 @@ async function route(req, res) {
         await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[created.rows[0].id,user.id,'Ордер автоматически открыт. На оплату отведено 45 минут с момента создания. USDT продавца списаны с доступного тестового баланса и зарезервированы до завершения или отмены ордера.'])
         const sellerWallet = seller===user.id ? await client.query(`SELECT w.test_balance::text AS available_balance,COALESCE((SELECT SUM(escrow_amount) FROM ex24_orders WHERE seller_id=$1 AND escrow_status='held'),0)::text AS in_orders FROM ex24_wallet_accounts w WHERE w.telegram_id=$1`,[seller]) : null
         await client.query('COMMIT')
-        const orderId=created.rows[0].id, deepLink='https://t.me/ZENVEXagent?startapp=order_'+orderId
-        const noticeMarkup={inline_keyboard:[[{text:'Перейти к ордеру',url:deepLink}]]}
+        const orderId=created.rows[0].id
+        const noticeMarkup={inline_keyboard:[[{text:'Перейти к ордеру',web_app:{url:APP_URL+'?order_id='+orderId}}]]}
         for (const recipient of [{id:seller,text:'🟦 ZENVEX · НОВЫЙ ОРДЕР\n\nПо вашему объявлению создан ордер №'+orderId+'. USDT зарезервированы на время сделки.'},{id:buyer,text:'🟦 ZENVEX · ОРДЕР СОЗДАН\n\nВаш ордер №'+orderId+' открыт. Перейдите в чат сделки для продолжения.'}]) {
           try { await telegram('sendMessage',{chat_id:recipient.id,text:recipient.text,reply_markup:noticeMarkup}) }
           catch(error) { console.warn('NEW_ORDER_NOTIFY_FAILED',recipient.id,error.message) }
@@ -1027,7 +1027,7 @@ async function route(req, res) {
           const restoredStatus=['created','accepted','paid'].includes(order.appeal_previous_status)?order.appeal_previous_status:'accepted'
           updated = await client.query("UPDATE ex24_orders SET status=$2,appeal_previous_status=NULL,appeal_opened_by=NULL,updated_at=now() WHERE id=$1 RETURNING *",[order.id,restoredStatus])
           await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[order.id,user.id,'Участник, открывший апелляцию, закрыл её. Ордер возвращён к предыдущему этапу, резерв USDT сохранён.'])
-          notify={to:otherId,text:'↩️ Апелляция по ордеру №'+order.id+' закрыта инициатором. Сделка возвращена к прежнему этапу. Открой ордер, чтобы продолжить.',reply_markup:{inline_keyboard:[[{text:'Открыть ордер',url:'https://t.me/ZENVEXagent?startapp=order_'+order.id}]]}}
+          notify={to:otherId,text:'↩️ Апелляция по ордеру №'+order.id+' закрыта инициатором. Сделка возвращена к прежнему этапу. Открой ордер, чтобы продолжить.',reply_markup:{inline_keyboard:[[{text:'Открыть ордер',web_app:{url:APP_URL+'?order_id='+order.id}}]]}}
         } else if (action === 'appeal' && ['created','accepted','paid'].includes(order.status)) {
           updated = await client.query("UPDATE ex24_orders SET status='disputed',appeal_previous_status=$2,appeal_opened_by=$3,cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1 RETURNING *",[order.id,order.status,user.id])
         } else {
