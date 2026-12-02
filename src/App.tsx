@@ -212,6 +212,7 @@ function App() {
     if(walletAction==='transfer'&&(!Number.isSafeInteger(targetUid)||targetUid<1)){showNotice('Введи UID получателя из его профиля, не Telegram ID');return}
     if(walletAction==='transfer'&&amount>walletBalance){showNotice('Недостаточно доступных USDT');return}
     const action=walletAction
+    if(document.activeElement instanceof HTMLElement)document.activeElement.blur()
     setWalletBusy(true)
     try{
       const endpoint=action==='deposit'?'/api/wallet/test-credit':action==='withdraw'?'/api/wallet/test-withdraw':'/api/wallet/transfer'
