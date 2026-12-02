@@ -902,7 +902,7 @@ async function route(req, res) {
         throw error
       }
     }
-    const singleOrderMatch=req.url.match(/^\\/api\\/orders\\/(\\d+)$/)
+    const singleOrderMatch=req.url.match(/^\/api\/orders\/(\d+)$/)
     if (req.method === 'GET' && singleOrderMatch) {
       const result=await pool.query(`SELECT o.*, b.first_name AS buyer_name,b.username AS buyer_username,b.role AS buyer_role,b.verified_maker_override AS buyer_verified_maker,s.first_name AS seller_name,s.username AS seller_username,s.role AS seller_role,s.verified_maker_override AS seller_verified_maker, CASE WHEN o.buyer_id=$1 THEN s.telegram_id ELSE b.telegram_id END AS counterparty_id, CASE WHEN o.buyer_id=$1 THEN s.first_name ELSE b.first_name END AS counterparty_name, CASE WHEN o.buyer_id=$1 THEN s.role ELSE b.role END AS counterparty_role, CASE WHEN o.buyer_id=$1 THEN s.verified_maker_override ELSE b.verified_maker_override END AS counterparty_verified_maker, EXISTS(SELECT 1 FROM ex24_order_ratings r WHERE r.order_id=o.id AND r.rater_id=$1) AS rated_by_me FROM ex24_orders o JOIN ex24_users b ON b.telegram_id=o.buyer_id JOIN ex24_users s ON s.telegram_id=o.seller_id WHERE o.id=$2 AND (o.buyer_id=$1 OR o.seller_id=$1) LIMIT 1`,[user.id,Number(singleOrderMatch[1])])
       if(!result.rows.length)return send(res,404,{ok:false,code:'ORDER_NOT_FOUND'})
