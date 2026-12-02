@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowDownUp, ArrowRight, Bell, Check, ChevronRight, CircleHelp, ClipboardList, Copy, Headphones, Home, LogOut, Plus, ShieldCheck, Users, Wallet, X } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpFromLine, ArrowDownUp, ArrowRight, Bell, Check, ChevronRight, CircleHelp, ClipboardList, Copy, Headphones, Home, LogOut, Plus, ShieldCheck, Users, Wallet, X } from 'lucide-react'
 
 declare global {
   interface Window {
@@ -38,6 +38,7 @@ function App() {
   const [authError, setAuthError] = useState('')
   const [tab, setTab] = useState<Tab>('Обмен')
   const [notice, setNotice] = useState('')
+  const [walletAction, setWalletAction] = useState<'deposit'|'withdraw'|null>(null)
   const brandVariant = 8
   const [showFaq, setShowFaq] = useState(false)
   const [profileStats, setProfileStats] = useState({turnover_rub:0,turnover_usdt:0,completed_orders:0,referrals:0,active_referrals:0,level:'Новичок',rating_average:0,rating_count:0,role:'user',verified_maker:false})
@@ -326,6 +327,10 @@ function App() {
           <span className="p2p-clean-swap" aria-label="обмен"><ArrowDownUp size={20}/></span>
           <span className="p2p-clean-currency"><b>₮</b><span>USDT</span></span>
           <span className="p2p-clean-network">TRON NETWORK · TRC20</span>
+        </div>
+        <div className="p2p-wallet-actions home-wallet-actions">
+          <button className="p2p-wallet-button deposit" onClick={()=>setWalletAction('deposit')}><ArrowDownToLine size={19}/><span><b>Депозит</b><small>Пополнить USDT</small></span><ChevronRight size={17}/></button>
+          <button className="p2p-wallet-button withdraw" onClick={()=>setWalletAction('withdraw')}><ArrowUpFromLine size={19}/><span><b>Вывод</b><small>Вывести USDT</small></span><ChevronRight size={17}/></button>
         </div>
         <div className="p2p-clean-bottom"><span>ПРЯМЫЕ СДЕЛКИ</span><span>ПРОЗРАЧНЫЕ УСЛОВИЯ</span><span>КОНТРОЛЬ ОРДЕРА</span></div>
       </div>
