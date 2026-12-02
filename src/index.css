@@ -2791,3 +2791,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .orders-page .home-info-note{margin-top:12px!important}
 .market-workspace-tabs{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 .wallet-action-form .order-amount-rate b{font-variant-numeric:tabular-nums!important}
+
+
+/* Admin appeal settlement */
+.admin-appeals-manager{display:grid;gap:12px;margin:18px 0;padding:16px;border:1px solid rgba(72,174,226,.28);border-radius:18px;background:rgba(7,25,48,.48)}
+.admin-appeal-item{display:grid;gap:12px}
+.admin-appeal-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.admin-appeal-actions .secondary-button{min-height:44px;white-space:normal}
+@media(max-width:420px){.admin-appeal-actions{grid-template-columns:1fr}}
