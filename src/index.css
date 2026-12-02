@@ -1365,3 +1365,52 @@ html,body,#root{background:#040d1d!important;color:#f4f9ff!important}
 @keyframes p2p-pulse { 50% { opacity:.48; transform:scale(.82); } }
 @keyframes p2p-orbit { to { transform:rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .p2p-home-hero-clean::before,.p2p-live-dot { animation:none !important; } }
+
+
+/* Wallet actions and restored framed security note */
+.p2p-trust-note{
+  display:flex!important;align-items:flex-start!important;gap:10px!important;
+  margin:18px 0 0!important;padding:13px 15px!important;border-radius:14px!important;
+  border:1px solid rgba(48,157,255,.52)!important;
+  background:linear-gradient(110deg,rgba(8,38,72,.72),rgba(4,17,35,.76))!important;
+  box-shadow:inset 0 1px 0 rgba(132,208,255,.09),0 0 18px rgba(0,115,255,.07)!important;
+  color:#a9c5e5!important;
+}
+.p2p-wallet-actions,.profile-wallet-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
+.p2p-wallet-button{
+  min-width:0;display:flex!important;align-items:center!important;gap:12px!important;
+  padding:14px 15px!important;border-radius:16px!important;text-align:left!important;
+  color:#eaf6ff!important;border:1px solid rgba(54,159,255,.5)!important;
+  background:linear-gradient(135deg,rgba(12,65,112,.88),rgba(5,24,48,.96))!important;
+  box-shadow:inset 0 1px 0 rgba(160,220,255,.12),0 8px 22px rgba(0,0,0,.18)!important;
+  transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease!important;
+}
+.p2p-wallet-button.withdraw{background:linear-gradient(135deg,rgba(20,49,94,.9),rgba(5,23,48,.96))!important}
+.p2p-wallet-button>svg{flex:0 0 auto;color:#65dfff!important}
+.p2p-wallet-button>span{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.p2p-wallet-button b{font-size:14px;font-weight:850;letter-spacing:.02em}
+.p2p-wallet-button small{font-size:10px;color:#91b4d7!important}
+.p2p-wallet-button:active{transform:scale(.975)}
+.profile-wallet-panel{
+  margin:20px 0 25px;padding:20px;border-radius:22px;position:relative;overflow:hidden;
+  border:1px solid rgba(42,151,255,.55);
+  background:radial-gradient(ellipse at 100% 0,rgba(0,115,255,.2),transparent 42%),linear-gradient(145deg,#091c36,#061226 72%,#071a35);
+  box-shadow:inset 0 1px 0 rgba(135,210,255,.1),0 16px 35px rgba(0,0,0,.2)
+}
+.profile-wallet-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.profile-wallet-heading h2{margin:7px 0 4px;color:#f3f8ff;font-size:23px;font-weight:850}
+.profile-wallet-heading p{margin:0;color:#91aeca;font-size:12px}
+.profile-wallet-chip{padding:6px 9px;border-radius:999px;border:1px solid rgba(95,194,255,.35);color:#69d9ff;font-size:9px;font-weight:850;letter-spacing:.1em;white-space:nowrap}
+.profile-wallet-actions{margin-top:17px}
+.profile-wallet-disclaimer{display:flex;align-items:flex-start;gap:8px;margin-top:14px;padding-top:13px;border-top:1px solid rgba(114,167,213,.16);color:#91aaca;font-size:10px;line-height:1.55}
+.profile-wallet-disclaimer svg{flex:0 0 auto;color:#69d9ff}
+.wallet-action-modal{max-width:430px!important}
+.wallet-action-symbol{display:grid;place-items:center;width:58px;height:58px;margin:20px 0 14px;border-radius:18px;color:#e8f8ff;background:linear-gradient(145deg,#168dff,#0752bb);box-shadow:0 0 24px rgba(0,130,255,.25)}
+.wallet-action-symbol.withdraw{background:linear-gradient(145deg,#476cff,#183b9c)}
+.wallet-demo-alert{display:flex;align-items:flex-start;gap:11px;margin:18px 0;padding:15px;border:1px solid rgba(55,165,255,.42);border-radius:15px;background:rgba(6,35,67,.72);color:#70dfff}
+.wallet-demo-alert svg{flex:0 0 auto}
+.wallet-demo-alert span{display:flex;flex-direction:column;gap:6px}
+.wallet-demo-alert b{color:#eaf6ff;font-size:13px}
+.wallet-demo-alert small{color:#a7bfd9;font-size:11px;line-height:1.6}
+@media(max-width:390px){.p2p-wallet-actions,.profile-wallet-actions{gap:8px}.p2p-wallet-button{padding:12px 10px!important;gap:8px!important}.p2p-wallet-button b{font-size:12px}.p2p-wallet-button small{font-size:9px}}
+@media(prefers-reduced-motion:no-preference){.p2p-wallet-button{animation:walletButtonIn .45s ease both}.p2p-wallet-button:nth-child(2){animation-delay:.08s}@keyframes walletButtonIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}}
