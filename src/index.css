@@ -2387,3 +2387,101 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   .referral-person-details b{font-size:8px!important}
   .home-wallet-actions .p2p-wallet-button{min-height:66px!important;padding:10px!important}
 }
+
+/* Profile composition refinement: UID is a dedicated aligned action, not part of Telegram ID */
+.clean-profile{padding-top:15px!important}
+.clean-profile .profile-hero{
+ display:grid!important;grid-template-columns:64px minmax(0,1fr)!important;
+ grid-template-rows:auto auto!important;align-items:center!important;gap:14px 15px!important;
+ min-width:0!important;padding:19px!important;border:1px solid #2a719e!important;border-radius:22px!important;
+ background:radial-gradient(ellipse at 100% 0%,#087bff22,transparent 43%),linear-gradient(145deg,#12365a 0%,#0b2441 62%,#091b32 100%)!important;
+ box-shadow:0 13px 30px #020d1d66,inset 0 1px #e4f8ff12!important
+}
+.clean-profile .profile-avatar-large{
+ grid-column:1!important;grid-row:1!important;width:64px!important;height:64px!important;min-width:64px!important;
+ border:1px solid #3c96c9!important;border-radius:19px!important;
+ background:linear-gradient(145deg,#287da9,#123b5b)!important;color:#f4fbff!important;
+ box-shadow:0 7px 19px #007bcb35!important
+}
+.clean-profile .profile-identity{grid-column:2!important;grid-row:1!important;min-width:0!important;width:100%!important}
+.clean-profile .profile-identity .section-kicker{display:block!important;margin-bottom:5px!important;color:#79e0ff!important;font-size:9px!important;font-weight:900!important;letter-spacing:.16em!important}
+.clean-profile .profile-identity h1{margin:0 0 4px!important;color:#f7fbff!important;font-size:25px!important;line-height:1.08!important;letter-spacing:-.045em!important}
+.clean-profile .profile-identity .profile-username{margin:0!important;color:#c0d5e8!important;font-size:13px!important;line-height:1.35!important}
+.clean-profile .profile-id-row{display:flex!important;align-items:center!important;gap:0!important;margin-top:8px!important}
+.clean-profile .profile-user-id{margin:0!important;color:#8fb1ce!important;font-size:9px!important;font-weight:800!important;letter-spacing:.08em!important;line-height:1.4!important}
+.clean-profile .profile-badges{
+ grid-column:1/-1!important;grid-row:2!important;display:flex!important;align-items:center!important;
+ justify-content:flex-start!important;flex-wrap:wrap!important;gap:9px!important;
+ min-width:0!important;margin:0!important;padding-top:12px!important;border-top:1px solid #2b5678!important
+}
+.clean-profile .uid-copy-button{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;
+ min-width:108px!important;min-height:39px!important;margin:0 auto 0 0!important;padding:8px 13px!important;
+ border:1px solid #39bdf2!important;border-radius:12px!important;
+ background:linear-gradient(135deg,#12466d,#0b2a49)!important;color:#f3fbff!important;
+ box-shadow:inset 0 1px #ffffff18,0 5px 13px #001a2e55!important;
+ font-size:11px!important;font-weight:850!important;line-height:1!important;cursor:pointer!important
+}
+.clean-profile .uid-copy-button span{color:#7ee1ff!important;font-size:9px!important;font-weight:900!important;letter-spacing:.14em!important}
+.clean-profile .uid-copy-button b{color:#fff!important;font-size:15px!important;font-variant-numeric:tabular-nums!important}
+.clean-profile .uid-copy-button svg{width:15px!important;height:15px!important;color:#79ddff!important}
+.clean-profile .uid-copy-button:disabled{opacity:.55!important;cursor:not-allowed!important}
+.clean-profile .profile-badges .verified-maker-icon{
+ display:grid!important;place-items:center!important;width:39px!important;height:39px!important;min-width:39px!important;
+ margin:0!important;border:1px solid #378ac0!important;border-radius:12px!important;
+ background:linear-gradient(145deg,#12446a,#0b2947)!important;color:#8de7ff!important
+}
+.clean-profile .profile-badges .staff-badge{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;
+ min-height:39px!important;margin:0!important;padding:8px 13px!important;border:1px solid #9862cf!important;
+ border-radius:12px!important;background:linear-gradient(135deg,#352052,#211536)!important;
+ color:#e4c5ff!important;font-size:10px!important;font-weight:900!important;letter-spacing:.09em!important
+}
+.clean-profile .profile-rank-card{
+ min-height:108px!important;margin-top:13px!important;padding:17px!important;
+ border:1px solid #2a719e!important;border-radius:19px!important;
+ background:radial-gradient(ellipse at 100% 0%,#087bff20,transparent 48%),linear-gradient(145deg,#123252,#0a2039)!important
+}
+.clean-profile .profile-rank-card .section-kicker{color:#76ddff!important;font-size:9px!important;letter-spacing:.14em!important}
+.clean-profile .profile-rank-card b{margin-top:7px!important;color:#f4faff!important;font-size:25px!important}
+.clean-profile .profile-rank-card small{margin-top:5px!important;color:#a8c0d8!important;font-size:11px!important}
+.clean-profile .rank-symbol{width:48px!important;height:48px!important;border:1px solid #367eaa!important;border-radius:15px!important;background:#103555!important;color:#7fe0ff!important}
+.clean-profile .profile-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;margin-top:13px!important}
+.clean-profile .profile-kpi-grid>div,.clean-profile .profile-rating-kpi{
+ display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important;
+ gap:8px!important;min-width:0!important;min-height:112px!important;padding:14px!important;
+ border:1px solid #28618c!important;border-radius:17px!important;
+ background:linear-gradient(145deg,#123252,#0a2039)!important;box-shadow:inset 0 1px #ffffff0b,0 8px 18px #020d1d44!important
+}
+.clean-profile .profile-kpi-grid small,.clean-profile .profile-rating-kpi small{
+ color:#79ddff!important;font-size:8px!important;font-weight:900!important;letter-spacing:.14em!important
+}
+.clean-profile .profile-kpi-grid b,.clean-profile .profile-rating-kpi b{
+ display:block!important;max-width:100%!important;color:#f5faff!important;font-size:21px!important;
+ line-height:1.12!important;letter-spacing:-.035em!important;overflow-wrap:anywhere!important;font-variant-numeric:tabular-nums!important
+}
+.clean-profile .profile-kpi-grid>div>span,.clean-profile .profile-rating-kpi>span{
+ display:flex!important;align-items:center!important;gap:4px!important;margin-top:auto!important;
+ color:#9bb8d1!important;font-size:9px!important;line-height:1.4!important
+}
+.clean-profile .profile-rating-kpi{width:100%!important;text-align:left!important;cursor:pointer!important}
+.clean-profile .profile-rating-kpi>span{color:#76dfff!important}
+.clean-profile .clean-section-head{margin:23px 0 12px!important;padding:12px 14px!important;border:1px solid #24577f!important;border-radius:14px!important;background:linear-gradient(100deg,#102d4b,#0a2039)!important}
+.clean-profile .clean-section-head .section-kicker{color:#76dcff!important}
+.clean-profile .clean-section-head h2{margin:4px 0 0!important;color:#f4faff!important;font-size:17px!important}
+.clean-profile .profile-menu-list{border:1px solid #28618c!important;border-radius:17px!important;background:linear-gradient(145deg,#102d4b,#0a2039)!important}
+.clean-profile .profile-menu-list button{min-height:64px!important;border-color:#204d70!important}
+.clean-profile .profile-menu-icon{border:1px solid #2d719b!important;background:#103656!important;color:#79ddff!important}
+.clean-profile .profile-menu-list b{color:#eff7ff!important}.clean-profile .profile-menu-list small{color:#9db7cf!important}
+.clean-profile .official-bot-card{padding:16px!important;border:1px solid #28618c!important;border-radius:17px!important;background:linear-gradient(145deg,#123252,#0a2039)!important}
+@media(max-width:390px){
+ .clean-profile .profile-hero{grid-template-columns:56px minmax(0,1fr)!important;gap:12px!important;padding:15px!important}
+ .clean-profile .profile-avatar-large{width:56px!important;height:56px!important;min-width:56px!important}
+ .clean-profile .profile-identity h1{font-size:22px!important}
+ .clean-profile .profile-badges{gap:7px!important;padding-top:10px!important}
+ .clean-profile .uid-copy-button{min-width:100px!important;min-height:37px!important;padding:7px 10px!important}
+ .clean-profile .profile-badges .verified-maker-icon,.clean-profile .profile-badges .staff-badge{min-height:37px!important}
+ .clean-profile .profile-kpi-grid{gap:8px!important}
+ .clean-profile .profile-kpi-grid>div,.clean-profile .profile-rating-kpi{min-height:104px!important;padding:11px!important}
+ .clean-profile .profile-kpi-grid b,.clean-profile .profile-rating-kpi b{font-size:18px!important}
+}
