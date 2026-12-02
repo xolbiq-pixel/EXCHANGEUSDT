@@ -1897,3 +1897,50 @@ body:has(.order-amount-backdrop){overflow:hidden!important}
  .orders-page .bybit-order-row .bybit-order-title>b{font-size:12px!important}
  .orders-page .bybit-order-row .bybit-order-title .order-state{font-size:10px!important;padding:5px 9px!important}
 }
+
+
+/* ZENVEX P2P maker card refinement */
+.zenvex-maker-card{padding:17px!important;border:1px solid #24527a!important;border-radius:20px!important;background:linear-gradient(145deg,#102744 0%,#091a31 72%,#0b1930 100%)!important;box-shadow:0 12px 30px #020b1a66!important}
+.maker-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:13px;border-bottom:1px solid #24415d}
+.zenvex-maker-card .bybit-maker-identity{min-width:0;gap:10px}
+.zenvex-maker-card .bybit-maker-avatar{flex:0 0 42px;width:42px;height:42px;border:1px solid #3279a9;background:linear-gradient(145deg,#174b72,#102a49);color:#e4f8ff}
+.maker-identity-copy{display:flex;flex-direction:column;gap:5px;min-width:0}
+.maker-identity-copy>b{color:#f3f8ff;font-size:13px}
+.maker-identity-copy>small{display:block;color:#9eb4cc;font-size:9px;line-height:1.35}
+.maker-identity-copy i{font-style:normal;color:#4ecbf5}
+.maker-profile-link{display:flex;align-items:center;gap:3px;flex:0 0 auto;padding:8px 10px;border:1px solid #28577d;border-radius:10px;background:#102d4b;color:#83dcff;font-size:10px;font-weight:800}
+.maker-price-strip{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 0 13px}
+.maker-price-strip>div{display:flex;flex-direction:column;gap:3px}
+.maker-price-strip small,.maker-facts-grid small,.maker-terms-panel>small{color:#76c8ed;font-size:9px;font-weight:850;letter-spacing:.11em}
+.maker-price-strip b{color:#f5fbff;font-size:28px;line-height:1.1;font-weight:900;letter-spacing:-.04em}
+.maker-pair-tag{padding:7px 9px;border:1px solid #275578;border-radius:9px;background:#0b223c;color:#8ddfff;font-size:9px;font-weight:800;white-space:nowrap}
+.maker-facts-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.maker-facts-grid>div{display:flex;flex-direction:column;justify-content:center;gap:7px;min-width:0;padding:11px 12px;border:1px solid #234c70;border-radius:13px;background:#0c213a}
+.maker-facts-grid b{color:#eaf5ff;font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+.maker-terms-panel{margin-top:10px;padding:11px 13px;border:1px solid #285b7b;border-left:3px solid #3ac9f5;border-radius:12px;background:#0b2038}
+.maker-terms-panel p{margin:6px 0 0;color:#d4e5f4;font-size:12px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
+.maker-card-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:13px;padding-top:12px;border-top:1px solid #24415d}
+.maker-card-footer>span{display:flex;align-items:center;gap:6px;color:#91aac3;font-size:9px;line-height:1.35}
+.maker-card-footer>span svg{flex:0 0 auto;color:#68d9ff}
+.maker-card-footer>button{display:flex;align-items:center;justify-content:center;gap:7px;min-width:132px;padding:12px 14px;border:0;border-radius:12px;background:linear-gradient(110deg,#16b8f3,#1262db)!important;color:#fff;font-size:12px;font-weight:900;box-shadow:0 7px 18px #087bd944}
+.order-card-actions{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:12px}
+.order-card-actions button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:34px;padding:8px 10px;border:1px solid #285578;border-radius:9px;background:#0d2744;color:#9ce4ff;font-size:10px;font-weight:800}
+.order-card-actions .order-card-review{border-color:#7656a7;background:#271b42;color:#e3c4ff}
+.order-card-actions .order-card-rated{color:#6ddbb0;font-size:10px;font-weight:800}
+.order-card-actions .order-open-button{margin-left:auto;border:0;background:transparent;color:#61d4ff}
+.public-profile-reviews{margin-top:16px;padding:14px;border:1px solid #244e70;border-radius:15px;background:#0b1d34}
+.public-profile-reviews h3{margin:0 0 10px;color:#eaf7ff;font-size:14px}
+.public-review{padding:10px 0;border-top:1px solid #203d59}
+.public-review>div{display:flex;justify-content:space-between;gap:8px}
+.public-review>div b{color:#eaf4ff;font-size:12px}
+.public-review>div span{color:#ffd36b;letter-spacing:1px}
+.public-review small{display:block;margin-top:4px;color:#8fa9c2;font-size:9px}
+.public-review p{margin:7px 0 0;color:#d0dfec;font-size:11px;line-height:1.45;white-space:pre-wrap}
+.public-reviews-empty{margin:0;color:#8fa9c2;font-size:11px}
+.rating-modal h2{margin:8px 0;font-size:21px}
+.rating-modal>textarea{width:100%;margin:12px 0}
+.rating-score-picker{display:flex;justify-content:center;gap:9px;margin:17px 0}
+.rating-score-picker button{padding:3px;border:0;background:transparent;color:#52677e;font-size:35px;line-height:1}
+.rating-score-picker button.active{color:#ffd166;text-shadow:0 0 15px #ffd16655}
+.rating-modal>.primary-button{width:100%;justify-content:center}
+@media(max-width:390px){.zenvex-maker-card{padding:13px!important}.maker-price-strip b{font-size:25px}.maker-facts-grid{gap:7px}.maker-facts-grid>div{padding:9px}.maker-facts-grid b{font-size:10px}.maker-card-footer{align-items:flex-start;flex-direction:column}.maker-card-footer>button{width:100%}.maker-profile-link{padding:7px 8px}.order-card-actions .order-open-button{margin-left:0}}
