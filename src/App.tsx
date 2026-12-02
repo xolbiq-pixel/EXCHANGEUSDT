@@ -289,7 +289,7 @@ function App() {
   }
   const loadOwnTurnover=async(days:number)=>{
     setOwnTurnoverPeriod(days);setOwnTurnoverLoading(true)
-    try{if(!authUser?.id)throw new Error('Профиль ещё не загружен');const r=await apiRequest('/api/users/'+encodeURIComponent(authUser.id)+'/turnover?days='+days);setOwnTurnoverPoints(r.points||[])}
+    try{if(!authUser?.id)throw new Error('Профиль ещё не загружен');const r=await apiRequest('/api/profile/turnover?days='+days);setOwnTurnoverPoints(r.points||[])}
     catch(e:any){setOwnTurnoverPoints([]);showNotice('Не удалось загрузить график: '+(e.message||'ошибка'))}
     finally{setOwnTurnoverLoading(false)}
   }
