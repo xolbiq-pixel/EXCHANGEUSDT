@@ -495,8 +495,8 @@ async function route(req, res) {
         const debit=await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance-$2,updated_at=now() WHERE telegram_id=$1 AND test_balance >= $2 RETURNING test_balance::text',[user.id,amount])
         if(!debit.rowCount){await client.query('ROLLBACK');return send(res,400,{ok:false,code:'INSUFFICIENT_TEST_BALANCE',message:'Недостаточно доступных USDT для перевода'})}
         await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[recipientId,amount])
-        await client.query("INSERT INTO ex24_wallet_transactions (telegram_id,kind,amount,destination,note) VALUES ($1,'transfer_out',$2,$3,$4)",[user.id,String(targetUid),'Перевод пользователю UID '+targetUid])
-        await client.query("INSERT INTO ex24_wallet_transactions (telegram_id,kind,amount,destination,note) VALUES ($1,'transfer_in',$2,$3,$4)",[recipientId,String(user.uid),'Внутренний перевод от UID '+String(user.uid)])
+        await client.query("INSERT INTO ex24_wallet_transactions (telegram_id,kind,amount,destination,note) VALUES ($1,'transfer_out',$2,$3,$4)",[user.id,String(targetUid),'Перевод пользователю UID '+targetUid+' · без комиссии'])
+        await client.query("INSERT INTO ex24_wallet_transactions (telegram_id,kind,amount,destination,note) VALUES ($1,'transfer_in',$2,$3,$4)",[recipientId,String(user.uid),'Внутренний перевод от UID '+String(user.uid)+' · без комиссии'])
         await client.query('COMMIT')
         return send(res,200,{ok:true,balance:debit.rows[0].test_balance,recipient_uid:targetUid,amount:amount.toFixed(6)})
       } catch(error) { await client.query('ROLLBACK'); throw error } finally { client.release() }
