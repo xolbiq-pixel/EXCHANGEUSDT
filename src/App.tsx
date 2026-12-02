@@ -12,7 +12,7 @@ type Tab = 'Обмен' | 'Ордера' | 'Объявления' | 'Рефер�
 type AuthUser = { id: string; first_name: string; username?: string | null; role?: string }
 type Offer = { id: number; owner_id: string; owner_name: string; owner_username?: string | null; owner_total_orders?: number; owner_completed_orders?: number; owner_completion_rate?: number; owner_rating?: number; owner_role?: string; side: 'buy' | 'sell'; price: string; min_amount: string; max_amount: string; available_amount: string; payment_methods: string[]; terms: string; status?: string; verified_maker?: boolean }
 type OrderMessage = {id:number;sender_id:string;sender_username?:string|null;message:string;created_at:string}
-type ServerOrder = { id: number; offer_id: number; buyer_id: string; seller_id: string; amount: string; price: string; status: string; created_at: string; counterparty_id?: string; counterparty_name?: string; counterparty_role?: string; counterparty_verified_maker?: boolean; rated_by_me?: boolean; buyer_name?: string; seller_name?: string; buyer_username?: string; seller_username?: string; buyer_role?: string; seller_role?: string; buyer_verified_maker?: boolean; seller_verified_maker?: boolean }
+type ServerOrder = { id: number; offer_id: number; buyer_id: string; seller_id: string; amount: string; price: string; status: string; created_at: string; counterparty_id?: string; counterparty_name?: string; counterparty_role?: string; counterparty_verified_maker?: boolean; rated_by_me?: boolean; cancel_requested_by?: string | null; cancel_requested_at?: string | null; cancel_request_expires_at?: string | null; buyer_name?: string; seller_name?: string; buyer_username?: string; seller_username?: string; buyer_role?: string; seller_role?: string; buyer_verified_maker?: boolean; seller_verified_maker?: boolean }
 type ReferralPerson = { first_name: string; username?: string | null; created_at: string; published_offer?: boolean; turnover_rub?: string | number; is_active?: boolean }
 type SupportConversation = {telegram_id:string;first_name:string;username?:string|null;last_message:string;last_direction:'in'|'out';last_at:string;message_count:number}
 type SupportMessage = {id:number;direction:'in'|'out';message:string;created_at:string}
@@ -78,6 +78,7 @@ function App() {
   const [orderMessageDraft,setOrderMessageDraft] = useState('')
   const [orderChatSending,setOrderChatSending] = useState(false)
   const [orderActionBusy,setOrderActionBusy] = useState(false)
+  const [orderClockNow,setOrderClockNow] = useState(Date.now())
   const [marketAmountFilter,setMarketAmountFilter] = useState('')
   const [marketSort,setMarketSort] = useState<'price'|'orders'>('price')
   const [orderRubAmount,setOrderRubAmount] = useState('')
@@ -207,9 +208,9 @@ function App() {
     catch(e:any) { showNotice('Сообщение не отправлено: '+e.message) }
     finally { setOrderChatSending(false) }
   }
-  const performOrderAction = async (action:'accept'|'mark_paid'|'complete'|'cancel'|'appeal') => {
+  const performOrderAction = async (action:'accept'|'mark_paid'|'complete'|'cancel'|'cancel_request'|'cancel_approve'|'cancel_reject'|'appeal') => {
     if(!selectedOrder || orderActionBusy) return
-    const prompts:Record<string,string>={accept:'Принять этот P2P-ордер?',mark_paid:'Подтверждаешь, что отправил оплату продавцу?',complete:'Подтверждаешь получение оплаты от покупателя и завершение сделки?',cancel:'Отменить этот ордер?',appeal:'Открыть апелляцию по этому ордеру?'}
+    const prompts:Record<string,string>={accept:'Принять этот P2P-ордер?',mark_paid:'Подтверждаешь, что отправил оплату продавцу?',complete:'Подтверждаешь получение оплаты от покупателя и завершение сделки?',cancel:'Отменить этот ордер?',cancel_request:'Отправить контрагенту запрос на отмену? У него будет 24 часа на ответ.',cancel_approve:'Подтвердить отмену ордера?',cancel_reject:'Отклонить запрос? Сделка продолжится.',appeal:'Открыть апелляцию по этому ордеру?'}
     if(!window.confirm(prompts[action])) return
     setOrderActionBusy(true)
     try {
@@ -217,10 +218,11 @@ function App() {
       const orders=await apiRequest('/api/orders')
       setServerOrders(orders.orders||[])
       setSelectedOrder((orders.orders||[]).find((o:ServerOrder)=>o.id===selectedOrder.id)||r.order)
-      showNotice(action==='appeal'?'Апелляция открыта':action==='cancel'?'Ордер отменён':'Статус ордера обновлён')
+      showNotice(action==='appeal'?'Апелляция открыта':action==='cancel'?'Ордер отменён':action==='cancel_request'?'Запрос на отмену отправлен':action==='cancel_approve'?'Ордер отменён по согласию сторон':action==='cancel_reject'?'Запрос отклонён, сделка продолжается':'Статус ордера обновлён')
     } catch(e:any) { showNotice('Не удалось выполнить действие: '+e.message) }
     finally { setOrderActionBusy(false) }
   }
+  useEffect(()=>{const t=window.setInterval(()=>setOrderClockNow(Date.now()),1000);return()=>window.clearInterval(t)},[])
   useEffect(()=>{
     if(!selectedOrder || authStatus!=='verified') return
     void refreshOrderMessages(selectedOrder.id)
@@ -546,6 +548,8 @@ function App() {
         {selectedOrder.status==='accepted'&&selectedOrder.buyer_id===authUser?.id&&<button className="order-action-primary" disabled={orderActionBusy} onClick={()=>performOrderAction('mark_paid')}>Я отправил оплату</button>}
         {selectedOrder.status==='paid'&&selectedOrder.seller_id===authUser?.id&&<button className="order-action-primary" disabled={orderActionBusy} onClick={()=>performOrderAction('complete')}>Подтвердить получение RUB</button>}
         {['created','accepted'].includes(selectedOrder.status)&&<button className="order-action-danger" disabled={orderActionBusy} onClick={()=>performOrderAction('cancel')}>Отменить ордер</button>}
+        {selectedOrder.status==='paid'&&!selectedOrder.cancel_requested_at&&<button className="order-action-danger" disabled={orderActionBusy} onClick={()=>performOrderAction('cancel_request')}>Запросить отмену ордера</button>}
+        {selectedOrder.status==='paid'&&selectedOrder.cancel_requested_at&&<div className="order-detail-timeline"><b>{selectedOrder.cancel_requested_by===authUser?.id?'Запрос на отмену отправлен':'Контрагент запросил отмену'}</b><p>{selectedOrder.cancel_requested_by===authUser?.id?'Ожидаем ответ второй стороны.':'Подтверди отмену, если согласен, или отклони запрос — тогда сделка продолжится.'}</p><p><strong>Автоотмена через {(()=>{const left=Math.max(0,new Date(selectedOrder.cancel_request_expires_at||'').getTime()-orderClockNow);const h=Math.floor(left/3600000),m=Math.floor((left%3600000)/60000),s=Math.floor((left%60000)/1000);return h+'ч '+m+'м '+s+'с'})()}</strong></p>{selectedOrder.cancel_requested_by!==authUser?.id&&<div className="order-detail-actions"><button className="order-action-primary" disabled={orderActionBusy} onClick={()=>performOrderAction('cancel_approve')}>Подтвердить отмену</button><button className="order-action-quiet" disabled={orderActionBusy} onClick={()=>performOrderAction('cancel_reject')}>Отклонить запрос</button></div>}</div>}
         {['created','accepted','paid'].includes(selectedOrder.status)&&<button className="order-action-quiet" disabled={orderActionBusy} onClick={()=>performOrderAction('appeal')}>Подать апелляцию</button>}{selectedOrder.status==='disputed'&&['operator','admin','superadmin'].includes(authUser?.role||'')&&<><button className="order-action-primary" onClick={()=>{void updateOrderStatus(selectedOrder.id,'accepted');setSelectedOrder(prev=>prev?{...prev,status:'accepted'}:prev)}}>Вернуть в работу</button><button className="order-action-danger" onClick={()=>{void updateOrderStatus(selectedOrder.id,'completed');setSelectedOrder(prev=>prev?{...prev,status:'completed'}:prev)}}>Закрыть апелляцию</button></>}
       </div>
       <div className="order-detail-chat"><div className="order-chat-heading"><b>Чат сделки</b><span>Только участники ордера</span></div><div className="order-chat-messages">{orderMessages.length===0?<div className="order-chat-empty">Сообщений пока нет. Напиши контрагенту здесь.</div>:orderMessages.map(m=><div className={'order-chat-message '+(m.sender_id===authUser?.id?'mine':'theirs')} key={m.id}><small>{m.sender_id===authUser?.id?'Вы':'@'+(m.sender_username||'telegram_user')} · {dateTime(new Date(m.created_at).getTime())}</small><p>{m.message}</p></div>)}</div><div className="order-chat-compose"><input value={orderMessageDraft} onChange={e=>setOrderMessageDraft(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();void sendOrderMessage()}}} maxLength={2000} placeholder="Сообщение контрагенту…"/><button onClick={()=>void sendOrderMessage()} disabled={orderChatSending||!orderMessageDraft.trim()}><ArrowRight size={18}/></button></div></div>
