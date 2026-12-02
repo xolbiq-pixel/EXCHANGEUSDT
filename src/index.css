@@ -1730,3 +1730,46 @@ input,textarea,select,button{-webkit-tap-highlight-color:transparent}
  .zenvex-modal-backdrop.offer-composer-backdrop{background:#050f1e!important}
  .zenvex-order-detail.offer-composer-modal{height:calc(100dvh - 28px)!important;max-height:calc(100dvh - 28px)!important;margin:14px auto!important;border:1px solid #244e73!important;border-radius:22px!important}
 }
+
+
+/* P2P composer is portaled to body: real full-screen sheet, never nested in page */
+body:has(.offer-composer-backdrop){overflow:hidden!important}
+.offer-composer-backdrop{
+  position:fixed!important;z-index:2147483647!important;
+  inset:0!important;width:100%!important;height:100%!important;height:100dvh!important;
+  display:flex!important;align-items:stretch!important;justify-content:center!important;
+  margin:0!important;padding:0!important;overflow:hidden!important;
+  background:#071a31!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+.offer-composer-modal{
+  position:relative!important;display:flex!important;flex-direction:column!important;
+  width:100%!important;max-width:560px!important;height:100%!important;height:100dvh!important;
+  max-height:100%!important;min-height:0!important;margin:0!important;padding:0 16px calc(22px + env(safe-area-inset-bottom))!important;
+  overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;
+  overscroll-behavior:contain!important;border:0!important;border-radius:0!important;
+  background:linear-gradient(180deg,#0d2948 0%,#0a2039 55%,#081a30 100%)!important;
+  box-shadow:none!important;animation:none!important;transform:none!important;
+}
+.offer-composer-modal .order-detail-header{
+  position:sticky!important;top:0!important;z-index:10!important;flex:0 0 auto!important;
+  margin:0 -16px 16px!important;padding:calc(env(safe-area-inset-top) + 18px) 64px 16px 16px!important;
+  background:#0d2948!important;border:0!important;border-bottom:1px solid #244e74!important;
+}
+.offer-composer-modal .zenvex-modal-close{
+  position:absolute!important;top:calc(env(safe-area-inset-top) + 14px)!important;right:14px!important;
+  width:42px!important;height:42px!important;border-radius:13px!important;
+  background:#143657!important;border:1px solid #37658c!important;color:#eaf6ff!important;
+}
+.offer-composer-modal .p2p-create-panel{
+  flex:0 0 auto!important;width:100%!important;max-width:100%!important;min-width:0!important;
+  margin:0 0 20px!important;padding:14px!important;border:1px solid #28547b!important;
+  border-radius:18px!important;background:#0a1e35!important;box-shadow:none!important;
+}
+.offer-composer-modal .offer-form-actions .primary-button{
+  width:100%!important;height:54px!important;min-height:54px!important;max-height:54px!important;
+  flex:0 0 54px!important;margin:0!important;border-radius:14px!important;
+}
+@media(min-width:561px){
+ .offer-composer-backdrop{background:#071a31!important}
+ .offer-composer-modal{height:100dvh!important;max-height:100dvh!important}
+}
