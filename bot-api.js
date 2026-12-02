@@ -707,23 +707,23 @@ async function route(req, res) {
           await client.query('INSERT INTO ex24_p2p_fees(order_id,amount) VALUES($1,$2)',[order.id,fee])
           await client.query("UPDATE ex24_orders SET escrow_status='released',fee_amount=$2 WHERE id=$1",[order.id,fee])
           updated = await client.query("UPDATE ex24_orders SET status='completed',updated_at=now() WHERE id=$1 RETURNING *",[order.id])
-        } else if (action === 'cancel' && ['created','accepted'].includes(order.status)) {
+        } else if (action === 'cancel' && user.id === order.buyer_id && ['created','accepted'].includes(order.status) && !order.cancel_requested_at) {
           await client.query("UPDATE ex24_offers SET available_amount=available_amount+$1,status=CASE WHEN deleted_at IS NULL THEN 'active' ELSE status END WHERE id=$2",[order.amount,order.offer_id])
           await client.query("UPDATE ex24_orders SET escrow_status=CASE WHEN escrow_status='held' THEN 'refunded' ELSE escrow_status END WHERE id=$1",[order.id])
           updated = await client.query("UPDATE ex24_orders SET status='cancelled',cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1 RETURNING *",[order.id])
           await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[order.id,user.id,'Ордер отменён участником до отметки об оплате.'])
-        } else if (action === 'cancel_request' && order.status === 'paid' && !order.cancel_requested_at) {
+        } else if (action === 'cancel_request' && user.id === order.seller_id && ['accepted','paid'].includes(order.status) && !order.cancel_requested_at) {
           updated = await client.query("UPDATE ex24_orders SET cancel_requested_by=$2,cancel_requested_at=now(),cancel_request_expires_at=now()+interval '24 hours',updated_at=now() WHERE id=$1 RETURNING *",[order.id,user.id])
           const who = user.username ? '@'+user.username : user.first_name
           await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[order.id,user.id,'Участник '+who+' запросил отмену ордера. Подтверди или отклони запрос в карточке сделки. Если ответа не будет, ордер автоматически отменится через 24 часа.'])
           notify={to:otherId,text:'⚠️ ZENVEX · Запрос отмены ордера №'+order.id+'\nКонтрагент запросил отмену сделки. Открой ордер в мини-приложении и подтверди или отклони запрос. При отсутствии ответа ордер автоматически отменится через 24 часа.'}
-        } else if (action === 'cancel_approve' && order.status === 'paid' && order.cancel_requested_at && order.cancel_requested_by !== user.id) {
+        } else if (action === 'cancel_approve' && user.id === order.buyer_id && ['accepted','paid'].includes(order.status) && order.cancel_requested_at && order.cancel_requested_by === order.seller_id) {
           await client.query("UPDATE ex24_offers SET available_amount=available_amount+$1,status=CASE WHEN deleted_at IS NULL THEN 'active' ELSE status END WHERE id=$2",[order.amount,order.offer_id])
           await client.query("UPDATE ex24_orders SET escrow_status=CASE WHEN escrow_status='held' THEN 'refunded' ELSE escrow_status END WHERE id=$1",[order.id])
           updated = await client.query("UPDATE ex24_orders SET status='cancelled',cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1 RETURNING *",[order.id])
           await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[order.id,user.id,'Запрос отмены подтверждён. Ордер отменён, резерв возвращён в объявление.'])
           notify={to:otherId,text:'✅ Запрос отмены ордера №'+order.id+' подтверждён. Сделка отменена.'}
-        } else if (action === 'cancel_reject' && order.status === 'paid' && order.cancel_requested_at && order.cancel_requested_by !== user.id) {
+        } else if (action === 'cancel_reject' && user.id === order.buyer_id && ['accepted','paid'].includes(order.status) && order.cancel_requested_at && order.cancel_requested_by === order.seller_id) {
           updated = await client.query("UPDATE ex24_orders SET cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1 RETURNING *",[order.id])
           await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[order.id,user.id,'Запрос отмены отклонён. Ордер продолжает работу в статусе «Оплата отмечена».'])
           notify={to:otherId,text:'↩️ Запрос отмены ордера №'+order.id+' отклонён. Сделка продолжается.'}
@@ -794,7 +794,7 @@ async function expireP2POrders() {
   const client = await pool.connect()
   try {
     await client.query('BEGIN')
-    const expired = await client.query("SELECT * FROM ex24_orders WHERE ((status IN ('created','accepted') AND expires_at IS NOT NULL AND expires_at<=now()) OR (status='paid' AND cancel_request_expires_at IS NOT NULL AND cancel_request_expires_at<=now())) LIMIT 50 FOR UPDATE SKIP LOCKED")
+    const expired = await client.query("SELECT * FROM ex24_orders WHERE ((status IN ('created','accepted') AND expires_at IS NOT NULL AND expires_at<=now()) OR (status IN ('accepted','paid') AND cancel_request_expires_at IS NOT NULL AND cancel_request_expires_at<=now())) LIMIT 50 FOR UPDATE SKIP LOCKED")
     for (const order of expired.rows) {
       if (order.escrow_status === 'held' && Number(order.escrow_amount)>0) {
         await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[order.seller_id])
@@ -802,7 +802,7 @@ async function expireP2POrders() {
       }
       await client.query("UPDATE ex24_offers SET available_amount=available_amount+$1,status=CASE WHEN deleted_at IS NULL THEN 'active' ELSE status END WHERE id=$2",[order.amount,order.offer_id])
       await client.query("UPDATE ex24_orders SET status='cancelled',escrow_status=CASE WHEN escrow_status='held' THEN 'refunded' ELSE escrow_status END,updated_at=now() WHERE id=$1",[order.id])
-      const cancelRequestExpired = order.status === 'paid' && order.cancel_request_expires_at && new Date(order.cancel_request_expires_at).getTime() <= Date.now()
+      const cancelRequestExpired = ['accepted','paid'].includes(order.status) && order.cancel_request_expires_at && new Date(order.cancel_request_expires_at).getTime() <= Date.now()
       await client.query("UPDATE ex24_orders SET status='cancelled',escrow_status=CASE WHEN escrow_status='held' THEN 'refunded' ELSE escrow_status END,cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1",[order.id])
       const expiryMessage = cancelRequestExpired ? 'Срок ответа на запрос отмены истёк. Ордер автоматически отменён через 24 часа.' : 'Время оплаты истекло. Ордер автоматически отменён, резерв тестовых USDT возвращён продавцу.'
       await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[order.id,order.seller_id,expiryMessage])
