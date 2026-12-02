@@ -39,12 +39,14 @@ function App() {
   const [authError, setAuthError] = useState('')
   const [tab, setTab] = useState<Tab>('Обмен')
   const [notice, setNotice] = useState('')
-  const [walletAction, setWalletAction] = useState<'deposit'|'withdraw'|null>(null)
+  const [walletAction, setWalletAction] = useState<'deposit'|'withdraw'|'transfer'|null>(null)
   const [walletBalance,setWalletBalance]=useState(0)
   const [walletInOrders,setWalletInOrders]=useState(0)
   const [walletTotalBalance,setWalletTotalBalance]=useState(0)
   const [walletAmount,setWalletAmount]=useState('10')
   const [walletDestination,setWalletDestination]=useState('')
+  const [walletUid,setWalletUid]=useState<number|null>(null)
+  const [walletTransferUid,setWalletTransferUid]=useState('')
   const [walletBusy,setWalletBusy]=useState(false)
   const brandVariant = 8
   const [showFaq, setShowFaq] = useState(false)
@@ -191,9 +193,9 @@ function App() {
     const timer=window.setInterval(refresh,10000)
     return()=>{alive=false;window.clearInterval(timer)}
   },[authStatus])
-  const refreshWallet=async()=>{try{const w=await apiRequest('/api/wallet');setWalletBalance(Number(w.available_balance??w.balance??0));setWalletInOrders(Number(w.in_orders||0));setWalletTotalBalance(Number(w.total_balance??w.balance??0))}catch(e:any){showNotice('Кошелёк: '+(e.message||'ошибка API'))}}
+  const refreshWallet=async()=>{try{const w=await apiRequest('/api/wallet');setWalletBalance(Number(w.available_balance??w.balance??0));setWalletInOrders(Number(w.in_orders||0));setWalletTotalBalance(Number(w.total_balance??w.balance??0));setWalletUid(Number(w.uid||0)||null)}catch(e:any){showNotice('Кошелёк: '+(e.message||'ошибка API'))}}
   useEffect(()=>{if(authStatus==='verified')void refreshWallet()},[authStatus])
-  const submitWalletTestAction=async()=>{const amount=Number(walletAmount.replace(',','.'));if(!Number.isFinite(amount)||amount<=0){showNotice('Введи корректную сумму USDT');return}if(walletAction==='withdraw'&&!walletDestination.trim()){showNotice('Укажи тестовый адрес-получатель');return}setWalletBusy(true);try{const r=await apiRequest(walletAction==='deposit'?'/api/wallet/test-credit':'/api/wallet/test-withdraw','POST',walletAction==='deposit'?{amount}:{amount,destination:walletDestination.trim()});setWalletBalance(Number(r.balance||0));await refreshWallet();setWalletAmount('10');setWalletDestination('');showNotice(walletAction==='deposit'?'Тестовый баланс пополнен':'Тестовое списание выполнено');setWalletAction(null)}catch(e:any){showNotice('Операция не выполнена: '+(e.message||'API'))}finally{setWalletBusy(false)}}
+  const submitWalletTestAction=async()=>{const amount=Number(walletAmount.replace(',','.'));if(!Number.isFinite(amount)||amount<=0){showNotice('Введи корректную сумму USDT');return}const targetUid=Number(walletTransferUid);if(walletAction==='withdraw'&&!walletDestination.trim()){showNotice('Укажи тестовый адрес-получатель');return}if(walletAction==='transfer'&&(!Number.isSafeInteger(targetUid)||targetUid<1)){showNotice('Введи корректный UID получателя');return}setWalletBusy(true);try{const endpoint=walletAction==='deposit'?'/api/wallet/test-credit':walletAction==='withdraw'?'/api/wallet/test-withdraw':'/api/wallet/transfer';const body=walletAction==='deposit'?{amount}:walletAction==='withdraw'?{amount,destination:walletDestination.trim()}:{amount,uid:targetUid};const r=await apiRequest(endpoint,'POST',body);setWalletBalance(Number(r.balance||0));await refreshWallet();setWalletAmount('10');setWalletDestination('');setWalletTransferUid('');showNotice(walletAction==='deposit'?'Тестовый баланс пополнен':walletAction==='withdraw'?'Тестовое списание выполнено':'Перевод '+amount.toFixed(2)+' USDT на UID '+targetUid+' выполнен');setWalletAction(null)}catch(e:any){showNotice('Операция не выполнена: '+(e.message||'API'))}finally{setWalletBusy(false)}}
   const submitOrderRating=async()=>{
     if(!ratingOrder||ratingBusy)return
     setRatingBusy(true)
@@ -376,8 +378,8 @@ function App() {
     catch(e:any){showNotice('Не удалось отправить ответ: '+e.message)}
   }
   const copy = async (value: string, label: string) => {
-    try { await navigator.clipboard.writeText(value); showNotice(label + ' скопирован') }
-    catch { showNotice(value) }
+    try { if(navigator.clipboard?.writeText) await navigator.clipboard.writeText(value); else { const el=document.createElement('textarea');el.value=value;el.style.position='fixed';el.style.opacity='0';document.body.appendChild(el);el.select();document.execCommand('copy');el.remove() } showNotice(label + ' скопирован') }
+    catch { showNotice('Не удалось скопировать '+label) }
   }
 
   if (!window.Telegram?.WebApp || (authStatus === 'failed' && authError === 'Telegram не передал initData')) return <main className="telegram-only-screen"><div className="telegram-only-card"><div className="brand-mark">Z</div><div className="eyebrow">ZENVEX · DIGITAL ASSETS</div><h1>Твоя площадка для свободного P2P-обмена</h1><p>ZENVEX — P2P-биржа USDT для прямой торговли между участниками. Прямые сделки и посредников, с гибкими условиями объявлений и контролем каждой сделки. Чтобы начать, открой мини-приложение через Telegram-бота @ZENVEXagent.</p><a className="secondary-button" href="https://t.me/ZENVEXagent">Открыть основной бот</a><button className="secondary-button auth-retry" onClick={()=>{setAuthStatus('checking');setAuthError('');setAuthRetry(x=>x+1)}}>Повторить вход</button><span className="demo-pill"><span /> TELEGRAM MINI APP</span></div></main>
@@ -387,16 +389,16 @@ function App() {
     <button type="button" className="secondary-button wallet-back-button" onClick={()=>setWalletAction(null)}><ArrowRight size={16} style={{transform:'rotate(180deg)'}}/> Назад в кошелёк</button>
     <section className="wallet-action-page-card">
       <span className="section-kicker">ZENVEX WALLET · TRC20</span>
-      <div className={'wallet-action-symbol '+walletAction}>{walletAction==='deposit'?<ArrowDownToLine size={27}/>:<ArrowUpFromLine size={27}/>}</div>
-      <h2>{walletAction==='deposit'?'Депозит USDT':'Вывод USDT'}</h2>
-      <p className="order-amount-subtitle">Tether USD · сеть TRON · стандарт TRC20</p>
-      <div className="wallet-demo-alert"><ShieldCheck size={18}/><span><b>Только тестирование</b><small>Это тестовый баланс, не блокчейн-перевод. Реальные USDT сюда не отправляй.</small></span></div>
-      <div className="wallet-network-row"><span>СЕТЬ ПЕРЕВОДА</span><b><i/> TRON (TRC20)</b></div>
-      <div className="order-amount-rate"><span>Текущий тестовый баланс</span><b>{walletBalance.toFixed(2)} USDT</b></div>
-      {walletAction==='deposit'?<><label className="order-amount-label">Сумма пополнения · USDT</label><input className="market-input order-rub-input" value={walletAmount} onChange={e=>setWalletAmount(e.target.value)} inputMode="decimal" placeholder="Например, 10"/><div className="wallet-instruction"><b>Тестовое пополнение</b><span>Укажи сумму и нажми кнопку ниже. Баланс увеличится внутри тестового кабинета. Адрес для реального перевода пока не подключён.</span></div></>:<><label className="order-amount-label">Адрес получателя · TRC20</label><input className="market-input order-rub-input" value={walletDestination} onChange={e=>setWalletDestination(e.target.value)} placeholder="Введите тестовый адрес TRON"/><label className="order-amount-label">Сумма вывода · USDT</label><input className="market-input order-rub-input" value={walletAmount} onChange={e=>setWalletAmount(e.target.value)} inputMode="decimal" placeholder="Например, 5"/><div className="order-amount-rate"><span>Комиссия симулятора</span><b>0.00 USDT</b></div><div className="order-amount-rate"><span>К списанию</span><b>{(Number(walletAmount.replace(',','.'))||0).toFixed(2)} USDT</b></div><div className="wallet-instruction"><b>Тестовый вывод</b><span>Проверяется списание с баланса и сохранение операции. Перевод в сеть TRON не выполняется.</span></div></>}
-      <button type="button" className="primary-button" disabled={walletBusy} onClick={submitWalletTestAction}>{walletBusy?'Выполняем…':walletAction==='deposit'?'Добавить тестовые USDT':'Проверить тестовый вывод'} <ArrowRight size={16}/></button>
+      <div className={'wallet-action-symbol '+walletAction}>{walletAction==='deposit'?<ArrowDownToLine size={27}/>:walletAction==='withdraw'?<ArrowUpFromLine size={27}/>:<ArrowDownUp size={27}/>}</div>
+      <h2>{walletAction==='deposit'?'Депозит USDT':walletAction==='withdraw'?'Вывод USDT':'Внутренний перевод'}</h2>
+      <p className="order-amount-subtitle">{walletAction==='transfer'?'Перевод между аккаунтами ZENVEX по уникальному UID':'Tether USD · сеть TRON · стандарт TRC20'}</p>
+      <div className="wallet-demo-alert"><ShieldCheck size={18}/><span><b>{walletAction==='transfer'?'Внутренний тестовый перевод':'Только тестирование'}</b><small>{walletAction==='transfer'?'Средства перемещаются только внутри тестовых балансов ZENVEX.': 'Это тестовый баланс, не блокчейн-перевод. Реальные USDT сюда не отправляй.'}</small></span></div>
+      {walletAction!=='transfer'&&<div className="wallet-network-row"><span>СЕТЬ ПЕРЕВОДА</span><b><i/> TRON (TRC20)</b></div>}
+      <div className="order-amount-rate"><span>Текущий доступный баланс</span><b>{walletBalance.toFixed(2)} USDT</b></div>
+      {walletAction==='deposit'?<><label className="order-amount-label">Сумма пополнения · USDT</label><input className="market-input order-rub-input" value={walletAmount} onChange={e=>setWalletAmount(e.target.value)} inputMode="decimal" placeholder="Например, 10"/><div className="wallet-instruction"><b>Тестовое пополнение</b><span>Укажи сумму и нажми кнопку ниже. Баланс увеличится внутри тестового кабинета. Адрес для реального перевода пока не подключён.</span></div></>:walletAction==='withdraw'?<><label className="order-amount-label">Адрес получателя · TRC20</label><input className="market-input order-rub-input" value={walletDestination} onChange={e=>setWalletDestination(e.target.value)} placeholder="Введите тестовый адрес TRON"/><label className="order-amount-label">Сумма вывода · USDT</label><input className="market-input order-rub-input" value={walletAmount} onChange={e=>setWalletAmount(e.target.value)} inputMode="decimal" placeholder="Например, 5"/><div className="order-amount-rate"><span>Комиссия симулятора</span><b>0.00 USDT</b></div><div className="order-amount-rate"><span>К списанию</span><b>{(Number(walletAmount.replace(',','.'))||0).toFixed(2)} USDT</b></div><div className="wallet-instruction"><b>Тестовый вывод</b><span>Проверяется списание с баланса и сохранение операции. Перевод в сеть TRON не выполняется.</span></div></>:<><label className="order-amount-label">UID получателя</label><input className="market-input order-rub-input" value={walletTransferUid} onChange={e=>setWalletTransferUid(e.target.value.replace(/\D/g,''))} inputMode="numeric" placeholder="Например, 1542"/><label className="order-amount-label">Сумма перевода · USDT</label><input className="market-input order-rub-input" value={walletAmount} onChange={e=>setWalletAmount(e.target.value)} inputMode="decimal" placeholder="Например, 5"/><div className="order-amount-rate"><span>К переводу</span><b>{(Number(walletAmount.replace(',','.'))||0).toFixed(2)} USDT</b></div><div className="wallet-instruction"><b>Проверь UID перед отправкой</b><span>Перевод будет зачислен на баланс указанного пользователя. Отменить выполненный внутренний перевод нельзя.</span></div></>}
+      <button type="button" className="primary-button" disabled={walletBusy} onClick={submitWalletTestAction}>{walletBusy?'Выполняем…':walletAction==='deposit'?'Добавить тестовые USDT':walletAction==='withdraw'?'Проверить тестовый вывод':'Перевести USDT'} <ArrowRight size={16}/></button>
       
-      <p className="order-detail-disclaimer">Сейчас доступен только внутренний тестовый баланс. Реальные депозиты и выводы TRC20 ещё не подключены. Не отправляй сюда реальные USDT.</p>
+      <p className="order-detail-disclaimer">{walletAction==='transfer'?'Внутренний перевод работает только с тестовым балансом ZENVEX.':'Сейчас доступен только внутренний тестовый баланс. Реальные депозиты и выводы TRC20 ещё не подключены. Не отправляй сюда реальные USDT.'}</p>
     </section>
   </section>
   const renderExchange = () => {
@@ -408,6 +410,7 @@ function App() {
         <div className="home-wallet-actions">
           <button type="button" className="p2p-wallet-button deposit" onClick={()=>{setWalletAmount('10');setWalletAction('deposit')}}><ArrowDownToLine size={19}/><span><b>Депозит</b><small>Пополнить USDT</small></span><ChevronRight size={17}/></button>
           <button type="button" className="p2p-wallet-button withdraw" onClick={()=>{setWalletAmount('10');setWalletAction('withdraw')}}><ArrowUpFromLine size={19}/><span><b>Вывод</b><small>Вывести USDT</small></span><ChevronRight size={17}/></button>
+          <button type="button" className="p2p-wallet-button transfer" style={{gridColumn:'1 / -1'}} onClick={()=>{setWalletAmount('10');setWalletTransferUid('');setWalletAction('transfer')}}><ArrowDownUp size={19}/><span><b>Внутренний перевод</b><small>По уникальному UID</small></span><ChevronRight size={17}/></button>
         </div>
         <div className="home-wallet-foot"><ShieldCheck size={14}/> ТЕСТОВЫЙ РЕЖИМ · БЕЗ РЕАЛЬНЫХ ПЕРЕВОДОВ</div>
       </section>
@@ -553,7 +556,7 @@ function App() {
   </section>
 
   const renderProfile = () => <section className="page-section clean-profile">
-    <div className="profile-hero"><div className="profile-avatar-large">{firstName.slice(0,1).toUpperCase()}</div><div className="profile-identity"><span className="section-kicker">PERSONAL ACCOUNT</span><h1>{firstName}</h1><p className="profile-username">@{authUser?.username||'telegram-user'}</p><p className="profile-user-id">TELEGRAM ID · {userId}</p></div><div className="profile-badges">{(profileStats.verified_maker||referralStats.verified_maker||authUser?.role==='superadmin')&&<button className="verified-maker-icon badge-trigger" title="Проверенный мейкер" aria-label="Проверенный мейкер" onClick={()=>setBadgeInfo('verified')}><VerifiedIcon size={18}/></button>}{['admin','superadmin'].includes(authUser?.role||'')&&<button className="staff-badge staff-admin badge-trigger" onClick={()=>setBadgeInfo('admin')}><AdminIcon/> ADMIN</button>}{authUser?.role==='operator'&&<span className="staff-badge staff-operator">◆ TEAM</span>}</div></div>
+    <div className="profile-hero"><div className="profile-avatar-large">{firstName.slice(0,1).toUpperCase()}</div><div className="profile-identity"><span className="section-kicker">PERSONAL ACCOUNT</span><h1>{firstName}</h1><p className="profile-username">@{authUser?.username||'telegram-user'}</p><p className="profile-user-id">TELEGRAM ID · {userId}</p><button type="button" className="profile-user-id uid-copy-button" onClick={()=>walletUid&&copy(String(walletUid),'UID')} disabled={!walletUid}>UID · {walletUid??'…'} <Copy size={13}/></button></div><div className="profile-badges">{(profileStats.verified_maker||referralStats.verified_maker||authUser?.role==='superadmin')&&<button className="verified-maker-icon badge-trigger" title="Проверенный мейкер" aria-label="Проверенный мейкер" onClick={()=>setBadgeInfo('verified')}><VerifiedIcon size={18}/></button>}{['admin','superadmin'].includes(authUser?.role||'')&&<button className="staff-badge staff-admin badge-trigger" onClick={()=>setBadgeInfo('admin')}><AdminIcon/> ADMIN</button>}{authUser?.role==='operator'&&<span className="staff-badge staff-operator">◆ TEAM</span>}</div></div>
     <div className="profile-rank-card"><div><span className="section-kicker">ТВОЙ СТАТУС</span><b>{profileStats.level}</b><small>Репутация участника ZENVEX</small></div><div className="rank-symbol">✦</div></div>
     <div className="profile-kpi-grid"><div><small>ОБОРОТ</small><b>{money(Number(profileStats.turnover_usdt||profileStats.turnover_rub/90))} USDT</b></div><div><small>ЗАВЕРШЕНО</small><b>{profileStats.completed_orders}</b></div><div><small>РЕЙТИНГ</small><b>{profileStats.rating_count?Number(profileStats.rating_average).toFixed(1)+' ★':'—'}</b></div><div><small>ПРИГЛАШЕНО</small><b>{referralCount}</b></div></div>
     <div className="clean-section-head"><div><span className="section-kicker">ACCOUNT & SECURITY</span><h2>Аккаунт и помощь</h2></div></div>
