@@ -334,8 +334,9 @@ function App() {
       // Open the order immediately from the successful POST response; list refresh must not block navigation.
       setOrderOffer(null);setOrderRubAmount('');setTab('Ордера')
       setSelectedOrder(createdOrder);setOrderMessages([]);setOrderMessageDraft('')
-      void refreshWallet()
-      showNotice('Ордер создан: '+money(usdt,4)+' USDT · '+money(rub)+' ₽')
+      if(createdResult.wallet){setWalletBalance(Number(createdResult.wallet.available_balance||0));setWalletInOrders(Number(createdResult.wallet.in_orders||0));setWalletTotalBalance(Number(createdResult.wallet.total_balance||0))}
+      await refreshWallet()
+      showNotice('Ордер создан: '+money(usdt,4)+' USDT зарезервировано · '+money(rub)+' ₽')
       void Promise.all([apiRequest('/api/offers'),apiRequest('/api/orders')]).then(([offersResult,ordersResult])=>{
         setOffers(offersResult.offers||[])
         setServerOrders(ordersResult.orders||[])
