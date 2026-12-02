@@ -60,7 +60,9 @@ CREATE TABLE IF NOT EXISTS ex24_orders (
 ALTER TABLE ex24_orders DROP CONSTRAINT IF EXISTS ex24_orders_status_check;
 ALTER TABLE ex24_orders ADD CONSTRAINT ex24_orders_status_check CHECK (status IN ('created','accepted','paid','completed','cancelled','disputed'));
 ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ;
-ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS fee_rate NUMERIC(8,6) NOT NULL DEFAULT 0.001;
+ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS fee_rate NUMERIC(8,6) NOT NULL DEFAULT 0.002;
+ALTER TABLE ex24_orders ALTER COLUMN fee_rate SET DEFAULT 0.002;
+UPDATE ex24_orders SET fee_rate=0.002 WHERE status NOT IN ('completed','cancelled');
 ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS fee_amount NUMERIC(18,6) NOT NULL DEFAULT 0;
 ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS escrow_amount NUMERIC(18,6) NOT NULL DEFAULT 0;
 ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS escrow_status TEXT NOT NULL DEFAULT 'none';
@@ -664,7 +666,7 @@ async function route(req, res) {
         await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[seller])
         const reserved = await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance-$2,updated_at=now() WHERE telegram_id=$1 AND test_balance >= $2 RETURNING test_balance::text',[seller,amount])
         if (!reserved.rowCount) { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'INSUFFICIENT_SELLER_BALANCE',message:'У продавца недостаточно USDT на тестовом балансе для резерва ордера.'}) }
-        const created = await client.query("INSERT INTO ex24_orders (offer_id,buyer_id,seller_id,amount,price,status,expires_at,fee_rate,escrow_amount,escrow_status) VALUES ($1,$2,$3,$4,$5,'accepted',now()+interval '45 minutes',0.001,$4,'held') RETURNING *", [offerId,buyer,seller,amount,offer.price])
+        const created = await client.query("INSERT INTO ex24_orders (offer_id,buyer_id,seller_id,amount,price,status,expires_at,fee_rate,escrow_amount,escrow_status) VALUES ($1,$2,$3,$4,$5,'accepted',now()+interval '45 minutes',0.002,$4,'held') RETURNING *", [offerId,buyer,seller,amount,offer.price])
         await client.query("UPDATE ex24_offers SET available_amount=available_amount-$1, status=CASE WHEN available_amount-$1=0 THEN 'closed' ELSE status END WHERE id=$2", [amount,offerId])
         await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[created.rows[0].id,user.id,'Ордер автоматически открыт. На оплату отведено 45 минут с момента создания. USDT продавца списаны с доступного тестового баланса и зарезервированы до завершения или отмены ордера.'])
         await client.query('COMMIT')
@@ -713,7 +715,7 @@ async function route(req, res) {
           updated = await client.query("UPDATE ex24_orders SET status='paid',updated_at=now() WHERE id=$1 RETURNING *",[order.id])
         } else if (action === 'complete' && user.id === order.seller_id && order.status === 'paid' && !order.cancel_requested_at) {
           if (order.escrow_status !== 'held' || Number(order.escrow_amount) < Number(order.amount)) { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'ESCROW_NOT_HELD'}) }
-          const feeRate = Number(order.fee_rate || 0.001)
+          const feeRate = Number(order.fee_rate || 0.002)
           const fee = Number((Number(order.amount)*feeRate).toFixed(6))
           const buyerCredit = Number((Number(order.amount)-fee).toFixed(6))
           // The platform fee belongs only to the configured project owner, never to all staff accounts.
