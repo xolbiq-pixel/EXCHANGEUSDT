@@ -245,9 +245,19 @@ function App() {
     if(!Number.isFinite(rub)||rub<=0||rub<minRub||rub>maxRub||usdt<Number(orderOffer.min_amount)||usdt>Number(orderOffer.max_amount)||usdt>Number(orderOffer.available_amount)){showNotice('Сумма должна быть в пределах '+money(minRub)+'–'+money(maxRub)+' ₽');return}
     setOrderSubmitting(true)
     try {
-      await apiRequest('/api/orders','POST',{offer_id:orderOffer.id,amount:usdt})
+      const previousOrderIds=new Set(serverOrders.map((item:any)=>Number(item.id)))
+      const createdResult=await apiRequest('/api/orders','POST',{offer_id:orderOffer.id,amount:usdt})
       const [o,r]=await Promise.all([apiRequest('/api/offers'),apiRequest('/api/orders')])
-      setOffers(o.offers||[]);setServerOrders(r.orders||[]);setTab('Ордера');setOrderOffer(null);setOrderRubAmount('')
+      const freshOrders=(r.orders||[]) as ServerOrder[]
+      const createdOrder=(createdResult?.order||createdResult?.data?.order||freshOrders.find((item:any)=>Number(item.id)===Number(createdResult?.order_id||createdResult?.id))||freshOrders.find((item:any)=>!previousOrderIds.has(Number(item.id))&&(Number(item.offer_id)===Number(orderOffer.id)||Number(item.amount)===usdt))||null) as ServerOrder|null
+      setOffers(o.offers||[]);setServerOrders(freshOrders);setTab('Ордера');setOrderOffer(null);setOrderRubAmount('')
+      if(createdOrder){
+        setSelectedOrder(createdOrder);setOrderMessages([]);setOrderMessageDraft('')
+        try{const messagesResult=await apiRequest('/api/orders/'+createdOrder.id+'/messages');setOrderMessages(messagesResult.messages||[])}
+        catch(error:any){showNotice('Ордер создан. Чат пока недоступен: '+(error?.message||'ошибка'))}
+      }else{
+        showNotice('Ордер создан, но не удалось автоматически открыть его. Найди его во вкладке «Ордера».')
+      }
       showNotice('Ордер создан: '+money(usdt,4)+' USDT · '+money(rub)+' ₽')
     } catch(error:any){showNotice('Ошибка заявки: '+(error.message||'API'))}
     finally{setOrderSubmitting(false)}
