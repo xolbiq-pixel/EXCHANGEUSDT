@@ -114,9 +114,10 @@ ALTER TABLE ex24_users ADD COLUMN IF NOT EXISTS level_override TEXT CHECK (level
 CREATE TABLE IF NOT EXISTS ex24_order_ratings (
   id BIGSERIAL PRIMARY KEY, order_id BIGINT NOT NULL REFERENCES ex24_orders(id) ON DELETE CASCADE,
   rater_id TEXT NOT NULL REFERENCES ex24_users(telegram_id), rated_user_id TEXT NOT NULL REFERENCES ex24_users(telegram_id),
-  score SMALLINT NOT NULL CHECK (score BETWEEN 1 AND 5), comment TEXT NOT NULL DEFAULT '', created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  score SMALLINT NOT NULL CHECK (score BETWEEN 1 AND 5), comment TEXT NOT NULL DEFAULT '', is_anonymous BOOLEAN NOT NULL DEFAULT false, created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE(order_id,rater_id), CHECK (rater_id <> rated_user_id)
 );
+ALTER TABLE ex24_order_ratings ADD COLUMN IF NOT EXISTS is_anonymous BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE ex24_users ADD COLUMN IF NOT EXISTS referred_by TEXT REFERENCES ex24_users(telegram_id);
 CREATE UNIQUE INDEX IF NOT EXISTS ex24_users_referral_code_idx ON ex24_users(referral_code) WHERE referral_code IS NOT NULL;
 UPDATE ex24_users SET referral_code='ZVX'||right(telegram_id,6) WHERE referral_code IS NULL OR referral_code LIKE 'EX24%';
@@ -492,7 +493,7 @@ async function route(req, res) {
       const result=await pool.query("SELECT u.telegram_id,u.first_name,u.username,u.role,u.level_override,u.verified_maker_override,u.created_at,COALESCE(s.turnover_rub,0)::numeric(24,2) AS turnover_rub,(COALESCE(s.turnover_rub,0)/90)::numeric(24,2) AS turnover_usdt,COALESCE(s.completed_orders,0)::int AS completed_orders,COALESCE(rt.rating_average,0)::numeric(3,2) AS rating_average,COALESCE(rt.rating_count,0)::int AS rating_count,COALESCE(ref.active_referrals,0)::int AS active_referrals FROM ex24_users u LEFT JOIN LATERAL (SELECT SUM(amount*price) AS turnover_rub,COUNT(*) AS completed_orders FROM ex24_orders WHERE status='completed' AND (buyer_id=u.telegram_id OR seller_id=u.telegram_id)) s ON true LEFT JOIN LATERAL (SELECT AVG(score) AS rating_average,COUNT(*) AS rating_count FROM ex24_order_ratings WHERE rated_user_id=u.telegram_id) rt ON true LEFT JOIN LATERAL (SELECT COUNT(*) AS active_referrals FROM ex24_users r WHERE r.referred_by=u.telegram_id AND EXISTS(SELECT 1 FROM ex24_offers o WHERE o.owner_id=r.telegram_id AND o.deleted_at IS NULL) AND EXISTS(SELECT 1 FROM ex24_orders ord WHERE ord.status='completed' AND (ord.buyer_id=r.telegram_id OR ord.seller_id=r.telegram_id) AND ord.amount*ord.price>0)) ref ON true WHERE u.telegram_id=$1",[publicProfileMatch[1]])
       if(!result.rows.length)return send(res,404,{ok:false,code:'USER_NOT_FOUND'})
       const p=result.rows[0],turnover=Number(p.turnover_rub||0)
-      const reviews=await pool.query("SELECT r.score,r.comment,r.created_at,r.order_id,u.first_name AS rater_name,u.username AS rater_username FROM ex24_order_ratings r JOIN ex24_users u ON u.telegram_id=r.rater_id WHERE r.rated_user_id=$1 ORDER BY r.created_at DESC LIMIT 20",[publicProfileMatch[1]])
+      const reviews=await pool.query("SELECT r.score,r.comment,r.created_at,r.order_id,CASE WHEN r.is_anonymous THEN 'Анонимный пользователь' ELSE COALESCE(u.first_name,u.username,'Участник') END AS rater_name,CASE WHEN r.is_anonymous THEN NULL ELSE u.username END AS rater_username,r.is_anonymous FROM ex24_order_ratings r JOIN ex24_users u ON u.telegram_id=r.rater_id WHERE r.rated_user_id=$1 ORDER BY r.created_at DESC LIMIT 20",[publicProfileMatch[1]])
       return send(res,200,{ok:true,profile:{...p,reviews:reviews.rows,level:p.level_override||(turnover>10000000?'VIP':turnover>=5000000?'Эксперт':turnover>=1000000?'Опытный':'Новичок'),verified_maker:Number(p.active_referrals||0)>=25||!!p.verified_maker_override}})
     }
     if (req.method === 'GET' && req.url === '/api/profile/stats') {
@@ -755,7 +756,7 @@ async function route(req, res) {
     }
     const ratingMatch = req.url.match(/^\/api\/orders\/(\d+)\/rating$/)
     if (req.method === 'POST' && ratingMatch) {
-      const b = await readBody(req), score = Number(b.score), comment = String(b.comment || '').trim().slice(0,500)
+      const b = await readBody(req), score = Number(b.score), comment = String(b.comment || '').trim().slice(0,500), isAnonymous = b.anonymous === true
       if (!Number.isInteger(score) || score < 1 || score > 5) return send(res,400,{ok:false,code:'INVALID_RATING'})
       const orderResult = await pool.query("SELECT * FROM ex24_orders WHERE id=$1 AND status='completed'",[ratingMatch[1]])
       if (!orderResult.rows.length) return send(res,400,{ok:false,code:'ORDER_NOT_COMPLETED'})
@@ -763,7 +764,7 @@ async function route(req, res) {
       if (![order.buyer_id,order.seller_id].includes(user.id)) return send(res,403,{ok:false,code:'NOT_ORDER_PARTICIPANT'})
       const ratedUser = order.buyer_id === user.id ? order.seller_id : order.buyer_id
       try {
-        const saved = await pool.query('INSERT INTO ex24_order_ratings (order_id,rater_id,rated_user_id,score,comment) VALUES ($1,$2,$3,$4,$5) RETURNING id,score,comment,created_at',[order.id,user.id,ratedUser,score,comment])
+        const saved = await pool.query('INSERT INTO ex24_order_ratings (order_id,rater_id,rated_user_id,score,comment,is_anonymous) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id,score,comment,created_at,is_anonymous',[order.id,user.id,ratedUser,score,comment,isAnonymous])
         return send(res,201,{ok:true,rating:saved.rows[0]})
       } catch(error) {
         if (error.code === '23505') return send(res,409,{ok:false,code:'ALREADY_RATED'})
