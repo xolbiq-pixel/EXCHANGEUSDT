@@ -87,6 +87,7 @@ function App() {
   const [offerTerms, setOfferTerms] = useState('')
   const [editingOfferId, setEditingOfferId] = useState<number|null>(null)
   const [offerComposerOpen, setOfferComposerOpen] = useState(false)
+  const [offerManagerTab, setOfferManagerTab] = useState<'market'|'open'|'closed'>('market')
   const [orderOffer,setOrderOffer] = useState<Offer|null>(null)
   const [selectedOrder,setSelectedOrder] = useState<ServerOrder|null>(null)
   const [startOrderHandled,setStartOrderHandled] = useState(false)
@@ -171,7 +172,7 @@ function App() {
   }, [authStatus])
 
   useEffect(() => {
-    if (authStatus !== 'verified' || tab !== 'Ордера') return
+    if (authStatus !== 'verified' || !['Ордера','Объявления'].includes(tab)) return
     let alive = true
     let busy = false
     const refreshOrdersAndMine = async () => {
@@ -213,6 +214,7 @@ function App() {
     const targetUid=Number(walletTransferUid.trim())
     if(walletAction==='withdraw'&&!walletDestination.trim()){showNotice('Укажи тестовый адрес-получатель');return}
     if(walletAction==='transfer'&&(!Number.isSafeInteger(targetUid)||targetUid<1)){showNotice('Введи UID получателя из его профиля, не Telegram ID');return}
+    if(walletAction==='transfer'&&walletUid!==null&&targetUid===walletUid){showNotice('Это твой UID. Укажи UID другого пользователя.');return}
     if(walletAction==='transfer'&&amount>walletBalance){showNotice('Недостаточно доступных USDT');return}
     const action=walletAction
     if(document.activeElement instanceof HTMLElement)document.activeElement.blur()
@@ -458,7 +460,7 @@ function App() {
 
   if (!window.Telegram?.WebApp || (authStatus === 'failed' && authError === 'Telegram не передал initData')) return <main className="telegram-only-screen"><div className="telegram-only-card"><div className="brand-mark">Z</div><div className="eyebrow">ZENVEX · DIGITAL ASSETS</div><h1>Твоя площадка для свободного P2P-обмена</h1><p>ZENVEX — P2P-биржа USDT для прямой торговли между участниками. Прямые сделки и посредников, с гибкими условиями объявлений и контролем каждой сделки. Чтобы начать, открой мини-приложение через Telegram-бота @ZENVEXagent.</p><a className="secondary-button" href="https://t.me/ZENVEXagent">Открыть основной бот</a><button className="secondary-button auth-retry" onClick={()=>{setAuthStatus('checking');setAuthError('');setAuthRetry(x=>x+1)}}>Повторить вход</button><span className="demo-pill"><span /> TELEGRAM MINI APP</span></div></main>
 
-  const visibleOrders = serverOrders.filter(o=>orderFilter==='open'?['created','accepted','paid'].includes(o.status):orderFilter==='closed'?['completed','cancelled'].includes(o.status):o.status==='disputed')
+  const visibleOrders = serverOrders.filter(o=>orderFilter==='open'?['created','accepted','paid'].includes(o.status):o.status==='disputed')
   const renderWalletAction = () => <section className="page-section trading-home wallet-action-page">
     <button type="button" className="secondary-button wallet-back-button" onClick={()=>setWalletAction(null)}><ArrowRight size={16} style={{transform:'rotate(180deg)'}}/> Назад в кошелёк</button>
     <section className="wallet-action-page-card" onFocusCapture={()=>setWalletInputFocused(true)} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setWalletInputFocused(false)}}>
@@ -469,9 +471,11 @@ function App() {
       <div className="wallet-demo-alert"><ShieldCheck size={18}/><span><b>{walletAction==='transfer'?'Внутренний тестовый перевод':'Только тестирование'}</b><small>{walletAction==='transfer'?'Средства перемещаются только внутри тестовых балансов ZENVEX.': 'Это тестовый баланс, не блокчейн-перевод. Реальные USDT сюда не отправляй.'}</small></span></div>
       {walletAction!=='transfer'&&<div className="wallet-network-row"><span>СЕТЬ ПЕРЕВОДА</span><b><i/> TRON (TRC20)</b></div>}
       <div className="order-amount-rate"><span>Текущий доступный баланс</span><b>{walletBalance.toFixed(2)} USDT</b></div>
+      <form className="wallet-action-form" onSubmit={e=>{e.preventDefault();void submitWalletTestAction()}}>
       {walletAction==='deposit'?<><label className="order-amount-label">Сумма пополнения · USDT</label><input className="market-input order-rub-input" value={walletAmount} onChange={e=>setWalletAmount(e.target.value)} inputMode="decimal" placeholder="Например, 10"/><div className="wallet-instruction"><b>Тестовое пополнение</b><span>Укажи сумму и нажми кнопку ниже. Баланс увеличится внутри тестового кабинета. Адрес для реального перевода пока не подключён.</span></div></>:walletAction==='withdraw'?<><label className="order-amount-label">Адрес получателя · TRC20</label><input className="market-input order-rub-input" value={walletDestination} onChange={e=>setWalletDestination(e.target.value)} placeholder="Введите тестовый адрес TRON"/><label className="order-amount-label">Сумма вывода · USDT</label><input className="market-input order-rub-input" value={walletAmount} onChange={e=>setWalletAmount(e.target.value)} inputMode="decimal" autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} placeholder="Например, 5"/><div className="order-amount-rate"><span>Комиссия симулятора</span><b>0.00 USDT</b></div><div className="order-amount-rate"><span>К списанию</span><b>{(Number(walletAmount.replace(',','.'))||0).toFixed(2)} USDT</b></div><div className="wallet-instruction"><b>Тестовый вывод</b><span>Проверяется списание с баланса и сохранение операции. Перевод в сеть TRON не выполняется.</span></div></>:<><label className="order-amount-label">UID получателя</label><input className="market-input order-rub-input" value={walletTransferUid} onChange={e=>setWalletTransferUid(e.target.value.replace(/\D/g,''))} inputMode="numeric" autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} placeholder="Например, 1542"/><label className="order-amount-label">Сумма перевода · USDT</label><input className="market-input order-rub-input" value={walletAmount} onChange={e=>setWalletAmount(e.target.value)} inputMode="decimal" placeholder="Например, 5"/><div className="order-amount-rate"><span>К переводу</span><b>{(Number(walletAmount.replace(',','.'))||0).toFixed(2)} USDT</b></div><div className="wallet-instruction"><b>Проверь UID перед отправкой</b><span>Перевод будет зачислен на баланс указанного пользователя. Отменить выполненный внутренний перевод нельзя.</span></div></>}
-      <button type="button" className="primary-button" disabled={walletBusy} onClick={e=>{e.preventDefault();e.stopPropagation();void submitWalletTestAction()}}>{walletBusy?'Выполняем…':walletAction==='deposit'?'Добавить тестовые USDT':walletAction==='withdraw'?'Проверить тестовый вывод':'Перевести USDT'} <ArrowRight size={16}/></button>
+      <button type="submit" className="primary-button" disabled={walletBusy}>{walletBusy?'Выполняем…':walletAction==='deposit'?'Добавить тестовые USDT':walletAction==='withdraw'?'Проверить тестовый вывод':'Перевести USDT'} <ArrowRight size={16}/></button>
       
+      </form>
       <p className="order-detail-disclaimer">{walletAction==='transfer'?'Внутренний перевод работает только с тестовым балансом ZENVEX.':'Сейчас доступен только внутренний тестовый баланс. Реальные депозиты и выводы TRC20 ещё не подключены. Не отправляй сюда реальные USDT.'}</p>
     </section>
   </section>
@@ -553,7 +557,7 @@ function App() {
     <div className="page-heading"><span className="section-kicker">ZENVEX · P2P DESK</span><h1>Ордера<span>.</span></h1><p>Все твои сделки, сообщения и статусы в одном месте.</p></div>
 
 
-    <div className="orders-tabs bybit-status-tabs"><button className={orderFilter==='open'?'active':''} onClick={()=>setOrderFilter('open')}>Открытые <i>{serverOrders.filter(o=>['created','accepted','paid'].includes(o.status)).length}</i></button><button className={orderFilter==='closed'?'active':''} onClick={()=>setOrderFilter('closed')}>Закрытые <i>{serverOrders.filter(o=>['completed','cancelled'].includes(o.status)).length}</i></button><button className={orderFilter==='appeals'?'active':''} onClick={()=>setOrderFilter('appeals')}>На апелляции <i>{serverOrders.filter(o=>o.status==='disputed').length}</i></button></div>
+    <div className="orders-tabs bybit-status-tabs"><button className={orderFilter==='open'?'active':''} onClick={()=>setOrderFilter('open')}>Открытые <i>{serverOrders.filter(o=>['created','accepted','paid'].includes(o.status)).length}</i></button><button className={orderFilter==='appeals'?'active':''} onClick={()=>setOrderFilter('appeals')}>На апелляции <i>{serverOrders.filter(o=>o.status==='disputed').length}</i></button></div>
     <div className="orders-subfilters"><span>Все сделки</span><span>Покупка и продажа USDT</span></div>
     <div className="order-list bybit-order-list">{visibleOrders.map(o=>{
       const isBuyer=o.buyer_id===authUser?.id
@@ -563,30 +567,11 @@ function App() {
         <div className="bybit-order-title"><b className={isBuyer?'order-buy-label':'order-sell-label'}>{isBuyer?'Покупка':'Продажа'} USDT</b><span className={'order-state state-'+o.status}>{statusText}</span></div>
         <div className="bybit-order-values"><div><small>Сумма RUB</small><b>{money(Number(o.amount)*Number(o.price))} RUB</b></div><div><small>Цена</small><b>{money(Number(o.price))} RUB</b></div><div><small>Количество USDT</small><b>{money(Number(o.amount),4)} USDT</b></div></div>
         <div className="bybit-order-meta"><span>Ордер №{o.id}</span><span className="order-counterparty">@{nick||'telegram_user'}</span><time>{dateTime(new Date(o.created_at).getTime())}</time></div>
-        <div className="order-card-actions"><button className="order-card-profile" onClick={e=>{e.stopPropagation();void openPublicProfile(o.counterparty_id)}}>Профиль контрагента</button>{o.status==='completed'&&!o.rated_by_me&&<button className="order-card-review" onClick={e=>{e.stopPropagation();openRatingModal(o)}} onPointerUp={e=>{e.stopPropagation();openRatingModal(o)}}>Оставить отзыв ★</button>}{o.status==='completed'&&o.rated_by_me&&<span className="order-card-rated">Отзыв оставлен ✓</span>}<button className="order-open-button" onClick={e=>{e.stopPropagation();void openOrder(o)}}>Открыть ордер <ChevronRight size={14}/></button></div>
+        <div className="order-card-actions"><button className="order-card-profile" onClick={e=>{e.stopPropagation();void openPublicProfile(o.counterparty_id)}}>Профиль</button>{o.status==='completed'&&!o.rated_by_me&&<button className="order-card-review" onClick={e=>{e.stopPropagation();openRatingModal(o)}} onPointerUp={e=>{e.stopPropagation();openRatingModal(o)}}>Оставить отзыв ★</button>}{o.status==='completed'&&o.rated_by_me&&<button type="button" className="order-card-review order-card-review-done" disabled>Отзыв оставлен ✓</button>}<button className="order-open-button" onClick={e=>{e.stopPropagation();void openOrder(o)}}>Открыть ордер <ChevronRight size={14}/></button></div>
       </article>
     })}</div>
-    <section className="order-ads-management">
-      <div className="list-heading offer-management-heading"><b>Мои объявления</b><div><span>{myOffers.length}</span><button className="offer-create-button" onClick={openNewOffer} aria-label="Создать объявление"><Plus size={18}/></button></div></div>
-      <div className="offer-management-list">{myOffers.map(o=><article className="bybit-order-row offer-management-card" key={o.id}>
-        <div className="bybit-order-title"><b className={o.side==='buy'?'order-buy-label':'order-sell-label'}>{o.side==='buy'?'Покупаю':'Продаю'} USDT · {money(Number(o.price))} ₽</b><span className={'order-state '+(o.status==='active'?'state-active':o.status==='paused'?'state-cancelled':'state-completed')}>{o.status==='active'?'Активно':o.status==='paused'?'Пауза':'Закрыто'}</span></div>
-        <div className="bybit-order-values offer-management-values"><div><small>Лимит</small><b>{money(Number(o.min_amount)*Number(o.price),0)}–{money(Number(o.max_amount)*Number(o.price),0)} RUB</b></div><div><small>Доступно</small><b>{money(Number(o.available_amount),4)} USDT</b></div><div><small>Курс</small><b>{money(Number(o.price),2)} RUB</b></div></div>
-        {o.terms&&<div className="offer-terms-visible"><small>ОПИСАНИЕ</small><p>{o.terms}</p></div>}
-        <div className="offer-management-actions"><button className="secondary-button" disabled={o.status==="closed"} onClick={()=>editOffer(o)}>Редактировать</button><select aria-label="Статус объявления" value={o.status} onChange={e=>apiRequest('/api/offers/'+o.id+'/status','POST',{status:e.target.value}).then(async()=>{const [m,f]=await Promise.all([apiRequest('/api/offers?mine=1'),apiRequest('/api/offers')]);setMyOffers(m.offers||[]);setOffers(f.offers||[]);showNotice('Статус объявления обновлён')}).catch(err=>showNotice('Не удалось изменить объявление: '+err.message))}><option value="active">Активно</option><option value="paused">Пауза</option><option value="closed">Закрыть</option></select><button className="delete-offer-button" onClick={()=>deleteOffer(o)}><LogOut size={14}/> Удалить</button></div>
-      </article>)}</div>
-    </section>
     <div className="home-info-note"><ShieldCheck size={17}/><span>Чат доступен только участникам сделки. Не переходи в сторонние мессенджеры и не сообщай коды Telegram.</span></div>
-    {offerComposerOpen&&createPortal(<div className="zenvex-modal-backdrop offer-composer-backdrop" onClick={()=>setOfferComposerOpen(false)}><section className="zenvex-order-detail offer-composer-modal" onClick={e=>e.stopPropagation()}>
-      <div className="order-detail-header"><div><span className="section-kicker">ZENVEX · P2P AD</span><h2>{editingOfferId?'Редактировать объявление':'Новое объявление'}</h2><small>Заполни параметры и опубликуй предложение</small></div><button className="zenvex-modal-close" onClick={()=>setOfferComposerOpen(false)} aria-label="Закрыть"><X size={18}/></button></div>
-      <div className="p2p-create-panel">
-        <div className="p2p-side-switch"><button className={offerSide==='buy'?'active':''} onClick={()=>setOfferSide('buy')}>Покупаю USDT</button><button className={offerSide==='sell'?'active':''} onClick={()=>setOfferSide('sell')}>Продаю USDT</button></div>
-        <label>Цена за 1 USDT · RUB</label><input className="market-input" value={offerPrice} onChange={e=>setOfferPrice(e.target.value)} inputMode="decimal" placeholder="Укажи свой курс"/>
-        <div className="offer-form-grid"><div><label>Мин. сумма · RUB</label><input className="market-input" value={offerMin} onChange={e=>setOfferMin(e.target.value)} inputMode="decimal" placeholder="Минимум ₽"/><small className="amount-convert-hint">≈ {Number(offerPrice)>0&&Number(offerMin)>0?money(Number(offerMin.replace(',','.'))/Number(offerPrice))+' USDT':'— USDT'}</small></div><div><label>Макс. сумма · RUB</label><input className="market-input" value={offerMax} onChange={e=>setOfferMax(e.target.value)} inputMode="decimal" placeholder="Максимум ₽"/><small className="amount-convert-hint">≈ {Number(offerPrice)>0&&Number(offerMax)>0?money(Number(offerMax.replace(',','.'))/Number(offerPrice))+' USDT':'— USDT'}</small></div></div>
-        <label>Объём объявления · RUB</label><input className="market-input" value={offerAvailable} onChange={e=>setOfferAvailable(e.target.value)} inputMode="decimal" placeholder="Сколько рублей доступно"/><small className="amount-convert-hint">Объём в USDT: {Number(offerPrice)>0&&Number(offerAvailable)>0?money(Number(offerAvailable.replace(',','.'))/Number(offerPrice))+' USDT':'—'}</small>
-        <label>Условия сделки</label><textarea className="market-input" rows={3} value={offerTerms} onChange={e=>setOfferTerms(e.target.value)} placeholder="Опиши условия обмена и важные детали"/>
-        <div className="offer-form-actions"><button className="primary-button" onClick={publishOffer}>{editingOfferId?'Сохранить изменения':'Опубликовать объявление'} <ArrowRight size={16}/></button>{editingOfferId&&<button className="secondary-button" onClick={cancelOfferEdit}>Отмена</button>}</div>
-      </div>
-    </section></div>,document.body)}
+    
   </section>
 
   const matchesOfferSearch = (offer: Offer, query: string) => {
@@ -601,6 +586,9 @@ function App() {
   const visibleOffers = offers.filter(o=>(marketSide==='all'||(marketSide==='sell'?o.side==='sell':o.side==='buy')) && (!marketSearch.trim() || matchesOfferSearch(o,marketSearch)) && (!marketAmountFilter||Number(o.min_amount)*Number(o.price)<=Number(marketAmountFilter.replace(',','.'))&&Number(o.max_amount)*Number(o.price)>=Number(marketAmountFilter.replace(',','.')))).sort((a,b)=>marketSort==='price'?(marketSide==='sell'?Number(a.price)-Number(b.price):Number(b.price)-Number(a.price)):Number(b.owner_total_orders||0)-Number(a.owner_total_orders||0))
   const renderMarket = () => <section className="page-section bybit-market">
     <div className="page-heading"><span className="section-kicker">ZENVEX · P2P MARKET</span><h1>P2P<span>.</span></h1><p>Выбирай встречное предложение напрямую у участника.</p></div>
+    <div className="orders-tabs bybit-status-tabs market-workspace-tabs"><button className={offerManagerTab==='market'?'active':''} onClick={()=>setOfferManagerTab('market')}>P2P-рынок</button><button className={offerManagerTab==='open'?'active':''} onClick={()=>setOfferManagerTab('open')}>Открытые</button><button className={offerManagerTab==='closed'?'active':''} onClick={()=>setOfferManagerTab('closed')}>Закрытые</button></div>
+    {offerManagerTab==='market'&&<>
+
     <input className="market-search-input" value={marketSearch} onChange={e=>setMarketSearch(e.target.value)} placeholder="Поиск: @ник, 1–3 лица, 3 лица, условия…"/>
     <div className="p2p-market-tabs"><button className={marketSide==='sell'?'active':''} onClick={()=>setMarketSide('sell')}>Покупка</button><button className={marketSide==='buy'?'active':''} onClick={()=>setMarketSide('buy')}>Продажа</button></div>
     <div className="bybit-market-filters"><label>Сумма RUB<input className="market-input" inputMode="decimal" value={marketAmountFilter} onChange={e=>setMarketAmountFilter(e.target.value)} placeholder="Любая сумма"/></label><label>Сортировка<select className="market-input" value={marketSort} onChange={e=>setMarketSort(e.target.value as 'price'|'orders')}><option value="price">По цене</option><option value="orders">По числу сделок</option></select></label></div>
@@ -614,6 +602,28 @@ function App() {
        <div className="maker-card-footer"><span><ShieldCheck size={15}/> Сделка через ордер ZENVEX</span><button className={o.side==='sell'?'buy-ad':'sell-ad'} onClick={()=>createServerOrder(o)}>{o.side==='sell'?'Купить USDT':'Продать USDT'} <ArrowRight size={16}/></button></div>
      </article>)}</div>}
      <div className="home-info-note"><ShieldCheck size={17}/><span>Проверяй ник контрагента и условия до создания ордера. Платформа не принимает банковские платежи и не выполняет автоматический перевод USDT.</span></div>
+    </>}
+    {offerManagerTab!=='market'&&<section className="order-ads-management market-own-ads">
+      <div className="list-heading offer-management-heading"><b>{offerManagerTab==='open'?'Открытые объявления':'Закрытые объявления'}</b><div><span>{myOffers.filter(o=>offerManagerTab==='open'?o.status!=='closed':o.status==='closed').length}</span><button className="offer-create-button" onClick={openNewOffer} aria-label="Создать объявление"><Plus size={18}/></button></div></div>
+      <div className="offer-management-list">{myOffers.filter(o=>offerManagerTab==='open'?o.status!=='closed':o.status==='closed').map(o=><article className="bybit-order-row offer-management-card" key={o.id}>
+        <div className="bybit-order-title"><b className={o.side==='buy'?'order-buy-label':'order-sell-label'}>{o.side==='buy'?'Покупаю':'Продаю'} USDT · {money(Number(o.price))} ₽</b><span className={'order-state '+(o.status==='active'?'state-active':o.status==='paused'?'state-cancelled':'state-completed')}>{o.status==='active'?'Активно':o.status==='paused'?'Пауза':'Закрыто'}</span></div>
+        <div className="bybit-order-values offer-management-values"><div><small>Лимит</small><b>{money(Number(o.min_amount)*Number(o.price),0)}–{money(Number(o.max_amount)*Number(o.price),0)} RUB</b></div><div><small>Доступно</small><b>{money(Number(o.available_amount),4)} USDT</b></div><div><small>Курс</small><b>{money(Number(o.price),2)} RUB</b></div></div>
+        {o.terms&&<div className="offer-terms-visible"><small>ОПИСАНИЕ</small><p>{o.terms}</p></div>}
+        <div className="offer-management-actions"><button className="secondary-button" disabled={o.status==="closed"} onClick={()=>editOffer(o)}>Редактировать</button><select aria-label="Статус объявления" value={o.status} onChange={e=>apiRequest('/api/offers/'+o.id+'/status','POST',{status:e.target.value}).then(async()=>{const [m,f]=await Promise.all([apiRequest('/api/offers?mine=1'),apiRequest('/api/offers')]);setMyOffers(m.offers||[]);setOffers(f.offers||[]);showNotice('Статус объявления обновлён')}).catch(err=>showNotice('Не удалось изменить объявление: '+err.message))}><option value="active">Активно</option><option value="paused">Пауза</option><option value="closed">Закрыть</option></select><button className="delete-offer-button" onClick={()=>deleteOffer(o)}><LogOut size={14}/> Удалить</button></div>
+      </article>)}</div>
+    </section>}
+    {offerComposerOpen&&createPortal(<div className="zenvex-modal-backdrop offer-composer-backdrop" onClick={()=>setOfferComposerOpen(false)}><section className="zenvex-order-detail offer-composer-modal" onClick={e=>e.stopPropagation()}>
+      <div className="order-detail-header"><div><span className="section-kicker">ZENVEX · P2P AD</span><h2>{editingOfferId?'Редактировать объявление':'Новое объявление'}</h2><small>Заполни параметры и опубликуй предложение</small></div><button className="zenvex-modal-close" onClick={()=>setOfferComposerOpen(false)} aria-label="Закрыть"><X size={18}/></button></div>
+      <div className="p2p-create-panel">
+        <div className="p2p-side-switch"><button className={offerSide==='buy'?'active':''} onClick={()=>setOfferSide('buy')}>Покупаю USDT</button><button className={offerSide==='sell'?'active':''} onClick={()=>setOfferSide('sell')}>Продаю USDT</button></div>
+        <label>Цена за 1 USDT · RUB</label><input className="market-input" value={offerPrice} onChange={e=>setOfferPrice(e.target.value)} inputMode="decimal" placeholder="Укажи свой курс"/>
+        <div className="offer-form-grid"><div><label>Мин. сумма · RUB</label><input className="market-input" value={offerMin} onChange={e=>setOfferMin(e.target.value)} inputMode="decimal" placeholder="Минимум ₽"/><small className="amount-convert-hint">≈ {Number(offerPrice)>0&&Number(offerMin)>0?money(Number(offerMin.replace(',','.'))/Number(offerPrice))+' USDT':'— USDT'}</small></div><div><label>Макс. сумма · RUB</label><input className="market-input" value={offerMax} onChange={e=>setOfferMax(e.target.value)} inputMode="decimal" placeholder="Максимум ₽"/><small className="amount-convert-hint">≈ {Number(offerPrice)>0&&Number(offerMax)>0?money(Number(offerMax.replace(',','.'))/Number(offerPrice))+' USDT':'— USDT'}</small></div></div>
+        <label>Объём объявления · RUB</label><input className="market-input" value={offerAvailable} onChange={e=>setOfferAvailable(e.target.value)} inputMode="decimal" placeholder="Сколько рублей доступно"/><small className="amount-convert-hint">Объём в USDT: {Number(offerPrice)>0&&Number(offerAvailable)>0?money(Number(offerAvailable.replace(',','.'))/Number(offerPrice))+' USDT':'—'}</small>
+        <label>Условия сделки</label><textarea className="market-input" rows={3} value={offerTerms} onChange={e=>setOfferTerms(e.target.value)} placeholder="Опиши условия обмена и важные детали"/>
+        <div className="offer-form-actions"><button className="primary-button" onClick={publishOffer}>{editingOfferId?'Сохранить изменения':'Опубликовать объявление'} <ArrowRight size={16}/></button>{editingOfferId&&<button className="secondary-button" onClick={cancelOfferEdit}>Отмена</button>}</div>
+      </div>
+    </section></div>,document.body)}
+  
   </section>
 
   const renderReferrals = () => <section className="page-section referrals-page">
