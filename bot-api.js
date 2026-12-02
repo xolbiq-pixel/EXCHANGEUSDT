@@ -101,6 +101,7 @@ ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS cancel_requested_by TEXT;
 ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS cancel_requested_at TIMESTAMPTZ;
 ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS cancel_request_expires_at TIMESTAMPTZ;
 ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS appeal_previous_status TEXT;
+ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS appeal_opened_by TEXT;
 CREATE INDEX IF NOT EXISTS ex24_orders_cancel_request_idx ON ex24_orders(status,cancel_request_expires_at);
 UPDATE ex24_orders SET expires_at=created_at + interval '45 minutes' WHERE expires_at IS NULL AND status IN ('created','accepted');
 CREATE INDEX IF NOT EXISTS ex24_orders_expiry_idx ON ex24_orders(status,expires_at);
@@ -765,7 +766,7 @@ async function route(req, res) {
           await client.query("UPDATE ex24_offers SET available_amount=available_amount+$1,status=CASE WHEN deleted_at IS NULL THEN 'active' ELSE status END,updated_at=now() WHERE id=$2",[order.amount,order.offer_id])
           message = 'Апелляция рассмотрена главным администратором в пользу продавца. Зарезервированные USDT возвращены продавцу, объявление восстановлено.'
         }
-        await client.query("UPDATE ex24_orders SET status=$2,escrow_status=$3,fee_amount=$4,appeal_previous_status=NULL,cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1",[order.id,finalStatus,winner==='buyer'?'released':'refunded',fee])
+        await client.query("UPDATE ex24_orders SET status=$2,escrow_status=$3,fee_amount=$4,appeal_previous_status=NULL,appeal_opened_by=NULL,cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1",[order.id,finalStatus,winner==='buyer'?'released':'refunded',fee])
         await client.query('INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)',[order.id,user.id,message])
         await client.query('INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,$2,$3,$4)',[user.id,'appeal_resolved',String(order.id),JSON.stringify({winner,amount,fee,status:finalStatus,buyer_id:order.buyer_id,seller_id:order.seller_id})])
         await client.query('COMMIT')
@@ -993,8 +994,14 @@ async function route(req, res) {
           updated = await client.query("UPDATE ex24_orders SET cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1 RETURNING *",[order.id])
           await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[order.id,user.id,'Запрос отмены отклонён. Ордер продолжается; после отметки оплаты 45-минутный срок не действует.'])
           notify={to:otherId,text:'↩️ Запрос отмены ордера №'+order.id+' отклонён. Сделка продолжается.'}
+        } else if (action === 'appeal_close' && order.status === 'disputed' && order.appeal_opened_by === user.id) {
+          if (order.escrow_status !== 'held' || Number(order.escrow_amount) < Number(order.amount) || Number(order.escrow_amount) <= 0) { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'ESCROW_NOT_HELD'}) }
+          const restoredStatus=['created','accepted','paid'].includes(order.appeal_previous_status)?order.appeal_previous_status:'accepted'
+          updated = await client.query("UPDATE ex24_orders SET status=$2,appeal_previous_status=NULL,appeal_opened_by=NULL,updated_at=now() WHERE id=$1 RETURNING *",[order.id,restoredStatus])
+          await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[order.id,user.id,'Участник, открывший апелляцию, закрыл её. Ордер возвращён к предыдущему этапу, резерв USDT сохранён.'])
+          notify={to:otherId,text:'↩️ Апелляция по ордеру №'+order.id+' закрыта инициатором. Сделка возвращена к прежнему этапу. Открой ордер, чтобы продолжить.',reply_markup:{inline_keyboard:[[{text:'Открыть ордер',url:'https://t.me/ZENVEXagent?startapp=order_'+order.id}]]}}
         } else if (action === 'appeal' && ['created','accepted','paid'].includes(order.status)) {
-          updated = await client.query("UPDATE ex24_orders SET status='disputed',appeal_previous_status=$2,cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1 RETURNING *",[order.id,order.status])
+          updated = await client.query("UPDATE ex24_orders SET status='disputed',appeal_previous_status=$2,appeal_opened_by=$3,cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1 RETURNING *",[order.id,order.status,user.id])
         } else {
           await client.query('ROLLBACK')
           return send(res,409,{ok:false,code:'ACTION_NOT_ALLOWED'})
@@ -1013,7 +1020,7 @@ async function route(req, res) {
       if (!['operator','admin','superadmin'].includes(user.role)) return send(res,403,{ok:false,code:'STAFF_REQUIRED'})
       const b = await readBody(req)
       if (b.status !== 'disputed') return send(res,400,{ok:false,code:'USE_ORDER_ACTION_FOR_SETTLEMENT'})
-      const updated = await pool.query("UPDATE ex24_orders SET status='disputed', updated_at=now() WHERE id=$1 AND status IN ('created','accepted','paid') RETURNING *",[orderStatusMatch[1]])
+      const updated = await pool.query("UPDATE ex24_orders SET status='disputed',appeal_previous_status=status,appeal_opened_by=$2,updated_at=now() WHERE id=$1 AND status IN ('created','accepted','paid') RETURNING *",[orderStatusMatch[1],user.id])
       if (!updated.rows.length) return send(res,404,{ok:false,code:'ORDER_NOT_FOUND'})
       await pool.query('INSERT INTO ex24_audit_log (actor_id,action,target_id,details) VALUES ($1,$2,$3,$4)',[user.id,'order_status_changed',orderStatusMatch[1],JSON.stringify({status:b.status})])
       return send(res,200,{ok:true,order:updated.rows[0]})
