@@ -303,25 +303,16 @@ function App() {
     const match=String(startParam).match(/^order_(\\d+)$/)
     if(!match)return
     const orderId=Number(match[1])
-    const target=serverOrders.find(o=>o.id===orderId)
-    if(target){
-      setStartOrderHandled(true)
-      setOrderFilter('open')
-      void openOrder(target)
-      return
-    }
-    if(serverOrders.length===0)return
     setStartOrderHandled(true)
     void (async()=>{
       try{
         const result=await apiRequest('/api/orders/'+orderId)
-        if(result.order){
-          setOrderFilter('open')
-          await openOrder(result.order as ServerOrder)
-        }else showNotice('Ордер не найден или у тебя нет доступа к этой сделке')
+        if(!result.order){showNotice('Ордер не найден или у тебя нет доступа к этой сделке');return}
+        setOrderFilter('open')
+        await openOrder(result.order as ServerOrder)
       }catch(e:any){showNotice('Не удалось открыть ордер: '+(e.message||'ошибка загрузки'))}
     })()
-  },[authStatus,serverOrders,startOrderHandled])
+  },[authStatus,startOrderHandled])
   const refreshOrderMessages = async (id:number) => {
     try { const r=await apiRequest('/api/orders/'+id+'/messages'); setOrderMessages(r.messages||[]) } catch {}
   }
