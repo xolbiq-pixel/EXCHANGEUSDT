@@ -225,9 +225,21 @@ function App() {
   useEffect(()=>{const t=window.setInterval(()=>setOrderClockNow(Date.now()),1000);return()=>window.clearInterval(t)},[])
   useEffect(()=>{
     if(!selectedOrder || authStatus!=='verified') return
-    void refreshOrderMessages(selectedOrder.id)
-    const timer=window.setInterval(()=>refreshOrderMessages(selectedOrder.id),3500)
-    return()=>window.clearInterval(timer)
+    let alive=true
+    const refreshSelectedOrder=async()=>{
+      await refreshOrderMessages(selectedOrder.id)
+      try{
+        const r=await apiRequest('/api/orders')
+        if(!alive)return
+        const rows=r.orders||[]
+        setServerOrders(rows)
+        const latest=rows.find((o:ServerOrder)=>o.id===selectedOrder.id)
+        if(latest)setSelectedOrder(latest)
+      }catch{}
+    }
+    void refreshSelectedOrder()
+    const timer=window.setInterval(refreshSelectedOrder,3500)
+    return()=>{alive=false;window.clearInterval(timer)}
   },[selectedOrder?.id,authStatus])
   const userId = authUser?.id || (authStatus === 'checking' ? 'Проверка…' : 'Не подтверждён')
   const firstName = authUser?.first_name || 'Гость'
@@ -539,14 +551,14 @@ function App() {
       <p className="order-detail-disclaimer">Создание ордера не означает оплату. Сумма и статус будут видны в карточке сделки.</p>
     </section></div>,document.body)}
     {selectedOrder&&<div className="zenvex-modal-backdrop order-detail-backdrop" onClick={()=>setSelectedOrder(null)}><section className="zenvex-order-detail" onClick={e=>e.stopPropagation()}>
-      <div className="order-detail-header"><div><span className="section-kicker">ZENVEX · P2P ORDER</span><h2>Ордер №{selectedOrder.id}</h2><small>USDT / RUB · {selectedOrder.status==='created'?'Ожидает принятия':selectedOrder.status==='accepted'?'Ожидает оплаты':selectedOrder.status==='paid'?'Оплата отмечена':selectedOrder.status==='completed'?'Завершён':selectedOrder.status==='cancelled'?'Отменён':'Апелляция'}</small></div><button className="zenvex-modal-close" onClick={()=>setSelectedOrder(null)} aria-label="Закрыть"><X size={18}/></button></div>
+      <div className="order-detail-header"><div><span className="section-kicker">ZENVEX · P2P ORDER</span><h2>Ордер №{selectedOrder.id}</h2><small>USDT / RUB · {selectedOrder.status==='created'?'Ожидает принятия':selectedOrder.status==='accepted'?'Ожидает оплаты':selectedOrder.status==='paid'?(selectedOrder.cancel_requested_at?'Запрос отмены':'Оплата отмечена'):selectedOrder.status==='completed'?'Завершён':selectedOrder.status==='cancelled'?'Отменён':'Апелляция'}</small></div><button className="zenvex-modal-close" onClick={()=>setSelectedOrder(null)} aria-label="Закрыть"><X size={18}/></button></div>
       <div className="order-detail-summary"><div><small>Сумма RUB</small><b>{money(Number(selectedOrder.amount)*Number(selectedOrder.price))} RUB</b></div><div><small>Курс</small><b>{money(Number(selectedOrder.price))} RUB</b></div><div><small>Количество</small><b>{money(Number(selectedOrder.amount),4)} USDT</b></div></div>
       <div className="order-detail-participants"><span>Контрагент</span><b>@{(selectedOrder.buyer_id===authUser?.id?selectedOrder.seller_username:selectedOrder.buyer_username)||'telegram_user'}</b></div>
       <div className="order-detail-timeline"><b>Статус сделки</b><p>{selectedOrder.status==='created'?'Ордер создан. Продавец должен принять заявку.':selectedOrder.status==='accepted'?'Ордер принят. Покупатель может отметить отправку оплаты.':selectedOrder.status==='paid'?'Покупатель отметил оплату. Продавец должен проверить поступление средств.':selectedOrder.status==='completed'?'Сделка отмечена завершённой обеими сторонами.':selectedOrder.status==='cancelled'?'Ордер отменён.':'Открыта апелляция. Дождись ответа команды поддержки.'}</p></div>
       <div className="order-detail-actions">
         {selectedOrder.status==='created'&&selectedOrder.seller_id===authUser?.id&&<button className="order-action-primary" disabled={orderActionBusy} onClick={()=>performOrderAction('accept')}>Принять ордер</button>}
         {selectedOrder.status==='accepted'&&selectedOrder.buyer_id===authUser?.id&&<button className="order-action-primary" disabled={orderActionBusy} onClick={()=>performOrderAction('mark_paid')}>Я отправил оплату</button>}
-        {selectedOrder.status==='paid'&&selectedOrder.seller_id===authUser?.id&&<button className="order-action-primary" disabled={orderActionBusy} onClick={()=>performOrderAction('complete')}>Подтвердить получение RUB</button>}
+        {selectedOrder.status==='paid'&&!selectedOrder.cancel_requested_at&&selectedOrder.seller_id===authUser?.id&&<button className="order-action-primary" disabled={orderActionBusy} onClick={()=>performOrderAction('complete')}>Подтвердить получение RUB</button>}
         {['created','accepted'].includes(selectedOrder.status)&&<button className="order-action-danger" disabled={orderActionBusy} onClick={()=>performOrderAction('cancel')}>Отменить ордер</button>}
         {selectedOrder.status==='paid'&&!selectedOrder.cancel_requested_at&&<button className="order-action-danger" disabled={orderActionBusy} onClick={()=>performOrderAction('cancel_request')}>Запросить отмену ордера</button>}
         {selectedOrder.status==='paid'&&selectedOrder.cancel_requested_at&&<div className="order-detail-timeline"><b>{selectedOrder.cancel_requested_by===authUser?.id?'Запрос на отмену отправлен':'Контрагент запросил отмену'}</b><p>{selectedOrder.cancel_requested_by===authUser?.id?'Ожидаем ответ второй стороны.':'Подтверди отмену, если согласен, или отклони запрос — тогда сделка продолжится.'}</p><p><strong>Автоотмена через {(()=>{const left=Math.max(0,new Date(selectedOrder.cancel_request_expires_at||'').getTime()-orderClockNow);const h=Math.floor(left/3600000),m=Math.floor((left%3600000)/60000),s=Math.floor((left%60000)/1000);return h+'ч '+m+'м '+s+'с'})()}</strong></p>{selectedOrder.cancel_requested_by!==authUser?.id&&<div className="order-detail-actions"><button className="order-action-primary" disabled={orderActionBusy} onClick={()=>performOrderAction('cancel_approve')}>Подтвердить отмену</button><button className="order-action-quiet" disabled={orderActionBusy} onClick={()=>performOrderAction('cancel_reject')}>Отклонить запрос</button></div>}</div>}
