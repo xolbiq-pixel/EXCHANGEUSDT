@@ -1773,3 +1773,41 @@ body:has(.offer-composer-backdrop){overflow:hidden!important}
  .offer-composer-backdrop{background:#071a31!important}
  .offer-composer-modal{height:100dvh!important;max-height:100dvh!important}
 }
+
+
+/* P2P trade amount: open in the same full-screen layer as the offer editor */
+body:has(.order-amount-backdrop){overflow:hidden!important}
+.order-amount-backdrop{
+  position:fixed!important;z-index:2147483646!important;inset:0!important;
+  width:100%!important;height:100%!important;height:100dvh!important;
+  margin:0!important;padding:0!important;display:flex!important;
+  align-items:stretch!important;justify-content:center!important;overflow:hidden!important;
+  background:#071a31!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+.zenvex-order-amount-modal{
+  position:relative!important;display:flex!important;flex-direction:column!important;
+  width:100%!important;max-width:560px!important;height:100%!important;height:100dvh!important;
+  max-height:100%!important;min-height:0!important;margin:0!important;
+  padding:calc(env(safe-area-inset-top) + 24px) 18px calc(24px + env(safe-area-inset-bottom))!important;
+  overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;
+  overscroll-behavior:contain!important;border:0!important;border-radius:0!important;
+  background:linear-gradient(180deg,#102b49 0%,#0b2039 58%,#081a30 100%)!important;
+  box-shadow:none!important;animation:none!important;transform:none!important;
+}
+.zenvex-order-amount-modal .zenvex-modal-close{
+  position:sticky!important;top:0!important;align-self:flex-end!important;
+  flex:0 0 42px!important;width:42px!important;height:42px!important;margin:0 0 8px!important;
+  border-radius:13px!important;background:#143657!important;border:1px solid #37658c!important;
+}
+.zenvex-order-amount-modal .section-kicker{color:#65d8ff!important}
+.zenvex-order-amount-modal h2{color:#f4f8ff!important;font-size:28px!important}
+.zenvex-order-amount-modal .order-amount-subtitle{color:#a7bfd8!important}
+.zenvex-order-amount-modal .order-amount-rate,
+.zenvex-order-amount-modal .order-amount-conversion{border:1px solid #28547b!important;border-radius:16px!important;background:#0a1e35!important}
+.zenvex-order-amount-modal .order-amount-label{margin-top:20px!important}
+.zenvex-order-amount-modal .market-input{width:100%!important;min-width:0!important;box-sizing:border-box!important;font-size:18px!important}
+.zenvex-order-amount-modal .primary-button{width:100%!important;min-height:54px!important;flex:0 0 54px!important;justify-content:center!important}
+@media(min-width:561px){
+ .order-amount-backdrop{background:#071a31!important}
+ .zenvex-order-amount-modal{height:100dvh!important;max-height:100dvh!important}
+}
