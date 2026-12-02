@@ -2909,3 +2909,28 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   .support-admin-tools{grid-template-columns:minmax(0,1fr) auto!important}
   .support-admin-tools .secondary-button:last-child{grid-column:1/-1!important}
 }
+
+/* Trusted UID address book */
+.wallet-uid-label-row{display:flex;align-items:center;justify-content:space-between;margin:0 0 7px}
+.wallet-uid-label-row .order-amount-label{margin:0}
+.wallet-uid-input-row{display:flex;align-items:center;gap:8px}
+.wallet-uid-input-row .market-input{flex:1;min-width:0}
+.wallet-address-book-trigger{display:grid;place-items:center;flex:0 0 48px;width:48px;height:54px;border:1px solid rgba(79,180,236,.42);border-radius:14px;background:linear-gradient(145deg,#102b47,#0a1c31);color:#72dcff}
+.wallet-save-contact{margin:8px 0 3px;padding:7px 0;border:0;background:transparent;color:#79dfff;font-size:12px;font-weight:700}
+.wallet-save-contact:disabled{opacity:.35}
+.wallet-contacts-modal h2{margin:5px 0 8px}
+.wallet-contacts-empty{display:flex;flex-direction:column;align-items:center;gap:9px;padding:25px 12px;border:1px dashed #315879;border-radius:16px;background:#071b30;color:#8dcdf0;text-align:center}
+.wallet-contacts-empty b{color:#e4f5ff;font-size:14px}
+.wallet-contacts-empty span{color:#91abc7;font-size:12px;line-height:1.5}
+.wallet-contacts-list{display:flex;flex-direction:column;gap:8px;max-height:42dvh;overflow:auto}
+.wallet-contact-item{display:flex;align-items:center;gap:6px;padding:8px;border:1px solid #244767;border-radius:14px;background:#071b30}
+.wallet-contact-select{display:flex;align-items:center;gap:10px;flex:1;min-width:0;padding:4px;border:0;background:transparent;text-align:left}
+.wallet-contact-select>span:nth-child(2){display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.wallet-contact-select b{color:#e7f5ff;font-size:13px}
+.wallet-contact-select small{color:#86a8c8;font-size:11px}
+.wallet-contact-select>svg{color:#65dbac}
+.wallet-contact-avatar{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:#123657;color:#81ddff;font-weight:800}
+.wallet-contact-remove{display:grid;place-items:center;width:34px;height:34px;border:1px solid #503c4a;border-radius:10px;background:#251622;color:#e5a9b8}
+.wallet-contacts-foot{display:flex;gap:8px;margin-top:15px;padding:12px;border-radius:12px;background:#0b2238;color:#8fb4d1;font-size:11px;line-height:1.45}
+.wallet-contacts-foot svg{flex:0 0 auto;color:#75d8ff}
+@media(max-width:420px){.wallet-contacts-modal{padding:20px 16px}.wallet-uid-input-row .wallet-address-book-trigger{flex-basis:46px;width:46px;height:50px}}
