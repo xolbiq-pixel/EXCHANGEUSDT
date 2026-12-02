@@ -192,6 +192,7 @@ function App() {
     finally{setProfileLoading(false)}
   }
   const openOrder = async (order:ServerOrder) => {
+    setTab('Ордера')
     setSelectedOrder(order); setOrderMessages([]); setOrderMessageDraft('')
     try { const r=await apiRequest('/api/orders/'+order.id+'/messages'); setOrderMessages(r.messages||[]) }
     catch(e:any) { showNotice('Ордер открыт, чат временно недоступен: '+e.message) }
