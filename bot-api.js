@@ -725,7 +725,7 @@ async function route(req, res) {
           notify={to:otherId,text:'✅ Запрос отмены ордера №'+order.id+' подтверждён. Сделка отменена.'}
         } else if (action === 'cancel_reject' && user.id === order.buyer_id && ['accepted','paid'].includes(order.status) && order.cancel_requested_at && order.cancel_requested_by === order.seller_id) {
           updated = await client.query("UPDATE ex24_orders SET cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1 RETURNING *",[order.id])
-          await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[order.id,user.id,'Запрос отмены отклонён. Ордер продолжает работу в статусе «Оплата отмечена».'])
+          await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[order.id,user.id,'Запрос отмены отклонён. Запрос отмены отклонён. Ордер продолжается; после отметки оплаты 45-минутный срок не действует.'])
           notify={to:otherId,text:'↩️ Запрос отмены ордера №'+order.id+' отклонён. Сделка продолжается.'}
         } else if (action === 'appeal' && ['created','accepted','paid'].includes(order.status)) {
           updated = await client.query("UPDATE ex24_orders SET status='disputed',updated_at=now() WHERE id=$1 RETURNING *",[order.id])
@@ -794,7 +794,7 @@ async function expireP2POrders() {
   const client = await pool.connect()
   try {
     await client.query('BEGIN')
-    const expired = await client.query("SELECT * FROM ex24_orders WHERE ((status IN ('created','accepted') AND expires_at IS NOT NULL AND expires_at<=now()) OR (status IN ('accepted','paid') AND cancel_request_expires_at IS NOT NULL AND cancel_request_expires_at<=now())) LIMIT 50 FOR UPDATE SKIP LOCKED")
+    const expired = await client.query("SELECT * FROM ex24_orders WHERE ((status IN ('created','accepted') AND cancel_requested_at IS NULL AND expires_at IS NOT NULL AND expires_at<=now()) OR (status IN ('accepted','paid') AND cancel_requested_at IS NOT NULL AND cancel_request_expires_at IS NOT NULL AND cancel_request_expires_at<=now())) LIMIT 50 FOR UPDATE SKIP LOCKED")
     for (const order of expired.rows) {
       if (order.escrow_status === 'held' && Number(order.escrow_amount)>0) {
         await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[order.seller_id])
