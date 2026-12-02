@@ -405,11 +405,14 @@ async function route(req, res) {
     if (req.method === 'GET' && req.url === '/api/me') return send(res, 200, { ok: true, user })
     if (req.method === 'GET' && req.url === '/api/wallet') {
       await pool.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[user.id])
-      const [account, history] = await Promise.all([
+      const [account, history, escrow] = await Promise.all([
         pool.query('SELECT test_balance::text AS test_balance FROM ex24_wallet_accounts WHERE telegram_id=$1',[user.id]),
-        pool.query('SELECT id,kind,amount::text AS amount,status,destination,note,created_at FROM ex24_wallet_transactions WHERE telegram_id=$1 ORDER BY created_at DESC,id DESC LIMIT 50',[user.id])
+        pool.query('SELECT id,kind,amount::text AS amount,status,destination,note,created_at FROM ex24_wallet_transactions WHERE telegram_id=$1 ORDER BY created_at DESC,id DESC LIMIT 50',[user.id]),
+        pool.query("SELECT COALESCE(SUM(escrow_amount),0)::text AS in_orders FROM ex24_orders WHERE seller_id=$1 AND escrow_status='held'",[user.id])
       ])
-      return send(res,200,{ok:true,network:'SIMULATOR',asset:'TEST USDT',balance:account.rows[0]?.test_balance||'0',transactions:history.rows})
+      const available = Number(account.rows[0]?.test_balance||0)
+      const inOrders = Number(escrow.rows[0]?.in_orders||0)
+      return send(res,200,{ok:true,network:'SIMULATOR',asset:'TEST USDT',balance:available.toFixed(6),available_balance:available.toFixed(6),in_orders:inOrders.toFixed(6),total_balance:(available+inOrders).toFixed(6),transactions:history.rows})
     }
     if (req.method === 'POST' && req.url === '/api/wallet/test-credit') {
       const b=await readBody(req), amount=safeNumber(b.amount)
