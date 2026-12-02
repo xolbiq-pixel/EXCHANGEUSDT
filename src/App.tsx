@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowDownToLine, ArrowUpFromLine, ArrowDownUp, ArrowRight, Bell, BookUser, Check, ChevronDown, ChevronRight, CircleHelp, ClipboardList, Copy, Headphones, Home, LogOut, Plus, ShieldCheck, Users, Wallet, X } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpFromLine, ArrowDownUp, ArrowRight, Bell, BookUser, Check, ChevronRight, CircleHelp, ClipboardList, Copy, Headphones, Home, LogOut, Plus, ShieldCheck, Users, Wallet, X } from 'lucide-react'
 
 declare global {
   interface Window {
@@ -99,7 +99,6 @@ function App() {
   const [offerManagerTab, setOfferManagerTab] = useState<'market'|'open'>('market')
   const [orderOffer,setOrderOffer] = useState<Offer|null>(null)
   const [selectedOrder,setSelectedOrder] = useState<ServerOrder|null>(null)
-  const [orderDetailsExpanded,setOrderDetailsExpanded]=useState(false)
   const [startOrderHandled,setStartOrderHandled] = useState(false)
   const [ratingOrder,setRatingOrder] = useState<ServerOrder|null>(null)
   const [ratingScore,setRatingScore] = useState(5)
