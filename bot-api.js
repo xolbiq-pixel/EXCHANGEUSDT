@@ -607,7 +607,7 @@ async function route(req, res) {
       const turnover = Number(result.rows[0]?.turnover_rub || 0)
       const levelResult = await pool.query('SELECT level_override,role,verified_maker_override FROM ex24_users WHERE telegram_id=$1',[user.id])
       const level = levelResult.rows[0]?.level_override || (turnover > 10000000 ? 'VIP' : turnover >= 5000000 ? 'Эксперт' : turnover >= 1000000 ? 'Опытный' : 'Новичок')
-      const rating = await pool.query('SELECT COALESCE(AVG(score),0)::numeric(3,2) AS average, COUNT(*)::int AS count FROM ex24_order_ratings WHERE rated_user_id=$1',[user.id])
+      const rating = await pool.query('SELECT COALESCE(AVG(score),0)::numeric(3,2) AS average, COUNT(*)::int AS count FROM ex24_order_ratings WHERE rated_user_id=$1 AND deleted_at IS NULL',[user.id])
       const activeReferrals=Number(referrals.rows[0]?.active||0)
       return send(res,200,{ok:true,turnover_rub:turnover,turnover_usdt:turnover/90,completed_orders:result.rows[0]?.completed_orders||0,referrals:Number(referrals.rows[0]?.invited||0),active_referrals:activeReferrals,level,role:levelResult.rows[0]?.role||user.role,verified_maker:activeReferrals>=25||!!levelResult.rows[0]?.verified_maker_override,rating_average:Number(rating.rows[0]?.average||0),rating_count:rating.rows[0]?.count||0})
     }
@@ -653,7 +653,7 @@ async function route(req, res) {
         LEFT JOIN LATERAL (SELECT SUM(amount*price) AS turnover_rub,COUNT(*) AS completed_orders FROM ex24_orders WHERE status='completed' AND (buyer_id=u.telegram_id OR seller_id=u.telegram_id)) s ON true
         LEFT JOIN LATERAL (SELECT COUNT(*) AS invited FROM ex24_users WHERE referred_by=u.telegram_id) r ON true
         LEFT JOIN LATERAL (SELECT COUNT(*) AS active_referrals FROM ex24_users ref WHERE ref.referred_by=u.telegram_id AND EXISTS(SELECT 1 FROM ex24_offers o WHERE o.owner_id=ref.telegram_id AND o.deleted_at IS NULL) AND EXISTS(SELECT 1 FROM ex24_orders ord WHERE ord.status='completed' AND (ord.buyer_id=ref.telegram_id OR ord.seller_id=ref.telegram_id) AND ord.amount*ord.price>0)) ar ON true
-        LEFT JOIN LATERAL (SELECT AVG(score) AS rating_average,COUNT(*) AS rating_count FROM ex24_order_ratings WHERE rated_user_id=u.telegram_id) rt ON true
+        LEFT JOIN LATERAL (SELECT AVG(score) AS rating_average,COUNT(*) AS rating_count FROM ex24_order_ratings WHERE rated_user_id=u.telegram_id AND deleted_at IS NULL) rt ON true
         ORDER BY u.created_at DESC LIMIT 200`)
       return send(res,200,{ok:true,users:result.rows})
     }
@@ -764,6 +764,7 @@ async function route(req, res) {
         const created = await client.query("INSERT INTO ex24_orders (offer_id,buyer_id,seller_id,amount,price,status,expires_at,fee_rate,escrow_amount,escrow_status) VALUES ($1,$2,$3,$4,$5,'accepted',now()+interval '45 minutes',0.002,$4,'held') RETURNING *", [offerId,buyer,seller,amount,offer.price])
         await client.query("UPDATE ex24_offers SET available_amount=available_amount-$1, status=CASE WHEN available_amount-$1=0 THEN 'closed' ELSE status END WHERE id=$2", [amount,offerId])
         await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[created.rows[0].id,user.id,'Ордер автоматически открыт. На оплату отведено 45 минут с момента создания. USDT продавца списаны с доступного тестового баланса и зарезервированы до завершения или отмены ордера.'])
+        const sellerWallet = seller===user.id ? await client.query(`SELECT w.test_balance::text AS available_balance,COALESCE((SELECT SUM(escrow_amount) FROM ex24_orders WHERE seller_id=$1 AND escrow_status='held'),0)::text AS in_orders FROM ex24_wallet_accounts w WHERE w.telegram_id=$1`,[seller]) : null
         await client.query('COMMIT')
         const orderId=created.rows[0].id, deepLink='https://t.me/ZENVEXagent?startapp=order_'+orderId
         const noticeMarkup={inline_keyboard:[[{text:'Перейти к ордеру',url:deepLink}]]}
@@ -771,7 +772,7 @@ async function route(req, res) {
           try { await telegram('sendMessage',{chat_id:recipient.id,text:recipient.text,reply_markup:noticeMarkup}) }
           catch(error) { console.warn('NEW_ORDER_NOTIFY_FAILED',recipient.id,error.message) }
         }
-        return send(res, 201, { ok: true, order: created.rows[0], notice: 'Тестовые USDT списаны с баланса продавца и зарезервированы. RUB переводятся напрямую между участниками; реальные USDT-переводы не подключены.' })
+        return send(res, 201, { ok: true, order: created.rows[0], wallet: sellerWallet?.rows?.[0] ? {available_balance:sellerWallet.rows[0].available_balance,in_orders:sellerWallet.rows[0].in_orders,total_balance:(Number(sellerWallet.rows[0].available_balance)+Number(sellerWallet.rows[0].in_orders)).toFixed(6)} : null, notice: 'Тестовые USDT списаны с доступного баланса продавца и зарезервированы в ордере. RUB переводятся напрямую между участниками; реальные USDT-переводы не подключены.' })
       } catch (error) { await client.query('ROLLBACK'); throw error } finally { client.release() }
     }
     const orderMessagesMatch = req.url.match(/^\/api\/orders\/(\d+)\/messages$/)
