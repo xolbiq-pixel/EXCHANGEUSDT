@@ -55,7 +55,14 @@ WITH reserved_admins AS (
 )
 UPDATE ex24_users u SET uid=reserved_admins.slot+1
 FROM reserved_admins WHERE u.telegram_id=reserved_admins.telegram_id;
-UPDATE ex24_users SET uid=ex24_generate_uid() WHERE uid IS NULL;
+DO $
+DECLARE pending_user RECORD;
+BEGIN
+  FOR pending_user IN SELECT telegram_id FROM ex24_users WHERE uid IS NULL ORDER BY created_at,telegram_id LOOP
+    UPDATE ex24_users SET uid=ex24_generate_uid() WHERE telegram_id=pending_user.telegram_id;
+  END LOOP;
+END;
+$;
 ALTER TABLE ex24_users ALTER COLUMN uid SET DEFAULT ex24_generate_uid();
 ALTER TABLE ex24_users ALTER COLUMN uid SET NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS ex24_users_uid_unique ON ex24_users(uid);
