@@ -243,7 +243,7 @@ function App() {
     setOrderActionBusy(true)
     try {
       const r=await apiRequest('/api/orders/'+selectedOrder.id+'/action','POST',{action})
-      const [orders,stats]=await Promise.all([apiRequest('/api/orders'),apiRequest('/api/profile/stats').catch(()=>null)])
+      const [orders,stats]=await Promise.all([apiRequest('/api/orders'),apiRequest('/api/profile/stats').catch(()=>null),refreshWallet()])
       setServerOrders(orders.orders||[])
       setSelectedOrder((orders.orders||[]).find((o:ServerOrder)=>o.id===selectedOrder.id)||r.order)
       if(stats) setProfileStats(stats)
