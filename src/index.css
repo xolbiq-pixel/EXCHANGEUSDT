@@ -1414,3 +1414,26 @@ html,body,#root{background:#040d1d!important;color:#f4f9ff!important}
 .wallet-demo-alert small{color:#a7bfd9;font-size:11px;line-height:1.6}
 @media(max-width:390px){.p2p-wallet-actions,.profile-wallet-actions{gap:8px}.p2p-wallet-button{padding:12px 10px!important;gap:8px!important}.p2p-wallet-button b{font-size:12px}.p2p-wallet-button small{font-size:9px}}
 @media(prefers-reduced-motion:no-preference){.p2p-wallet-button{animation:walletButtonIn .45s ease both}.p2p-wallet-button:nth-child(2){animation-delay:.08s}@keyframes walletButtonIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}}
+
+
+/* Dedicated wallet card on the exchange home */
+.home-wallet-card{position:relative;overflow:hidden;margin:5px 0 17px;padding:18px;border:1px solid #2368a5;border-radius:23px;background:radial-gradient(ellipse at 92% 0%,#087bff38,transparent 45%),linear-gradient(145deg,#102b50,#081a34 70%,#0b2141);box-shadow:0 18px 42px #0006,inset 0 1px #c3f3ff18}
+.home-wallet-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.home-wallet-top h2{margin:5px 0 0;color:#f2f8ff;font-size:20px;font-weight:850;letter-spacing:-.4px}
+.home-wallet-mode{display:inline-flex;align-items:center;gap:6px;padding:7px 9px;border:1px solid #2b79ae;border-radius:30px;color:#75d8ff;font-size:9px;font-weight:850;letter-spacing:1px;white-space:nowrap;background:#082746}
+.home-wallet-mode i{width:6px;height:6px;border-radius:50%;background:#48d6ff;box-shadow:0 0 9px #48d6ff}
+.home-wallet-balance{display:flex;align-items:center;justify-content:space-between;margin:18px 0 14px;padding:17px;border:1px solid #285b8b;border-radius:17px;background:linear-gradient(115deg,#0b2441,#0b3156 75%,#0c2543)}
+.home-wallet-balance>div:first-child{display:flex;flex-direction:column;gap:5px}
+.home-wallet-balance small,.home-wallet-stats small{color:#8daacb;font-size:9px;font-weight:800;letter-spacing:1.35px}
+.home-wallet-balance strong{color:#f5fbff;font-size:34px;line-height:1.05;font-weight:900;letter-spacing:-1px}
+.home-wallet-balance strong em{color:#70d9ff;font-size:15px;font-style:normal;letter-spacing:.5px}
+.home-wallet-balance span{color:#91aac7;font-size:10px;line-height:1.4}
+.home-wallet-token{display:grid;place-items:center;width:47px;height:47px;border:1px solid #2996db;border-radius:15px;color:#a6f1ff;font-size:29px;font-weight:800;background:linear-gradient(145deg,#087bdb,#123b78);box-shadow:0 5px 18px #007bff38}
+.home-wallet-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.home-wallet-stats>div{display:flex;flex-direction:column;gap:6px;padding:11px 12px;border:1px solid #244c74;border-radius:13px;background:#071a30a8}
+.home-wallet-stats b{color:#e4f2ff;font-size:14px}
+.home-wallet-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.home-wallet-actions .p2p-wallet-button{margin:0;min-width:0}
+.home-wallet-foot{display:flex;align-items:center;gap:7px;margin-top:13px;color:#8da9c9;font-size:10px;line-height:1.4}
+.home-wallet-foot svg{flex:0 0 auto;color:#64d7ff}
+@media(max-width:390px){.home-wallet-card{padding:14px;border-radius:19px}.home-wallet-balance{padding:13px}.home-wallet-balance strong{font-size:30px}.home-wallet-actions{gap:8px}}
