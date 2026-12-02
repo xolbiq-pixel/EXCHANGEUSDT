@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowDownToLine, ArrowUpFromLine, ArrowDownUp, ArrowRight, Bell, Check, ChevronRight, CircleHelp, ClipboardList, Copy, Headphones, Home, LogOut, Plus, ShieldCheck, Users, Wallet, X } from 'lucide-react'
 
@@ -40,6 +40,7 @@ function App() {
   const [authError, setAuthError] = useState('')
   const [tab, setTab] = useState<Tab>('Обмен')
   const [notice, setNotice] = useState('')
+  const noticeTimer = useRef<number | null>(null)
   const [walletAction, setWalletAction] = useState<'deposit'|'withdraw'|'transfer'|null>(null)
   const [walletBalance,setWalletBalance]=useState(0)
   const [walletInOrders,setWalletInOrders]=useState(0)
@@ -354,7 +355,7 @@ function App() {
 
 
 
-  const showNotice = (message: string) => { setNotice(message); window.setTimeout(() => setNotice(''), 2800) }
+  const showNotice = (message: string) => { setNotice(message); if(noticeTimer.current!==null)window.clearTimeout(noticeTimer.current); noticeTimer.current=window.setTimeout(() => {setNotice('');noticeTimer.current=null}, 2800) }
   const createServerOrder = (offer: Offer) => { setOrderOffer(offer); setOrderRubAmount('') }
   const submitServerOrder = async () => {
     if(!orderOffer || orderSubmitting) return
