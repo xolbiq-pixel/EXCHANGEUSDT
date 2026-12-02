@@ -577,15 +577,6 @@ function App() {
       </section>
     </section>
   }
-  const updateOrderStatus = async (orderId:number,status:'accepted'|'completed'|'cancelled'|'disputed') => {
-    try {
-      await apiRequest('/api/orders/'+orderId+'/status','POST',{status})
-      const [ordersResult,statsResult] = await Promise.all([apiRequest('/api/orders'),apiRequest('/api/profile/stats').catch(()=>null)])
-      setServerOrders(ordersResult.orders||[])
-      if(statsResult?.stats) setProfileStats(statsResult.stats)
-      showNotice(status==='accepted'?'Ордер взят в работу':status==='completed'?'Ордер отмечен завершённым':status==='cancelled'?'Ордер отменён':'Ордер переведён в спор')
-    } catch(error:any) { showNotice('Не удалось обновить ордер: '+(error?.message||'ошибка')) }
-  }
   const resumeAdminAppeal=async(orderId:number)=>{
     if(orderActionBusy)return
     if(!window.confirm('Вернуть ордер №'+orderId+' в работу? Резерв останется замороженным до завершения сделки.'))return
