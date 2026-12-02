@@ -35,6 +35,21 @@ CREATE TABLE IF NOT EXISTS ex24_users (
     CHECK (role IN ('user','operator','admin','superadmin')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+ALTER TABLE ex24_users ADD COLUMN IF NOT EXISTS uid BIGINT;
+CREATE SEQUENCE IF NOT EXISTS ex24_user_uid_seq START WITH 11;
+SELECT setval('ex24_user_uid_seq', GREATEST(10, COALESCE((SELECT MAX(uid) FROM ex24_users WHERE uid >= 11),10)), true);
+UPDATE ex24_users SET uid=1 WHERE telegram_id='${OWNER_ID}';
+WITH reserved_admins AS (
+  SELECT telegram_id, ROW_NUMBER() OVER (ORDER BY created_at,telegram_id) AS slot
+  FROM ex24_users WHERE role='admin' AND telegram_id<>'${OWNER_ID}' AND uid IS NULL
+  ORDER BY created_at,telegram_id LIMIT 9
+)
+UPDATE ex24_users u SET uid=reserved_admins.slot+1
+FROM reserved_admins WHERE u.telegram_id=reserved_admins.telegram_id;
+UPDATE ex24_users SET uid=nextval('ex24_user_uid_seq') WHERE uid IS NULL;
+ALTER TABLE ex24_users ALTER COLUMN uid SET DEFAULT nextval('ex24_user_uid_seq');
+ALTER TABLE ex24_users ALTER COLUMN uid SET NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS ex24_users_uid_unique ON ex24_users(uid);
 CREATE TABLE IF NOT EXISTS ex24_offers (
   id BIGSERIAL PRIMARY KEY, owner_id TEXT NOT NULL REFERENCES ex24_users(telegram_id),
   side TEXT NOT NULL CHECK (side IN ('buy','sell')), asset TEXT NOT NULL DEFAULT 'USDT',
@@ -97,13 +112,15 @@ CREATE TABLE IF NOT EXISTS ex24_wallet_accounts (
 CREATE TABLE IF NOT EXISTS ex24_wallet_transactions (
   id BIGSERIAL PRIMARY KEY,
   telegram_id TEXT NOT NULL REFERENCES ex24_users(telegram_id) ON DELETE CASCADE,
-  kind TEXT NOT NULL CHECK (kind IN ('test_credit','test_withdraw')),
+  kind TEXT NOT NULL CHECK (kind IN ('test_credit','test_withdraw','transfer_in','transfer_out')),
   amount NUMERIC(24,6) NOT NULL CHECK (amount > 0),
   status TEXT NOT NULL DEFAULT 'completed' CHECK (status IN ('completed','rejected')),
   destination TEXT,
   note TEXT NOT NULL DEFAULT '',
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+ALTER TABLE ex24_wallet_transactions DROP CONSTRAINT IF EXISTS ex24_wallet_transactions_kind_check;
+ALTER TABLE ex24_wallet_transactions ADD CONSTRAINT ex24_wallet_transactions_kind_check CHECK (kind IN ('test_credit','test_withdraw','transfer_in','transfer_out'));
 CREATE INDEX IF NOT EXISTS ex24_wallet_tx_user_idx ON ex24_wallet_transactions(telegram_id,created_at DESC);
 CREATE TABLE IF NOT EXISTS ex24_audit_log (
   id BIGSERIAL PRIMARY KEY, actor_id TEXT NOT NULL, action TEXT NOT NULL,
@@ -285,7 +302,7 @@ async function authenticate(req) {
        referral_code=COALESCE(ex24_users.referral_code,EXCLUDED.referral_code),
        role=CASE WHEN ex24_users.telegram_id=$1 AND $4='superadmin' THEN 'superadmin' ELSE ex24_users.role END,
        updated_at=now()
-     RETURNING telegram_id, first_name, username, phone, role, referral_code, verified_maker_override`,
+     RETURNING telegram_id, uid, first_name, username, phone, role, referral_code, verified_maker_override`,
     [user.id, user.first_name, user.username, user.id === OWNER_ID ? 'superadmin' : 'user', 'ZVX' + user.id.slice(-6)]
   )
   if (user.id === OWNER_ID) await pool.query('UPDATE ex24_users SET verified_maker_override=TRUE, level_override=NULL WHERE telegram_id=$1',[user.id])
@@ -313,7 +330,7 @@ async function handleUpdate(update) {
       await telegram('sendMessage', { chat_id: message.chat.id, text: 'Формат: /grantadmin TELEGRAM_ID' })
       return
     }
-    const changed = await pool.query("UPDATE ex24_users SET role='admin', updated_at=now() WHERE telegram_id=$1 RETURNING telegram_id, first_name", [targetId])
+    const changed = await pool.query("UPDATE ex24_users u SET role='admin', uid=COALESCE((SELECT n FROM generate_series(2,10) n WHERE NOT EXISTS (SELECT 1 FROM ex24_users x WHERE x.uid=n AND x.telegram_id<>u.telegram_id) ORDER BY n LIMIT 1),nextval('ex24_user_uid_seq')), updated_at=now() WHERE telegram_id=$1 RETURNING telegram_id, first_name, uid", [targetId])
     await telegram('sendMessage', { chat_id: message.chat.id, text: changed.rowCount ? 'Права администратора выданы: ' + changed.rows[0].first_name + ' (' + targetId + ')' : 'Пользователь не найден. Пусть сначала запустит бота командой /start.' })
     return
   }
@@ -408,13 +425,13 @@ async function route(req, res) {
     if (req.method === 'GET' && req.url === '/api/wallet') {
       await pool.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[user.id])
       const [account, history, escrow] = await Promise.all([
-        pool.query('SELECT test_balance::text AS test_balance FROM ex24_wallet_accounts WHERE telegram_id=$1',[user.id]),
+        pool.query('SELECT w.test_balance::text AS test_balance,u.uid FROM ex24_wallet_accounts w JOIN ex24_users u ON u.telegram_id=w.telegram_id WHERE w.telegram_id=$1',[user.id]),
         pool.query('SELECT id,kind,amount::text AS amount,status,destination,note,created_at FROM ex24_wallet_transactions WHERE telegram_id=$1 ORDER BY created_at DESC,id DESC LIMIT 50',[user.id]),
         pool.query("SELECT COALESCE(SUM(escrow_amount),0)::text AS in_orders FROM ex24_orders WHERE seller_id=$1 AND escrow_status='held'",[user.id])
       ])
       const available = Number(account.rows[0]?.test_balance||0)
       const inOrders = Number(escrow.rows[0]?.in_orders||0)
-      return send(res,200,{ok:true,network:'SIMULATOR',asset:'TEST USDT',balance:available.toFixed(6),available_balance:available.toFixed(6),in_orders:inOrders.toFixed(6),total_balance:(available+inOrders).toFixed(6),transactions:history.rows})
+      return send(res,200,{ok:true,network:'SIMULATOR',asset:'TEST USDT',uid:account.rows[0]?.uid,balance:available.toFixed(6),available_balance:available.toFixed(6),in_orders:inOrders.toFixed(6),total_balance:(available+inOrders).toFixed(6),transactions:history.rows})
     }
     if (req.method === 'POST' && req.url === '/api/wallet/test-credit') {
       const b=await readBody(req), amount=safeNumber(b.amount)
@@ -442,6 +459,27 @@ async function route(req, res) {
         const tx=await client.query("INSERT INTO ex24_wallet_transactions (telegram_id,kind,amount,destination,note) VALUES ($1,'test_withdraw',$2,$3,'Тестовый вывод симулятора — без блокчейн-перевода') RETURNING id,created_at",[user.id,amount,destination])
         await client.query('COMMIT')
         return send(res,200,{ok:true,balance:debit.rows[0].test_balance,transaction:tx.rows[0]})
+      } catch(error) { await client.query('ROLLBACK'); throw error } finally { client.release() }
+    }
+    if (req.method === 'POST' && req.url === '/api/wallet/transfer') {
+      const b=await readBody(req), amount=Number(Number(b.amount).toFixed(6)), targetUid=Number(b.uid)
+      if(!Number.isFinite(amount)||amount<=0||amount>100000||!Number.isSafeInteger(targetUid)||targetUid<1) return send(res,400,{ok:false,code:'INVALID_TRANSFER'})
+      const client=await pool.connect()
+      try {
+        await client.query('BEGIN')
+        const recipient=await client.query('SELECT telegram_id,uid,first_name FROM ex24_users WHERE uid=$1 LIMIT 1',[targetUid])
+        if(!recipient.rowCount){await client.query('ROLLBACK');return send(res,404,{ok:false,code:'RECIPIENT_NOT_FOUND',message:'Пользователь с таким UID не найден'})}
+        const recipientId=recipient.rows[0].telegram_id
+        if(recipientId===user.id){await client.query('ROLLBACK');return send(res,400,{ok:false,code:'SELF_TRANSFER',message:'Нельзя переводить самому себе'})}
+        await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1),($2) ON CONFLICT (telegram_id) DO NOTHING',[user.id,recipientId])
+        await client.query('SELECT telegram_id FROM ex24_wallet_accounts WHERE telegram_id=ANY($1::text[]) ORDER BY telegram_id FOR UPDATE',[[user.id,recipientId]])
+        const debit=await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance-$2,updated_at=now() WHERE telegram_id=$1 AND test_balance >= $2 RETURNING test_balance::text',[user.id,amount])
+        if(!debit.rowCount){await client.query('ROLLBACK');return send(res,400,{ok:false,code:'INSUFFICIENT_TEST_BALANCE',message:'Недостаточно доступных USDT для перевода'})}
+        await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[recipientId,amount])
+        await client.query("INSERT INTO ex24_wallet_transactions (telegram_id,kind,amount,destination,note) VALUES ($1,'transfer_out',$2,$3,$4)",[user.id,String(targetUid),'Перевод пользователю UID '+targetUid])
+        await client.query("INSERT INTO ex24_wallet_transactions (telegram_id,kind,amount,destination,note) VALUES ($1,'transfer_in',$2,$3,$4)",[recipientId,String(user.uid),'Внутренний перевод от UID '+String(user.uid)])
+        await client.query('COMMIT')
+        return send(res,200,{ok:true,balance:debit.rows[0].test_balance,recipient_uid:targetUid,amount:amount.toFixed(6)})
       } catch(error) { await client.query('ROLLBACK'); throw error } finally { client.release() }
     }
     if (req.method === 'POST' && req.url === '/api/support') {
