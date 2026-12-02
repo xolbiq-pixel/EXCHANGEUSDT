@@ -2954,3 +2954,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .public-profile-backdrop{z-index:1100;background:#03050bf2;backdrop-filter:blur(14px)}
 .public-profile-modal{width:min(100%,480px);max-height:92dvh;overscroll-behavior:contain}
 @media(max-width:600px){.order-chat-first{width:100%;height:92dvh;max-height:92dvh;min-height:0;border-radius:24px 24px 0 0}.order-chat-first .order-chat-messages{min-height:0}}
+
+/* Public member profile: keep the order visible behind the overlay. */
+.public-profile-backdrop{background:rgba(3,8,18,.38)!important;backdrop-filter:blur(3px)!important;-webkit-backdrop-filter:blur(3px)!important}
+.public-profile-modal{background:linear-gradient(145deg,#171421f5,#100f17f5)!important}
+.public-turnover-kpi{display:flex;flex-direction:column;gap:8px;min-width:0;padding:14px;border:1px solid #315d80;border-radius:15px;background:linear-gradient(145deg,#102b47,#0c1c32);color:#f4f8ff;text-align:left;cursor:pointer}
+.public-turnover-kpi small{color:#7edcff;font-size:8px;font-weight:800;letter-spacing:.15em}.public-turnover-kpi b{font-family:Manrope,sans-serif;font-size:19px}.public-turnover-kpi span{color:#93abc3;font-size:9px}
+.public-turnover-chart{margin-top:12px;padding:15px;border:1px solid #294c69;border-radius:17px;background:linear-gradient(145deg,#0d2035,#0b1728)}
+.public-turnover-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}.public-turnover-heading h3{margin:4px 0 0;font-size:15px}.public-turnover-heading>b{color:#83dcff;font-size:16px}
+.public-turnover-periods{display:flex;gap:6px;margin:13px 0}.public-turnover-periods button{flex:1;padding:8px 4px;border:1px solid #29445f;border-radius:10px;background:#101d2e;color:#a8bbce;font-size:10px;font-weight:800}.public-turnover-periods button.active{border-color:#48bce9;background:#123654;color:#9be7ff}
+.public-turnover-svg{display:block;width:100%;height:auto;overflow:visible}.public-turnover-svg line{stroke:#ffffff16;stroke-width:1}.public-turnover-area{fill:#35b8ed22;stroke:none}.public-turnover-line{fill:none;stroke:#68d5ff;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}.public-turnover-labels{display:flex;justify-content:space-between;color:#8098b1;font-size:9px}.public-turnover-empty{padding:24px 8px;text-align:center;color:#8da3ba;font-size:11px}
