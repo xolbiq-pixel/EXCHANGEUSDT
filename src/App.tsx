@@ -221,7 +221,7 @@ function App() {
   useEffect(()=>{
     if(authStatus!=='verified'||startOrderHandled)return
     const startParam=(window.Telegram?.WebApp as any)?.initDataUnsafe?.start_param||''
-    const match=String(startParam).match(/^order_(\\d+)$/)
+    const match=String(startParam).match(/^order_(\d+)$/)
     if(!match)return
     const target=serverOrders.find(o=>o.id===Number(match[1]))
     if(target){setStartOrderHandled(true);void openOrder(target)}
@@ -296,6 +296,7 @@ function App() {
       // Open the order immediately from the successful POST response; list refresh must not block navigation.
       setOrderOffer(null);setOrderRubAmount('');setTab('Ордера')
       setSelectedOrder(createdOrder);setOrderMessages([]);setOrderMessageDraft('')
+      void refreshWallet()
       showNotice('Ордер создан: '+money(usdt,4)+' USDT · '+money(rub)+' ₽')
       void Promise.all([apiRequest('/api/offers'),apiRequest('/api/orders')]).then(([offersResult,ordersResult])=>{
         setOffers(offersResult.offers||[])
