@@ -2678,3 +2678,24 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   .clean-profile .profile-handle-row .uid-copy-button b{font-size:13px!important}
   .clean-profile .profile-handle-row .uid-copy-button svg{width:11px!important;height:11px!important}
 }
+
+
+/* Wallet form on iOS: let the focused field and numeric keyboard use the full viewport */
+.app-shell:has(.wallet-action-page-card input:focus) .bottom-nav,
+.app-shell:has(.wallet-action-page-card input:focus) .footer-note{
+  display:none!important
+}
+.app-shell:has(.wallet-action-page-card input:focus) .wallet-action-page{
+  padding-bottom:max(38vh,300px)!important;
+  scroll-padding-bottom:320px!important
+}
+.wallet-action-page-card input{
+  scroll-margin-top:110px!important;
+  scroll-margin-bottom:300px!important;
+  -webkit-appearance:none
+}
+.wallet-action-page-card input:focus{
+  outline:none!important;
+  border-color:#54d7ff!important;
+  box-shadow:0 0 0 2px #38c8ff35,0 0 18px #25aaff18!important
+}
