@@ -717,6 +717,10 @@ async function route(req, res) {
           await client.query("UPDATE ex24_orders SET escrow_status='released',fee_amount=$2 WHERE id=$1",[order.id,fee])
           updated = await client.query("UPDATE ex24_orders SET status='completed',updated_at=now() WHERE id=$1 RETURNING *",[order.id])
         } else if (action === 'cancel' && user.id === order.buyer_id && ['created','accepted'].includes(order.status) && !order.cancel_requested_at) {
+          if (order.escrow_status==='held' && Number(order.escrow_amount)>0) {
+            await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[order.seller_id])
+            await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.seller_id,order.escrow_amount])
+          }
           await client.query("UPDATE ex24_offers SET available_amount=available_amount+$1,status=CASE WHEN deleted_at IS NULL THEN 'active' ELSE status END WHERE id=$2",[order.amount,order.offer_id])
           await client.query("UPDATE ex24_orders SET escrow_status=CASE WHEN escrow_status='held' THEN 'refunded' ELSE escrow_status END WHERE id=$1",[order.id])
           updated = await client.query("UPDATE ex24_orders SET status='cancelled',cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1 RETURNING *",[order.id])
@@ -727,6 +731,10 @@ async function route(req, res) {
           await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[order.id,user.id,'Участник '+who+' запросил отмену ордера. Подтверди или отклони запрос в карточке сделки. Если ответа не будет, ордер автоматически отменится через 24 часа.'])
           notify={to:otherId,text:'⚠️ ZENVEX · Запрос отмены ордера №'+order.id+'\nКонтрагент запросил отмену сделки. Открой ордер в мини-приложении и подтверди или отклони запрос. При отсутствии ответа ордер автоматически отменится через 24 часа.'}
         } else if (action === 'cancel_approve' && user.id === order.buyer_id && ['accepted','paid'].includes(order.status) && order.cancel_requested_at && order.cancel_requested_by === order.seller_id) {
+          if (order.escrow_status==='held' && Number(order.escrow_amount)>0) {
+            await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[order.seller_id])
+            await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.seller_id,order.escrow_amount])
+          }
           await client.query("UPDATE ex24_offers SET available_amount=available_amount+$1,status=CASE WHEN deleted_at IS NULL THEN 'active' ELSE status END WHERE id=$2",[order.amount,order.offer_id])
           await client.query("UPDATE ex24_orders SET escrow_status=CASE WHEN escrow_status='held' THEN 'refunded' ELSE escrow_status END WHERE id=$1",[order.id])
           updated = await client.query("UPDATE ex24_orders SET status='cancelled',cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1 RETURNING *",[order.id])
