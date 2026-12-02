@@ -324,18 +324,18 @@ function App() {
   const visibleOrders = serverOrders.filter(o=>orderFilter==='open'?['created','accepted','paid'].includes(o.status):orderFilter==='closed'?['completed','cancelled'].includes(o.status):o.status==='disputed')
   const renderWalletAction = () => <section className="page-section trading-home wallet-action-page">
     <button type="button" className="secondary-button wallet-back-button" onClick={()=>setWalletAction(null)}><ArrowRight size={16} style={{transform:'rotate(180deg)'}}/> Назад в кошелёк</button>
-    <section className="zenvex-order-amount-modal wallet-action-modal wallet-action-page-card">
-      <span className="section-kicker">ZENVEX WALLET · TRON SHASTA</span>
+    <section className="wallet-action-page-card">
+      <span className="section-kicker">ZENVEX WALLET · TRC20</span>
       <div className={'wallet-action-symbol '+walletAction}>{walletAction==='deposit'?<ArrowDownToLine size={27}/>:<ArrowUpFromLine size={27}/>}</div>
       <h2>{walletAction==='deposit'?'Депозит USDT':'Вывод USDT'}</h2>
-      <p className="order-amount-subtitle">USDT · TRON SHASTA (TESTNET) · сумма в USD равна сумме USDT</p>
+      <p className="order-amount-subtitle">Tether USD · сеть TRON · стандарт TRC20</p>
       <div className="wallet-demo-alert"><ShieldCheck size={18}/><span><b>Только тестирование</b><small>Это тестовый баланс, не блокчейн-перевод. Реальные USDT сюда не отправляй.</small></span></div>
-      <div className="order-amount-rate"><span>Сеть</span><b>TRON · Shasta</b></div>
+      <div className="wallet-network-row"><span>СЕТЬ ПЕРЕВОДА</span><b><i/> TRON (TRC20)</b></div>
       <div className="order-amount-rate"><span>Текущий тестовый баланс</span><b>{walletBalance.toFixed(2)} USDT</b></div>
-      {walletAction==='deposit'?<><label className="order-amount-label">Сумма пополнения · USDT</label><input className="market-input order-rub-input" value={walletAmount} onChange={e=>setWalletAmount(e.target.value)} inputMode="decimal" placeholder="Например, 10"/><p className="order-amount-limits">Адрес депозита пока не подключён. Операция ниже изменит только тестовый баланс.</p></>:<><label className="order-amount-label">Адрес получателя (тестовый)</label><input className="market-input order-rub-input" value={walletDestination} onChange={e=>setWalletDestination(e.target.value)} placeholder="Тестовый TRON-адрес"/><label className="order-amount-label">Сумма вывода · USDT</label><input className="market-input order-rub-input" value={walletAmount} onChange={e=>setWalletAmount(e.target.value)} inputMode="decimal" placeholder="Например, 5"/><div className="order-amount-rate"><span>Комиссия симулятора</span><b>0.00 USDT</b></div><div className="order-amount-rate"><span>К списанию</span><b>{(Number(walletAmount.replace(',','.'))||0).toFixed(2)} USDT</b></div><p className="order-amount-limits">Реальная комиссия сети здесь не рассчитывается.</p></>}
+      {walletAction==='deposit'?<><label className="order-amount-label">Сумма пополнения · USDT</label><input className="market-input order-rub-input" value={walletAmount} onChange={e=>setWalletAmount(e.target.value)} inputMode="decimal" placeholder="Например, 10"/><div className="wallet-instruction"><b>Тестовое пополнение</b><span>Укажи сумму и нажми кнопку ниже. Баланс увеличится внутри тестового кабинета. Адрес для реального перевода пока не подключён.</span></div></>:<><label className="order-amount-label">Адрес получателя · TRC20</label><input className="market-input order-rub-input" value={walletDestination} onChange={e=>setWalletDestination(e.target.value)} placeholder="Введите тестовый адрес TRON"/><label className="order-amount-label">Сумма вывода · USDT</label><input className="market-input order-rub-input" value={walletAmount} onChange={e=>setWalletAmount(e.target.value)} inputMode="decimal" placeholder="Например, 5"/><div className="order-amount-rate"><span>Комиссия симулятора</span><b>0.00 USDT</b></div><div className="order-amount-rate"><span>К списанию</span><b>{(Number(walletAmount.replace(',','.'))||0).toFixed(2)} USDT</b></div><div className="wallet-instruction"><b>Тестовый вывод</b><span>Проверяется списание с баланса и сохранение операции. Перевод в сеть TRON не выполняется.</span></div></>}
       <button type="button" className="primary-button" disabled={walletBusy} onClick={submitWalletTestAction}>{walletBusy?'Выполняем…':walletAction==='deposit'?'Добавить тестовые USDT':'Проверить тестовый вывод'} <ArrowRight size={16}/></button>
-      <div className="order-amount-rate"><span>Shasta RPC</span><b>{walletNetwork?.ok?'Подключена · блок #'+walletNetwork.block_number:'Проверяем / недоступна'}</b></div>
-      <p className="order-detail-disclaimer">Тестовая операция не создаёт on-chain транзакцию и не подтверждает возможность реального депозита или вывода.</p>
+      
+      <p className="order-detail-disclaimer">Сейчас доступен только внутренний тестовый баланс. Реальные депозиты и выводы TRC20 ещё не подключены. Не отправляй сюда реальные USDT.</p>
     </section>
   </section>
   const renderExchange = () => {
