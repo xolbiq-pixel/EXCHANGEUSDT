@@ -1250,3 +1250,40 @@ html,body,#root{background:#040d1d!important;color:#f4f9ff!important}
  .trading-home .p2p-home-tags>span{transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease!important}
  .trading-home .p2p-home-tags>span:active{transform:scale(.97)!important}
 }
+
+/* Selected concept 10 — dark glass, electric-blue edge light */
+.trading-home .p2p-home-hero{
+ background:radial-gradient(ellipse at 92% 8%,rgba(0,100,255,.25),transparent 36%),linear-gradient(145deg,#07172c 0%,#030d1d 56%,#061a35 100%)!important;
+ border:1px solid rgba(27,151,255,.7)!important;
+ box-shadow:0 16px 48px rgba(0,0,0,.42),inset 0 1px 0 rgba(110,204,255,.13),0 0 24px rgba(0,113,255,.12)!important;
+}
+.trading-home .p2p-home-hero:after{
+ content:""!important;position:absolute!important;inset:0!important;pointer-events:none!important;border-radius:inherit!important;
+ background:linear-gradient(125deg,transparent 0 68%,rgba(0,126,255,.08) 78%,rgba(32,190,255,.2) 79%,transparent 81%)!important;
+}
+.trading-home .p2p-home-brand>.brand-mark-svg{filter:drop-shadow(0 0 9px rgba(0,126,255,.38))!important}
+.trading-home .p2p-home-brand h1 em{background:linear-gradient(95deg,#4fdcff,#0789ff 72%,#075ee8)!important;-webkit-background-clip:text!important;background-clip:text!important}
+.trading-home .p2p-hero-copy{
+ background:linear-gradient(100deg,rgba(0,100,210,.13),rgba(4,17,35,.18))!important;
+ border-left-color:#16bfff!important;
+}
+.trading-home .p2p-home-tags>span{
+ background:linear-gradient(145deg,rgba(7,25,48,.94),rgba(2,12,26,.94))!important;
+ border-color:rgba(25,139,220,.48)!important;box-shadow:inset 0 1px 0 rgba(126,205,255,.08)!important;
+}
+.trading-home .p2p-home-brand .currency-pair{
+ grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr)!important;gap:clamp(7px,1.8vw,15px)!important;
+}
+.trading-home .p2p-home-brand .currency-code i{
+ width:38px!important;height:38px!important;flex-basis:38px!important;border-radius:11px!important;
+}
+.trading-home .p2p-home-brand .pair-separator{
+ width:24px!important;height:24px!important;flex-basis:24px!important;border:1px solid rgba(53,187,255,.52)!important;
+ border-radius:8px!important;background:rgba(3,26,52,.65)!important;color:#65dfff!important;
+ font-size:15px!important;opacity:.82!important;box-shadow:0 0 8px rgba(0,133,255,.12)!important;
+}
+@media(max-width:430px){
+ .trading-home .p2p-home-brand .currency-pair{grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr)!important;gap:5px!important}
+ .trading-home .p2p-home-brand .currency-code i{width:32px!important;height:32px!important;flex-basis:32px!important;border-radius:9px!important}
+ .trading-home .p2p-home-brand .pair-separator{width:21px!important;height:21px!important;flex-basis:21px!important;font-size:13px!important}
+}
