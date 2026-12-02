@@ -41,6 +41,8 @@ function App() {
   const [notice, setNotice] = useState('')
   const [walletAction, setWalletAction] = useState<'deposit'|'withdraw'|null>(null)
   const [walletBalance,setWalletBalance]=useState(0)
+  const [walletInOrders,setWalletInOrders]=useState(0)
+  const [walletTotalBalance,setWalletTotalBalance]=useState(0)
   const [walletAmount,setWalletAmount]=useState('10')
   const [walletDestination,setWalletDestination]=useState('')
   const [walletBusy,setWalletBusy]=useState(false)
@@ -189,7 +191,7 @@ function App() {
     const timer=window.setInterval(refresh,10000)
     return()=>{alive=false;window.clearInterval(timer)}
   },[authStatus])
-  const refreshWallet=async()=>{try{const w=await apiRequest('/api/wallet');setWalletBalance(Number(w.balance||0))}catch(e:any){showNotice('Кошелёк: '+(e.message||'ошибка API'))}}
+  const refreshWallet=async()=>{try{const w=await apiRequest('/api/wallet');setWalletBalance(Number(w.available_balance??w.balance??0));setWalletInOrders(Number(w.in_orders||0));setWalletTotalBalance(Number(w.total_balance??w.balance??0))}catch(e:any){showNotice('Кошелёк: '+(e.message||'ошибка API'))}}
   useEffect(()=>{if(authStatus==='verified')void refreshWallet()},[authStatus])
   const submitWalletTestAction=async()=>{const amount=Number(walletAmount.replace(',','.'));if(!Number.isFinite(amount)||amount<=0){showNotice('Введи корректную сумму USDT');return}if(walletAction==='withdraw'&&!walletDestination.trim()){showNotice('Укажи тестовый адрес-получатель');return}setWalletBusy(true);try{const r=await apiRequest(walletAction==='deposit'?'/api/wallet/test-credit':'/api/wallet/test-withdraw','POST',walletAction==='deposit'?{amount}:{amount,destination:walletDestination.trim()});setWalletBalance(Number(r.balance||0));await refreshWallet();setWalletAmount('10');setWalletDestination('');showNotice(walletAction==='deposit'?'Тестовый баланс пополнен':'Тестовое списание выполнено');setWalletAction(null)}catch(e:any){showNotice('Операция не выполнена: '+(e.message||'API'))}finally{setWalletBusy(false)}}
   const submitOrderRating=async()=>{
@@ -401,8 +403,8 @@ function App() {
     return <section className="page-section trading-home">
       <section className="home-wallet-card">
         <div className="home-wallet-top"><div><span className="section-kicker">ZENVEX WALLET · TRC20</span><h2>Мой кошелёк</h2></div></div>
-        <div className="home-wallet-balance"><div><small>ОБЩИЙ БАЛАНС</small><strong>{walletBalance.toFixed(2)} <em>USDT</em></strong><span>ТЕСТОВЫЙ БАЛАНС · ≈ ${walletBalance.toFixed(2)} USD</span></div><div className="home-wallet-token" aria-label="Tether USD"><svg viewBox="0 0 64 64" role="img" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="#26A17B"/><path fill="#fff" d="M14 15h36v7H35.5v13h-7V22H14z"/><path fill="#fff" d="M28.5 36h7v13h-7z"/><ellipse cx="32" cy="35" rx="18" ry="5.2" fill="none" stroke="#fff" strokeWidth="2.8"/></svg></div></div>
-        <div className="home-wallet-stats"><div><small>ДОСТУПНО</small><b>{walletBalance.toFixed(2)} USDT</b></div><div><small>В ОРДЕРАХ</small><b>0.00 USDT</b></div></div>
+        <div className="home-wallet-balance"><div><small>ОБЩИЙ БАЛАНС</small><strong>{walletTotalBalance.toFixed(2)} <em>USDT</em></strong><span>ТЕСТОВЫЙ БАЛАНС · ≈ ${walletTotalBalance.toFixed(2)} USD</span></div><div className="home-wallet-token" aria-label="Tether USD"><svg viewBox="0 0 64 64" role="img" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="#26A17B"/><path fill="#fff" d="M14 15h36v7H35.5v13h-7V22H14z"/><path fill="#fff" d="M28.5 36h7v13h-7z"/><ellipse cx="32" cy="35" rx="18" ry="5.2" fill="none" stroke="#fff" strokeWidth="2.8"/></svg></div></div>
+        <div className="home-wallet-stats"><div><small>ДОСТУПНО</small><b>{walletBalance.toFixed(2)} USDT</b></div><div><small>В ОРДЕРАХ</small><b>{walletInOrders.toFixed(2)} USDT</b></div></div>
         <div className="home-wallet-actions">
           <button type="button" className="p2p-wallet-button deposit" onClick={()=>{setWalletAmount('10');setWalletAction('deposit')}}><ArrowDownToLine size={19}/><span><b>Депозит</b><small>Пополнить USDT</small></span><ChevronRight size={17}/></button>
           <button type="button" className="p2p-wallet-button withdraw" onClick={()=>{setWalletAmount('10');setWalletAction('withdraw')}}><ArrowUpFromLine size={19}/><span><b>Вывод</b><small>Вывести USDT</small></span><ChevronRight size={17}/></button>
