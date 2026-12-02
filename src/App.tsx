@@ -49,6 +49,7 @@ function App() {
   const [walletUid,setWalletUid]=useState<number|null>(null)
   const [walletTransferUid,setWalletTransferUid]=useState('')
   const [walletBusy,setWalletBusy]=useState(false)
+  const [walletInputFocused,setWalletInputFocused]=useState(false)
   const brandVariant = 8
   const [showFaq, setShowFaq] = useState(false)
   const [profileStats, setProfileStats] = useState({turnover_rub:0,turnover_usdt:0,completed_orders:0,referrals:0,active_referrals:0,level:'Новичок',rating_average:0,rating_count:0,role:'user',verified_maker:false})
@@ -456,7 +457,7 @@ function App() {
   const visibleOrders = serverOrders.filter(o=>orderFilter==='open'?['created','accepted','paid'].includes(o.status):orderFilter==='closed'?['completed','cancelled'].includes(o.status):o.status==='disputed')
   const renderWalletAction = () => <section className="page-section trading-home wallet-action-page">
     <button type="button" className="secondary-button wallet-back-button" onClick={()=>setWalletAction(null)}><ArrowRight size={16} style={{transform:'rotate(180deg)'}}/> Назад в кошелёк</button>
-    <section className="wallet-action-page-card">
+    <section className="wallet-action-page-card" onFocusCapture={()=>setWalletInputFocused(true)} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setWalletInputFocused(false)}}>
       <span className="section-kicker">ZENVEX WALLET · TRC20</span>
       <div className={'wallet-action-symbol '+walletAction}>{walletAction==='deposit'?<ArrowDownToLine size={27}/>:walletAction==='withdraw'?<ArrowUpFromLine size={27}/>:<ArrowDownUp size={27}/>}</div>
       <h2>{walletAction==='deposit'?'Депозит USDT':walletAction==='withdraw'?'Вывод USDT':'Внутренний перевод'}</h2>
@@ -652,8 +653,8 @@ function App() {
 
   return <main className="app-shell"><header className="topbar"><button className="brand brand-button" onClick={()=>setTab('Обмен')}><BrandMark variant={brandVariant} className="brand-logo-mark" size={44}/><span className="brand-wordmark"><b>ZENVEX</b><small>CRYPTO EXCHANGE</small></span></button><div className="top-actions"><span className="demo-pill"><span/> ONLINE</span><button className="icon-button" aria-label="Уведомления" onClick={()=>showNotice('Новых уведомлений нет')}><Bell size={18}/></button></div></header>
     {tab==='Обмен'&&(walletAction?renderWalletAction():renderExchange())}{tab==='Ордера'&&renderOrders()}{tab==='Объявления'&&renderMarket()}{tab==='Рефералы'&&renderReferrals()}{tab==='Профиль'&&renderProfile()}
-    <footer className="footer-note">ZENVEX <span>•</span> USDT / RUB</footer>
-    <nav className="bottom-nav" aria-label="Основная навигация">{navItems.map(({label,icon:Icon})=><button key={label} className={tab===label?'active':''} aria-current={tab===label?'page':undefined} onClick={()=>{setTab(label);setWalletAction(null);setShowFaq(false)}}><Icon size={19}/><span>{label==='Объявления'?'P2P':label}</span></button>)}</nav>
+    {!walletInputFocused&&<footer className="footer-note">ZENVEX <span>•</span> USDT / RUB</footer>}
+    {!walletInputFocused&&<nav className="bottom-nav" aria-label="Основная навигация">{navItems.map(({label,icon:Icon})=><button key={label} className={tab===label?'active':''} aria-current={tab===label?'page':undefined} onClick={()=>{setTab(label);setWalletAction(null);setShowFaq(false)}}><Icon size={19}/><span>{label==='Объявления'?'P2P':label}</span></button>)}</nav>}
 
 
     {orderOffer&&createPortal(<div className="zenvex-modal-backdrop order-amount-backdrop" onClick={()=>setOrderOffer(null)}><section className="zenvex-order-amount-modal" onClick={e=>e.stopPropagation()}>
