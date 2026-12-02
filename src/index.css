@@ -2751,3 +2751,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   .clean-profile .profile-id-row .profile-user-id{font-size:8px!important}
   .clean-profile .profile-id-row .uid-copy-button{height:23px!important;min-height:23px!important;max-height:23px!important;padding:2px 6px!important}
 }
+
+
+/* Personal listings live in the P2P workspace, not in the order feed */
+.market-workspace-tabs{margin:14px 0 18px!important}
+.market-own-ads{margin-top:8px!important}
+.market-own-ads .offer-management-heading{margin-top:0!important}
+.order-card-review-done:disabled{
+  opacity:1!important;filter:none!important;cursor:default!important;
+  pointer-events:none!important;box-shadow:inset 0 1px #ffffff12!important
+}
+.wallet-action-form{display:block!important;width:100%!important;margin:0!important;padding:0!important}
+.wallet-action-form .primary-button{width:100%!important;touch-action:manipulation!important}
