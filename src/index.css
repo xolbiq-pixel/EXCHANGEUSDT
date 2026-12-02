@@ -2993,22 +2993,22 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .orders-page .bybit-order-values small,.offer-detail-rows span{color:#77757e!important;font-size:11px!important}
 .orders-page .bybit-order-values b{color:#f4f3f5!important;font-size:15px!important}
 .orders-page .bybit-order-meta{padding-top:10px!important;border-top:1px solid #29272e;color:#85828c!important}
-.offer-management-card.offer-detail-card{padding:18px!important;border:1px solid #29272e!important;border-radius:19px!important;background:#141418!important;box-shadow:0 8px 22px #0005!important}
+.offer-management-card.offer-detail-card{padding:18px!important;border:1px solid #28618c!important;border-radius:19px!important;background:linear-gradient(145deg,#123252,#0a2039)!important;box-shadow:0 8px 22px #020d1d55!important;color:#edf7ff!important}
 .offer-detail-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.offer-detail-head>b{font-size:22px;color:#f5f4f6}
-.offer-detail-date{margin-top:7px;color:#8a8790;font-size:13px;font-weight:600}
-.offer-detail-rows{display:grid;gap:0;margin:18px 0 0;padding-top:4px;border-top:1px solid #2a282e}
-.offer-detail-rows>div,.offer-detail-payments{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;padding:10px 0;border-bottom:1px solid #252329}
-.offer-detail-rows span,.offer-detail-payments>span{font-size:14px;font-weight:650;color:#77757e}
-.offer-detail-rows b,.offer-detail-payments>b{font-size:15px;font-weight:750;color:#f1eff3;text-align:right;overflow-wrap:anywhere}
+.offer-detail-head>b{font-size:22px;color:#f0f8ff}
+.offer-detail-date{margin-top:7px;color:#91abc8;font-size:13px;font-weight:600}
+.offer-detail-rows{display:grid;gap:0;margin:18px 0 0;padding-top:4px;border-top:1px solid #245579}
+.offer-detail-rows>div,.offer-detail-payments{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;padding:10px 0;border-bottom:1px solid #204969}
+.offer-detail-rows span,.offer-detail-payments>span{font-size:14px;font-weight:650;color:#8eacc9}
+.offer-detail-rows b,.offer-detail-payments>b{font-size:15px;font-weight:750;color:#edf7ff;text-align:right;overflow-wrap:anywhere}
 .offer-detail-id{display:grid!important;grid-template-columns:1fr auto 28px;align-items:center}
-.offer-detail-id button{display:grid;place-items:center;width:28px;height:30px;border:0;background:transparent;color:#aaa7b0}
+.offer-detail-id button{display:grid;place-items:center;width:28px;height:30px;border:0;background:transparent;color:#78cfff}
 .offer-detail-payments{align-items:flex-start;border-bottom:0}
 .offer-detail-payments>b{max-width:60%;line-height:1.5}
-.offer-detail-card .offer-terms-visible{margin-top:8px;padding:12px!important;border:1px solid #302d35!important;border-radius:12px!important;background:#19181e!important}
+.offer-detail-card .offer-terms-visible{margin-top:8px;padding:12px!important;border:1px solid #255b80!important;border-left:3px solid #42d1ff!important;border-radius:12px!important;background:linear-gradient(145deg,#0c2b4c,#081a32)!important}
 .offer-detail-card .offer-management-actions{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;margin-top:14px}
-.offer-detail-card .offer-management-actions button,.offer-detail-card .offer-management-actions select{min-width:0;min-height:42px;padding:9px 10px;border:1px solid #37343e;border-radius:11px;background:#1c1a21;color:#eee;font-size:12px}
-.offer-detail-card .offer-management-actions .delete-offer-button{display:flex;align-items:center;justify-content:center;gap:6px;border-color:#65333e;background:#28171d;color:#f0a8b7}
+.offer-detail-card .offer-management-actions button,.offer-detail-card .offer-management-actions select{min-width:0;min-height:42px;padding:9px 10px;border:1px solid #28618c;border-radius:11px;background:#0c2945;color:#eaf6ff;font-size:12px}
+.offer-detail-card .offer-management-actions .delete-offer-button{display:flex;align-items:center;justify-content:center;gap:6px;border-color:#85465a;background:#351b2a;color:#ffc2d0}
 .offer-detail-card .offer-management-actions .secondary-button{display:flex;align-items:center;justify-content:center;gap:6px}
 @media(max-width:420px){
  .order-detail-summary{gap:5px!important}.order-detail-summary>div{padding:8px 6px!important}.order-detail-summary b{font-size:10px}
