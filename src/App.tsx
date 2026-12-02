@@ -323,7 +323,7 @@ function App() {
         </div>
         <div className="p2p-clean-pair">
           <span className="p2p-clean-currency"><b>₽</b><span>RUB</span></span>
-          <span className="p2p-clean-swap" aria-label="обмен"><ArrowLeftRight size={20}/></span>
+          <span className="p2p-clean-swap" aria-label="обмен"><ArrowDownUp size={20}/></span>
           <span className="p2p-clean-currency"><b>₮</b><span>USDT</span></span>
           <span className="p2p-clean-network">TRON NETWORK · TRC20</span>
         </div>
