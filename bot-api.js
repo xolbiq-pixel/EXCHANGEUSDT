@@ -658,9 +658,9 @@ async function route(req, res) {
         const seller = offer.side === 'sell' ? offer.owner_id : user.id
         // Demo escrow is reserved from the offer's available_amount below.
         // Do not require a separate wallet test_balance: publishing an offer already declares its available quantity.
-        const created = await client.query("INSERT INTO ex24_orders (offer_id,buyer_id,seller_id,amount,price,expires_at,fee_rate,escrow_amount,escrow_status) VALUES ($1,$2,$3,$4,$5,now()+interval '45 minutes',0.001,$4,'held') RETURNING *", [offerId,buyer,seller,amount,offer.price])
+        const created = await client.query("INSERT INTO ex24_orders (offer_id,buyer_id,seller_id,amount,price,status,expires_at,fee_rate,escrow_amount,escrow_status) VALUES ($1,$2,$3,$4,$5,'accepted',now()+interval '45 minutes',0.001,$4,'held') RETURNING *", [offerId,buyer,seller,amount,offer.price])
         await client.query("UPDATE ex24_offers SET available_amount=available_amount-$1, status=CASE WHEN available_amount-$1=0 THEN 'closed' ELSE status END WHERE id=$2", [amount,offerId])
-        await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[created.rows[0].id,user.id,'Сделка создана. На оплату отведено 45 минут. USDT продавца зарезервированы в тестовом режиме.'])
+        await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[created.rows[0].id,user.id,'Ордер автоматически открыт. На оплату отведено 45 минут с момента создания. USDT продавца зарезервированы в тестовом режиме.'])
         await client.query('COMMIT')
         return send(res, 201, { ok: true, order: created.rows[0], notice: 'Тестовый резерв создан. RUB переводятся напрямую между участниками; реальный USDT-перевод пока не подключён.' })
       } catch (error) { await client.query('ROLLBACK'); throw error } finally { client.release() }
