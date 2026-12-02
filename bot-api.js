@@ -652,9 +652,8 @@ async function route(req, res) {
         if (amount < Number(offer.min_amount) || amount > Number(offer.max_amount) || amount > Number(offer.available_amount)) { await client.query('ROLLBACK'); return send(res, 400, { ok: false, code: 'AMOUNT_OUT_OF_RANGE' }) }
         const buyer = offer.side === 'sell' ? user.id : offer.owner_id
         const seller = offer.side === 'sell' ? offer.owner_id : user.id
-        await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[seller])
-        const reserve = await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance-$2,updated_at=now() WHERE telegram_id=$1 AND test_balance >= $2 RETURNING telegram_id',[seller,amount])
-        if (!reserve.rowCount) { await client.query('ROLLBACK'); return send(res, 409, { ok:false, code:'INSUFFICIENT_SELLER_TEST_BALANCE', message:'Недостаточно тестовых USDT для резерва. Пополните тестовый баланс.' }) }
+        // Demo escrow is reserved from the offer's available_amount below.
+        // Do not require a separate wallet test_balance: publishing an offer already declares its available quantity.
         const created = await client.query("INSERT INTO ex24_orders (offer_id,buyer_id,seller_id,amount,price,expires_at,fee_rate,escrow_amount,escrow_status) VALUES ($1,$2,$3,$4,$5,now()+interval '45 minutes',0.001,$4,'held') RETURNING *", [offerId,buyer,seller,amount,offer.price])
         await client.query("UPDATE ex24_offers SET available_amount=available_amount-$1, status=CASE WHEN available_amount-$1=0 THEN 'closed' ELSE status END WHERE id=$2", [amount,offerId])
         await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[created.rows[0].id,user.id,'Сделка создана. На оплату отведено 45 минут. USDT продавца зарезервированы в тестовом режиме.'])
@@ -697,10 +696,6 @@ async function route(req, res) {
         else if (action === 'appeal' && ['created','accepted','paid'].includes(order.status)) next = 'disputed'
         else { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'ACTION_NOT_ALLOWED'}) }
         if (action === 'cancel') {
-          if (order.escrow_status === 'held' && Number(order.escrow_amount)>0) {
-            await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[order.seller_id])
-            await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.seller_id,order.escrow_amount])
-          }
           await client.query("UPDATE ex24_offers SET available_amount=available_amount+$1, status=CASE WHEN deleted_at IS NULL THEN 'active' ELSE status END WHERE id=$2",[order.amount,order.offer_id])
         }
         if (action === 'complete') {
