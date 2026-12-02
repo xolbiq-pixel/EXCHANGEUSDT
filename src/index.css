@@ -2720,3 +2720,34 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @supports (padding: max(0px)){
   .wallet-action-page-card{padding-bottom:max(22px,env(safe-area-inset-bottom))!important}
 }
+
+
+/* Profile identity: Telegram ID stays visible; compact platform UID sits beside it */
+.clean-profile .profile-id-row{
+  display:flex!important;flex-direction:row!important;align-items:center!important;
+  justify-content:space-between!important;flex-wrap:wrap!important;gap:8px 10px!important;
+  width:100%!important;margin:10px 0 0!important
+}
+.clean-profile .profile-id-row .profile-user-id{
+  flex:1 1 auto!important;min-width:0!important;margin:0!important;
+  color:#9bbbd5!important;font-size:9px!important;font-weight:700!important;
+  letter-spacing:.06em!important;line-height:1.25!important;overflow-wrap:anywhere!important
+}
+.clean-profile .profile-id-row .uid-copy-button{
+  display:inline-flex!important;flex:0 0 auto!important;align-items:center!important;
+  justify-content:center!important;gap:5px!important;width:auto!important;
+  height:24px!important;min-width:0!important;min-height:24px!important;max-height:24px!important;
+  margin:0!important;padding:3px 7px!important;border-radius:8px!important;
+  border:1px solid #3b91c3!important;background:linear-gradient(135deg,#123e65,#0c2d4d)!important;
+  box-shadow:inset 0 1px #ffffff18!important;font-size:10px!important;line-height:1!important
+}
+.clean-profile .profile-id-row .uid-copy-button span,
+.clean-profile .profile-id-row .uid-copy-button b{
+  font-size:11px!important;line-height:1!important;letter-spacing:0!important
+}
+.clean-profile .profile-id-row .uid-copy-button svg{width:12px!important;height:12px!important}
+@media(max-width:390px){
+  .clean-profile .profile-id-row{gap:7px!important}
+  .clean-profile .profile-id-row .profile-user-id{font-size:8px!important}
+  .clean-profile .profile-id-row .uid-copy-button{height:23px!important;min-height:23px!important;max-height:23px!important;padding:2px 6px!important}
+}
