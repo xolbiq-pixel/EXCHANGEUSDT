@@ -1036,7 +1036,7 @@ async function route(req, res) {
         }
         await client.query('INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,$2,$3,$4)',[user.id,'order_action',String(order.id),JSON.stringify({action,from:order.status,to:updated.rows[0].status})])
         await client.query('COMMIT')
-        if (notify) { try { await telegram('sendMessage',{chat_id:notify.to,text:notify.text}) } catch(error) { console.warn('ORDER_CANCEL_NOTIFY_FAILED',error.message) } }
+        if (notify) { try { await telegram('sendMessage',{chat_id:notify.to,text:notify.text,...(notify.reply_markup?{reply_markup:notify.reply_markup}:{})}) } catch(error) { console.warn('ORDER_CANCEL_NOTIFY_FAILED',error.message) } }
         return send(res,200,{ok:true,order:updated.rows[0]})
       } catch(error) {
         await client.query('ROLLBACK')
