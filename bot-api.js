@@ -153,6 +153,8 @@ CREATE TABLE IF NOT EXISTS ex24_order_ratings (
   UNIQUE(order_id,rater_id), CHECK (rater_id <> rated_user_id)
 );
 ALTER TABLE ex24_order_ratings ADD COLUMN IF NOT EXISTS is_anonymous BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE ex24_order_ratings ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
+CREATE INDEX IF NOT EXISTS ex24_order_ratings_user_live_idx ON ex24_order_ratings(rated_user_id,created_at DESC) WHERE deleted_at IS NULL;
 ALTER TABLE ex24_users ADD COLUMN IF NOT EXISTS referred_by TEXT REFERENCES ex24_users(telegram_id);
 CREATE UNIQUE INDEX IF NOT EXISTS ex24_users_referral_code_idx ON ex24_users(referral_code) WHERE referral_code IS NOT NULL;
 UPDATE ex24_users SET referral_code='ZVX'||right(telegram_id,6) WHERE referral_code IS NULL OR referral_code LIKE 'EX24%';
@@ -548,12 +550,50 @@ async function route(req, res) {
         return send(res,200,{ok:true,...quote,history:history.rows.reverse()})
       } catch(error) { console.error('USDT_RUB_MARKET_ERROR',error.message); return send(res,503,{ok:false,code:'USDT_RUB_MARKET_UNAVAILABLE'}) }
     }
+    if(req.method==='GET'&&req.url==='/api/profile/reviews') {
+      const [reviews,summary]=await Promise.all([
+        pool.query(`SELECT r.id,r.score,r.comment,r.created_at,r.order_id,r.is_anonymous,
+          CASE WHEN r.is_anonymous THEN 'Анонимный пользователь' ELSE COALESCE(u.first_name,u.username,'Участник') END AS rater_name,
+          CASE WHEN r.is_anonymous THEN NULL ELSE u.username END AS rater_username
+          FROM ex24_order_ratings r JOIN ex24_users u ON u.telegram_id=r.rater_id
+          WHERE r.rated_user_id=$1 AND r.deleted_at IS NULL ORDER BY r.created_at DESC,id DESC LIMIT 200`,[user.id]),
+        pool.query('SELECT COALESCE(AVG(score),0)::numeric(3,2) AS average,COUNT(*)::int AS count FROM ex24_order_ratings WHERE rated_user_id=$1 AND deleted_at IS NULL',[user.id])
+      ])
+      return send(res,200,{ok:true,reviews:reviews.rows,rating_average:Number(summary.rows[0]?.average||0),rating_count:Number(summary.rows[0]?.count||0)})
+    }
+    const adminUserReviewsMatch=req.url.match(/^\/api\/admin\/users\/(\d+)\/reviews$/)
+    if(req.method==='GET'&&adminUserReviewsMatch) {
+      if(!['admin','superadmin'].includes(user.role)) return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
+      const target=await pool.query('SELECT telegram_id,first_name,username FROM ex24_users WHERE telegram_id=$1',[adminUserReviewsMatch[1]])
+      if(!target.rowCount) return send(res,404,{ok:false,code:'USER_NOT_FOUND'})
+      const reviews=await pool.query(`SELECT r.id,r.order_id,r.score,r.comment,r.created_at,r.is_anonymous,r.rater_id,
+        CASE WHEN r.is_anonymous THEN 'Анонимный пользователь' ELSE COALESCE(ru.first_name,ru.username,'Участник') END AS rater_name,
+        CASE WHEN r.is_anonymous THEN NULL ELSE ru.username END AS rater_username
+        FROM ex24_order_ratings r JOIN ex24_users ru ON ru.telegram_id=r.rater_id
+        WHERE r.rated_user_id=$1 AND r.deleted_at IS NULL ORDER BY r.created_at DESC,r.id DESC LIMIT 300`,[adminUserReviewsMatch[1]])
+      return send(res,200,{ok:true,user:target.rows[0],reviews:reviews.rows})
+    }
+    const adminDeleteReviewMatch=req.url.match(/^\/api\/admin\/reviews\/(\d+)$/)
+    if(req.method==='DELETE'&&adminDeleteReviewMatch) {
+      if(!['admin','superadmin'].includes(user.role)) return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
+      const client=await pool.connect()
+      try {
+        await client.query('BEGIN')
+        const found=await client.query('SELECT * FROM ex24_order_ratings WHERE id=$1 AND deleted_at IS NULL FOR UPDATE',[adminDeleteReviewMatch[1]])
+        if(!found.rowCount){await client.query('ROLLBACK');return send(res,404,{ok:false,code:'REVIEW_NOT_FOUND'})}
+        const review=found.rows[0]
+        await client.query('UPDATE ex24_order_ratings SET deleted_at=now() WHERE id=$1',[review.id])
+        await client.query('INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,$2,$3,$4)',[user.id,'review_deleted',String(review.id),JSON.stringify({rated_user_id:review.rated_user_id,rater_id:review.rater_id,order_id:review.order_id,score:review.score,comment:review.comment})])
+        await client.query('COMMIT')
+        return send(res,200,{ok:true,deleted_review_id:Number(review.id),rated_user_id:review.rated_user_id})
+      } catch(error) { await client.query('ROLLBACK'); throw error } finally { client.release() }
+    }
     const publicProfileMatch=req.url.match(/^\/api\/users\/(\d+)\/profile$/)
     if(req.method==='GET'&&publicProfileMatch) {
-      const result=await pool.query("SELECT u.telegram_id,u.first_name,u.username,u.role,u.level_override,u.verified_maker_override,u.created_at,COALESCE(s.turnover_rub,0)::numeric(24,2) AS turnover_rub,(COALESCE(s.turnover_rub,0)/90)::numeric(24,2) AS turnover_usdt,COALESCE(s.completed_orders,0)::int AS completed_orders,COALESCE(rt.rating_average,0)::numeric(3,2) AS rating_average,COALESCE(rt.rating_count,0)::int AS rating_count,COALESCE(ref.active_referrals,0)::int AS active_referrals FROM ex24_users u LEFT JOIN LATERAL (SELECT SUM(amount*price) AS turnover_rub,COUNT(*) AS completed_orders FROM ex24_orders WHERE status='completed' AND (buyer_id=u.telegram_id OR seller_id=u.telegram_id)) s ON true LEFT JOIN LATERAL (SELECT AVG(score) AS rating_average,COUNT(*) AS rating_count FROM ex24_order_ratings WHERE rated_user_id=u.telegram_id) rt ON true LEFT JOIN LATERAL (SELECT COUNT(*) AS active_referrals FROM ex24_users r WHERE r.referred_by=u.telegram_id AND EXISTS(SELECT 1 FROM ex24_offers o WHERE o.owner_id=r.telegram_id AND o.deleted_at IS NULL) AND EXISTS(SELECT 1 FROM ex24_orders ord WHERE ord.status='completed' AND (ord.buyer_id=r.telegram_id OR ord.seller_id=r.telegram_id) AND ord.amount*ord.price>0)) ref ON true WHERE u.telegram_id=$1",[publicProfileMatch[1]])
+      const result=await pool.query("SELECT u.telegram_id,u.first_name,u.username,u.role,u.level_override,u.verified_maker_override,u.created_at,COALESCE(s.turnover_rub,0)::numeric(24,2) AS turnover_rub,(COALESCE(s.turnover_rub,0)/90)::numeric(24,2) AS turnover_usdt,COALESCE(s.completed_orders,0)::int AS completed_orders,COALESCE(rt.rating_average,0)::numeric(3,2) AS rating_average,COALESCE(rt.rating_count,0)::int AS rating_count,COALESCE(ref.active_referrals,0)::int AS active_referrals FROM ex24_users u LEFT JOIN LATERAL (SELECT SUM(amount*price) AS turnover_rub,COUNT(*) AS completed_orders FROM ex24_orders WHERE status='completed' AND (buyer_id=u.telegram_id OR seller_id=u.telegram_id)) s ON true LEFT JOIN LATERAL (SELECT AVG(score) AS rating_average,COUNT(*) AS rating_count FROM ex24_order_ratings WHERE rated_user_id=u.telegram_id AND deleted_at IS NULL) rt ON true LEFT JOIN LATERAL (SELECT COUNT(*) AS active_referrals FROM ex24_users r WHERE r.referred_by=u.telegram_id AND EXISTS(SELECT 1 FROM ex24_offers o WHERE o.owner_id=r.telegram_id AND o.deleted_at IS NULL) AND EXISTS(SELECT 1 FROM ex24_orders ord WHERE ord.status='completed' AND (ord.buyer_id=r.telegram_id OR ord.seller_id=r.telegram_id) AND ord.amount*ord.price>0)) ref ON true WHERE u.telegram_id=$1",[publicProfileMatch[1]])
       if(!result.rows.length)return send(res,404,{ok:false,code:'USER_NOT_FOUND'})
       const p=result.rows[0],turnover=Number(p.turnover_rub||0)
-      const reviews=await pool.query("SELECT r.score,r.comment,r.created_at,r.order_id,CASE WHEN r.is_anonymous THEN 'Анонимный пользователь' ELSE COALESCE(u.first_name,u.username,'Участник') END AS rater_name,CASE WHEN r.is_anonymous THEN NULL ELSE u.username END AS rater_username,r.is_anonymous FROM ex24_order_ratings r JOIN ex24_users u ON u.telegram_id=r.rater_id WHERE r.rated_user_id=$1 ORDER BY r.created_at DESC LIMIT 20",[publicProfileMatch[1]])
+      const reviews=await pool.query("SELECT r.score,r.comment,r.created_at,r.order_id,CASE WHEN r.is_anonymous THEN 'Анонимный пользователь' ELSE COALESCE(u.first_name,u.username,'Участник') END AS rater_name,CASE WHEN r.is_anonymous THEN NULL ELSE u.username END AS rater_username,r.is_anonymous FROM ex24_order_ratings r JOIN ex24_users u ON u.telegram_id=r.rater_id WHERE r.rated_user_id=$1 AND r.deleted_at IS NULL ORDER BY r.created_at DESC LIMIT 100",[publicProfileMatch[1]])
       return send(res,200,{ok:true,profile:{...p,reviews:reviews.rows,level:p.level_override||(turnover>10000000?'VIP':turnover>=5000000?'Эксперт':turnover>=1000000?'Опытный':'Новичок'),verified_maker:Number(p.active_referrals||0)>=25||!!p.verified_maker_override}})
     }
     if (req.method === 'GET' && req.url === '/api/profile/stats') {
@@ -648,7 +688,7 @@ async function route(req, res) {
       const ownerSelect = `SELECT o.*, u.first_name AS owner_name, u.username AS owner_username, u.role AS owner_role, u.verified_maker_override,
           (SELECT COUNT(*) FROM ex24_orders eo WHERE eo.buyer_id=u.telegram_id OR eo.seller_id=u.telegram_id)::int AS owner_total_orders,
           (SELECT COUNT(*) FROM ex24_orders ec WHERE ec.status='completed' AND (ec.buyer_id=u.telegram_id OR ec.seller_id=u.telegram_id))::int AS owner_completed_orders,
-          COALESCE((SELECT ROUND(AVG(er.score)::numeric,1) FROM ex24_order_ratings er WHERE er.rated_user_id=u.telegram_id),0) AS owner_rating,
+          COALESCE((SELECT ROUND(AVG(er.score)::numeric,1) FROM ex24_order_ratings er WHERE er.rated_user_id=u.telegram_id AND er.deleted_at IS NULL),0) AS owner_rating,
           (SELECT COUNT(*) FROM ex24_users ref
             WHERE ref.referred_by=u.telegram_id
               AND EXISTS(SELECT 1 FROM ex24_offers ro WHERE ro.owner_id=ref.telegram_id AND ro.deleted_at IS NULL)
