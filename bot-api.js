@@ -527,10 +527,10 @@ async function route(req, res) {
         const creditedName=String(user.first_name||'Пользователь')
         const creditedUid=String(user.uid||'—')
         try {
-          await telegram('sendMessage',{chat_id:recipientId,text:'💸 ZENVEX · ПОПОЛНЕНИЕ БАЛАНСА\\n\\nВам зачислено '+amount.toFixed(6)+' USDT.\\nОтправитель: '+creditedName+'\\nUID отправителя: '+creditedUid+'\\nКомиссия: 0 USDT.'})
+          await telegram('sendMessage',{chat_id:recipientId,text:'💸 ZENVEX · ПОПОЛНЕНИЕ БАЛАНСА\n\nВам зачислено '+Number(amount.toFixed(6)).toString()+' USDT.\nОтправитель: '+creditedName+'\nUID отправителя: '+creditedUid+'\nКомиссия: 0 USDT.'})
         } catch(error) { console.warn('UID_TRANSFER_NOTIFY_FAILED',recipientId,error.message) }
         try {
-          await telegram('sendMessage',{chat_id:user.id,text:'✅ ZENVEX · ПЕРЕВОД ВЫПОЛНЕН\\n\\nВы отправили '+amount.toFixed(6)+' USDT пользователю UID '+targetUid+'.\\nКомиссия: 0 USDT.'})
+          await telegram('sendMessage',{chat_id:user.id,text:'✅ ZENVEX · ПЕРЕВОД ВЫПОЛНЕН\n\nВы отправили '+Number(amount.toFixed(6)).toString()+' USDT пользователю UID '+targetUid+'.\nКомиссия: 0 USDT.'})
         } catch(error) { console.warn('UID_TRANSFER_SENDER_NOTIFY_FAILED',user.id,error.message) }
         return send(res,200,{ok:true,balance:debit.rows[0].test_balance,recipient_uid:targetUid,amount:amount.toFixed(6)})
       } catch(error) { await client.query('ROLLBACK'); throw error } finally { client.release() }
