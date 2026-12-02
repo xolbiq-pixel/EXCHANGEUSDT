@@ -650,6 +650,17 @@ async function route(req, res) {
       const reviews=await pool.query("SELECT r.score,r.comment,r.created_at,r.order_id,CASE WHEN r.is_anonymous THEN 'Анонимный пользователь' ELSE COALESCE(u.first_name,u.username,'Участник') END AS rater_name,CASE WHEN r.is_anonymous THEN NULL ELSE u.username END AS rater_username,r.is_anonymous FROM ex24_order_ratings r JOIN ex24_users u ON u.telegram_id=r.rater_id WHERE r.rated_user_id=$1 AND r.deleted_at IS NULL ORDER BY r.created_at DESC LIMIT 100",[publicProfileMatch[1]])
       return send(res,200,{ok:true,profile:{...p,reviews:reviews.rows,level:p.level_override||(turnover>10000000?'VIP':turnover>=5000000?'Эксперт':turnover>=1000000?'Опытный':'Новичок'),verified_maker:Number(p.active_referrals||0)>=25||!!p.verified_maker_override}})
     }
+    const ownTurnoverMatch=req.url.match(/^\/api\/profile\/turnover$/)
+    if(req.method==='GET'&&ownTurnoverMatch) {
+      const url=new URL(req.url,'http://localhost'),days=Math.min(30,Math.max(1,Number(url.searchParams.get('days')||7)))
+      const history=await pool.query(`SELECT to_char(day,'YYYY-MM-DD') AS date,to_char(day,'DD.MM') AS label,
+        COALESCE(SUM(o.amount*o.price)/90,0)::numeric(24,2) AS turnover_usd
+        FROM generate_series(current_date-($2::int-1),current_date,interval '1 day') day
+        LEFT JOIN ex24_orders o ON o.status='completed' AND (o.buyer_id=$1 OR o.seller_id=$1)
+          AND o.created_at>=day AND o.created_at<day+interval '1 day'
+        GROUP BY day ORDER BY day ASC`,[user.id,days])
+      return send(res,200,{ok:true,days,points:history.rows})
+    }
     if (req.method === 'GET' && req.url === '/api/profile/stats') {
       const result = await pool.query(
         `SELECT COALESCE(SUM(amount*price),0)::numeric(24,2) AS turnover_rub,
