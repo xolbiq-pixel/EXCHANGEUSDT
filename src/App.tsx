@@ -558,7 +558,7 @@ function App() {
     return <section className="page-section trading-home">
       <section className="home-wallet-card">
         <div className="home-wallet-top"><div><span className="section-kicker">ZENVEX WALLET · TRC20</span><h2>Мой кошелёк</h2></div></div>
-        <div className="home-wallet-balance"><div><small>ОБЩИЙ БАЛАНС</small><strong>{walletTotalBalance.toFixed(2)} <em>USDT</em></strong><span>{walletLedgerMode?'ВНУТРЕННИЙ РЕЕСТР · ≈ </div><div className="home-wallet-token" aria-label="Tether USD"><svg viewBox="0 0 64 64" role="img" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="#26A17B"/><path fill="#fff" d="M14 15h36v7H35.5v13h-7V22H14z"/><path fill="#fff" d="M28.5 36h7v13h-7z"/><ellipse cx="32" cy="35" rx="18" ry="5.2" fill="none" stroke="#fff" strokeWidth="2.8"/></svg></div></div>
+        <div className="home-wallet-balance"><div><small>ОБЩИЙ БАЛАНС</small><strong>{walletTotalBalance.toFixed(2)} <em>USDT</em></strong><span>{walletLedgerMode?'ВНУТРЕННИЙ РЕЕСТР · ≈ '+walletTotalBalance.toFixed(2)+' USD':'ТЕСТОВЫЙ БАЛАНС · ≈ '+walletTotalBalance.toFixed(2)+' USD'}</span></div><div className="home-wallet-token" aria-label="Tether USD"><svg viewBox="0 0 64 64" role="img" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="#26A17B"/><path fill="#fff" d="M14 15h36v7H35.5v13h-7V22H14z"/><path fill="#fff" d="M28.5 36h7v13h-7z"/><ellipse cx="32" cy="35" rx="18" ry="5.2" fill="none" stroke="#fff" strokeWidth="2.8"/></svg></div></div>
         <div className="home-wallet-stats"><div><small>ДОСТУПНО</small><b>{walletBalance.toFixed(2)} USDT</b></div><div><small>В ОРДЕРАХ</small><b>{walletInOrders.toFixed(2)} USDT</b></div></div>
         <div className="home-wallet-actions">
           <button type="button" className="p2p-wallet-button deposit" onClick={()=>{setWalletAmount('');setTronDepositSaved(null);setTronDeposits([]);setWalletAction('deposit');void loadTronDeposit()}}><ArrowDownToLine size={19}/><span><b>Депозит</b><small>Пополнить USDT</small></span><ChevronRight size={17}/></button>
@@ -831,7 +831,6 @@ function App() {
   </main>
 }
 export default App
-+walletTotalBalance.toFixed(2)+' USD':'ТЕСТОВЫЙ БАЛАНС · ≈ </div><div className="home-wallet-token" aria-label="Tether USD"><svg viewBox="0 0 64 64" role="img" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="#26A17B"/><path fill="#fff" d="M14 15h36v7H35.5v13h-7V22H14z"/><path fill="#fff" d="M28.5 36h7v13h-7z"/><ellipse cx="32" cy="35" rx="18" ry="5.2" fill="none" stroke="#fff" strokeWidth="2.8"/></svg></div></div>
         <div className="home-wallet-stats"><div><small>ДОСТУПНО</small><b>{walletBalance.toFixed(2)} USDT</b></div><div><small>В ОРДЕРАХ</small><b>{walletInOrders.toFixed(2)} USDT</b></div></div>
         <div className="home-wallet-actions">
           <button type="button" className="p2p-wallet-button deposit" onClick={()=>{setWalletAmount('');setTronDepositSaved(null);setTronDeposits([]);setWalletAction('deposit');void loadTronDeposit()}}><ArrowDownToLine size={19}/><span><b>Депозит</b><small>Пополнить USDT</small></span><ChevronRight size={17}/></button>
