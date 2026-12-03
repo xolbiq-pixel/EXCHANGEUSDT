@@ -656,6 +656,58 @@ async function route(req, res) {
         return send(res,200,{ok:true,balance:debit.rows[0].test_balance,transaction:tx.rows[0]})
       } catch(error) { await client.query('ROLLBACK'); throw error } finally { client.release() }
     }
+    if (req.method === 'POST' && req.url === '/api/wallet/ledger/transfer') {
+      const b=await readBody(req);
+      const rawAmount=String(b.amount??'').trim().replace(/\\s/g,'').replace(',','.');
+      const targetUid=Number(b.uid), transferId=String(b.transfer_id||'');
+      if(!/^(?:0|[1-9]\\d{0,5})(?:\\.\\d{1,6})?$/.test(rawAmount) || Number(rawAmount)<=0 ||
+         !Number.isSafeInteger(targetUid)||targetUid<1||!/^[A-Za-z0-9_-]{16,80}$/.test(transferId)) {
+        return send(res,400,{ok:false,code:'INVALID_LEDGER_TRANSFER'});
+      }
+      const amount=rawAmount.includes('.')?rawAmount.replace(/0+$/,'').replace(/\\.$/,''):rawAmount;
+      const client=await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const recipient=await client.query('SELECT telegram_id,uid,first_name FROM ex24_users WHERE uid=$1 LIMIT 1',[targetUid]);
+        if(!recipient.rowCount){await client.query('ROLLBACK');return send(res,404,{ok:false,code:'RECIPIENT_NOT_FOUND'});}
+        const recipientId=recipient.rows[0].telegram_id;
+        if(recipientId===user.id){await client.query('ROLLBACK');return send(res,400,{ok:false,code:'SELF_TRANSFER'});}
+        await client.query(
+          'INSERT INTO ex24_ledger_accounts(telegram_id) VALUES($1),($2) ON CONFLICT(telegram_id) DO NOTHING',
+          [user.id,recipientId]
+        );
+        await client.query(
+          'SELECT telegram_id FROM ex24_ledger_accounts WHERE telegram_id=ANY($1::text[]) ORDER BY telegram_id FOR UPDATE',
+          [[user.id,recipientId]]
+        );
+        const out=await postLedgerEntry(client,{
+          telegramId:user.id,reference:'uid-transfer:'+transferId+':out',kind:'internal_transfer_out',
+          availableDelta:'-'+amount,metadata:{to_uid:targetUid,transfer_id:transferId}
+        });
+        const incoming=await postLedgerEntry(client,{
+          telegramId:recipientId,reference:'uid-transfer:'+transferId+':in',kind:'internal_transfer_in',
+          availableDelta:amount,metadata:{from_uid:user.uid,transfer_id:transferId}
+        });
+        const balances=await client.query(
+          'SELECT telegram_id,available::text FROM ex24_ledger_accounts WHERE telegram_id=ANY($1::text[])',
+          [[user.id,recipientId]]
+        );
+        await client.query('COMMIT');
+        const senderBalance=balances.rows.find(x=>x.telegram_id===user.id)?.available||'0';
+        if(out.posted||incoming.posted) {
+          try { await telegram('sendMessage',{chat_id:recipientId,text:'💸 ZENVEX · ВНУТРЕННИЙ ПЕРЕВОД\\n\\nВам зачислено '+amount+' USDT.\\nUID отправителя: '+String(user.uid)+'.'}); }
+          catch(error) { console.warn('LEDGER_TRANSFER_NOTIFY_FAILED',recipientId,error.message); }
+          try { await telegram('sendMessage',{chat_id:user.id,text:'✅ ZENVEX · ПЕРЕВОД ВЫПОЛНЕН\\n\\nВы отправили '+amount+' USDT пользователю UID '+targetUid+'.'}); }
+          catch(error) { console.warn('LEDGER_TRANSFER_SENDER_NOTIFY_FAILED',user.id,error.message); }
+        }
+        return send(res,200,{ok:true,duplicate:!out.posted&&!incoming.posted,balance:senderBalance,recipient_uid:targetUid,amount});
+      } catch(error) {
+        await client.query('ROLLBACK');
+        if(error.message==='LEDGER_INSUFFICIENT_OR_INVALID_BALANCE') return send(res,400,{ok:false,code:'INSUFFICIENT_AVAILABLE_BALANCE'});
+        if(error.message==='LEDGER_IDEMPOTENCY_CONFLICT') return send(res,409,{ok:false,code:'TRANSFER_IDEMPOTENCY_CONFLICT'});
+        throw error;
+      } finally { client.release(); }
+    }
     if (req.method === 'POST' && req.url === '/api/wallet/transfer') {
       const b=await readBody(req), rawAmount=String(b.amount??'').trim().replace(/\s/g,'').replace(',','.'), amount=Number(Number(rawAmount).toFixed(6)), targetUid=Number(b.uid)
       if(!Number.isFinite(amount)||amount<=0||amount>100000||!Number.isSafeInteger(targetUid)||targetUid<1) return send(res,400,{ok:false,code:'INVALID_TRANSFER'})
