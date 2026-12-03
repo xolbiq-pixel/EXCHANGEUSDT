@@ -5,7 +5,6 @@ const REQUIRED_ENV = [
   'TURNKEY_API_PUBLIC_KEY',
   'TURNKEY_API_PRIVATE_KEY',
   'TURNKEY_ORGANIZATION_ID',
-  'TURNKEY_WALLET_ID',
 ];
 
 let client;
@@ -43,7 +42,29 @@ function unwrapActivity(response, resultKey) {
  * The caller must allocate a unique, monotonically increasing index in Postgres
  * under a transaction/advisory lock before calling this function.
  */
+export async function createZenvexTronWallet() {
+  const response = await getTurnkeyClient().apiClient().createWallet({
+    walletName: 'ZENVEX TRON Mainnet',
+    accounts: [{
+      curve: 'CURVE_SECP256K1',
+      pathFormat: 'PATH_FORMAT_BIP32',
+      path: "m/44'/195'/0'/0/0",
+      addressFormat: 'ADDRESS_FORMAT_TRON',
+      name: 'ZENVEX treasury / reserved account',
+    }],
+    mnemonicLength: 24,
+  });
+  const result = unwrapActivity(response, 'createWalletResult');
+  const walletId = result?.walletId;
+  const address = result?.addresses?.[0];
+  if (typeof walletId !== 'string' || typeof address !== 'string' || !/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(address)) {
+    throw new Error('TURNKEY_WALLET_CREATE_RESULT_INVALID');
+  }
+  return { walletId, treasuryAddress: address };
+}
+
 export async function createTronDepositAccount(index, uid) {
+  if (!process.env.TURNKEY_WALLET_ID) throw new Error('TURNKEY_WALLET_ID_NOT_CONFIGURED');
   if (!Number.isSafeInteger(index) || index < 0 || index >= 0x7fffffff) {
     throw new Error('INVALID_TRON_DERIVATION_INDEX');
   }
@@ -102,8 +123,8 @@ export async function signTronTransaction(unsignedTransaction, signWith) {
 
   const r = String(result.r).replace(/^0x/i, '').toLowerCase().padStart(64, '0');
   const s = String(result.s).replace(/^0x/i, '').toLowerCase().padStart(64, '0');
-  let recovery = Number.parseInt(String(result.v).replace(/^0x/i, ''), 16);
-  if (!Number.isInteger(recovery)) recovery = Number(result.v);
+  const rawV = String(result.v).replace(/^0x/i, '');
+  let recovery = /^\d+$/.test(rawV) ? Number(rawV) : Number.parseInt(rawV, 16);
   if (recovery === 27 || recovery === 28) recovery -= 27;
   if (!/^[0-9a-f]{64}$/.test(r) || !/^[0-9a-f]{64}$/.test(s) || (recovery !== 0 && recovery !== 1)) {
     throw new Error('TURNKEY_SIGNATURE_FORMAT_UNSUPPORTED');
