@@ -276,6 +276,7 @@ async function postLedgerEntry(client,{telegramId,reference,kind,availableDelta=
 
 
 async function creditConfirmedTronDeposits(telegramId=null,limit=100) {
+  if(process.env.EX24_LEDGER_WALLET_ENABLED!=='true'||process.env.EX24_P2P_LEDGER_ENABLED!=='true') return {credited:0,skipped:0,checked:0,disabled:true};
   const candidates=await pool.query(
     `SELECT d.id FROM ex24_tron_deposits d
      JOIN ex24_tron_deposit_addresses a ON a.telegram_id=d.telegram_id AND a.address=d.address
@@ -663,7 +664,7 @@ async function route(req, res) {
     if (req.method === 'GET' && req.url === '/api/wallet/deposit-address') {
       const address = await pool.query('SELECT address,network,created_at,custody_provider,derivation_index FROM ex24_tron_deposit_addresses WHERE telegram_id=$1',[user.id])
       const deposits = await pool.query("SELECT txid,from_address,amount::text AS amount,block_timestamp,status,detected_at FROM ex24_tron_deposits WHERE telegram_id=$1 ORDER BY detected_at DESC LIMIT 50",[user.id])
-      return send(res,200,{ok:true,network:'TRON_MAINNET',asset:'USDT TRC20',address:address.rows[0]?.custody_provider==='turnkey'?address.rows[0]:null,legacy_address_present:!!address.rows[0]&&address.rows[0].custody_provider!=='turnkey',deposits:deposits.rows,automatic_credit:true})
+      return send(res,200,{ok:true,network:'TRON_MAINNET',asset:'USDT TRC20',address:address.rows[0]?.custody_provider==='turnkey'?address.rows[0]:null,legacy_address_present:!!address.rows[0]&&address.rows[0].custody_provider!=='turnkey',deposits:deposits.rows,automatic_credit:process.env.EX24_LEDGER_WALLET_ENABLED==='true' && process.env.EX24_P2P_LEDGER_ENABLED==='true'})
     }
     if (req.method === 'POST' && req.url === '/api/wallet/deposit-address') {
       const client=await pool.connect()
@@ -679,7 +680,7 @@ async function route(req, res) {
           if(saved.custody_provider!=='turnkey'||saved.derivation_index===null) {
             return send(res,409,{ok:false,code:'LEGACY_DEPOSIT_ADDRESS',message:'Для этого UID уже сохранён старый адрес. Нельзя автоматически заменить его: сначала нужна безопасная миграция.'})
           }
-          return send(res,200,{ok:true,address:saved,unchanged:true,automatic_credit:true})
+          return send(res,200,{ok:true,address:saved,unchanged:true,automatic_credit:process.env.EX24_LEDGER_WALLET_ENABLED==='true' && process.env.EX24_P2P_LEDGER_ENABLED==='true'})
         }
 
         // PostgreSQL sequences are atomic; gaps after failed Turnkey requests are safe.
@@ -693,9 +694,9 @@ async function route(req, res) {
         if(!saved.rowCount) {
           const raced=await client.query('SELECT address,network,created_at,custody_provider,derivation_index FROM ex24_tron_deposit_addresses WHERE telegram_id=$1',[user.id])
           if(!raced.rowCount) throw new Error('DEPOSIT_ADDRESS_SAVE_FAILED')
-          return send(res,200,{ok:true,address:raced.rows[0],unchanged:true,automatic_credit:true})
+          return send(res,200,{ok:true,address:raced.rows[0],unchanged:true,automatic_credit:process.env.EX24_LEDGER_WALLET_ENABLED==='true' && process.env.EX24_P2P_LEDGER_ENABLED==='true'})
         }
-        return send(res,201,{ok:true,address:saved.rows[0],automatic_credit:true})
+        return send(res,201,{ok:true,address:saved.rows[0],automatic_credit:process.env.EX24_LEDGER_WALLET_ENABLED==='true' && process.env.EX24_P2P_LEDGER_ENABLED==='true'})
       } catch(error) {
         if(error.message==='TURNKEY_NOT_CONFIGURED'||error.message==='TURNKEY_WALLET_ID_NOT_CONFIGURED') {
           console.error('TURNKEY_NOT_CONFIGURED',error.missing||['TURNKEY_WALLET_ID'])
@@ -718,7 +719,7 @@ async function route(req, res) {
       const scanResult=await scanTronAddress(user.id,saved.rows[0].address)
       if(!scanResult.ok) return send(res,502,{ok:false,code:'TRONGRID_UNAVAILABLE',message:'Не удалось получить историю TRON. Попробуйте позже.'})
       const deposits=await pool.query("SELECT txid,from_address,amount::text AS amount,block_timestamp,status,detected_at FROM ex24_tron_deposits WHERE telegram_id=$1 ORDER BY detected_at DESC LIMIT 50",[user.id])
-      return send(res,200,{ok:true,network:'TRON_MAINNET',confirmed_only:true,detected_new:scanResult.inserted,identity_unresolved:scanResult.identityUnresolved||0,pages_scanned:scanResult.pagesScanned,pagination_truncated:scanResult.paginationTruncated,automatic_credit:true,credited:scanResult.credited||0,deposits:deposits.rows})
+      return send(res,200,{ok:true,network:'TRON_MAINNET',confirmed_only:true,detected_new:scanResult.inserted,identity_unresolved:scanResult.identityUnresolved||0,pages_scanned:scanResult.pagesScanned,pagination_truncated:scanResult.paginationTruncated,automatic_credit:process.env.EX24_LEDGER_WALLET_ENABLED==='true' && process.env.EX24_P2P_LEDGER_ENABLED==='true',credited:scanResult.credited||0,deposits:deposits.rows})
     }
     if (req.method === 'GET' && req.url === '/api/wallet/contacts') {
       const contacts = await pool.query('SELECT u.uid,u.first_name,c.created_at FROM ex24_wallet_contacts c JOIN ex24_users u ON u.telegram_id=c.contact_id WHERE c.owner_id=$1 ORDER BY lower(u.first_name),u.uid',[user.id])
