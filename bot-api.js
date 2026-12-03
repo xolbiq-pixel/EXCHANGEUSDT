@@ -2,6 +2,7 @@ import http from 'node:http'
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import pg from 'pg'
 import nodemailer from 'nodemailer'
+import { createTronDepositAccount } from './turnkey-tron.js'
 
 const { Pool } = pg
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN
@@ -155,6 +156,10 @@ CREATE TABLE IF NOT EXISTS ex24_tron_deposit_addresses (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   last_scanned_at TIMESTAMPTZ
 );
+ALTER TABLE ex24_tron_deposit_addresses ADD COLUMN IF NOT EXISTS derivation_index BIGINT;
+ALTER TABLE ex24_tron_deposit_addresses ADD COLUMN IF NOT EXISTS custody_provider TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS ex24_tron_deposit_derivation_idx ON ex24_tron_deposit_addresses(derivation_index) WHERE derivation_index IS NOT NULL;
+CREATE SEQUENCE IF NOT EXISTS ex24_tron_derivation_index_seq START WITH 0 MINVALUE 0;
 CREATE TABLE IF NOT EXISTS ex24_tron_deposits (
   id BIGSERIAL PRIMARY KEY,
   telegram_id TEXT NOT NULL REFERENCES ex24_users(telegram_id) ON DELETE CASCADE,
@@ -491,20 +496,39 @@ async function route(req, res) {
       return send(res,200,{ok:true,network:'TRON_MAINNET',asset:'USDT TRC20',address:address.rows[0]||null,deposits:deposits.rows,automatic_credit:false})
     }
     if (req.method === 'POST' && req.url === '/api/wallet/deposit-address') {
-      const b=await readBody(req), address=String(b.address||'').trim()
-      if(!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(address)) return send(res,400,{ok:false,code:'INVALID_TRON_ADDRESS'})
-      const existing=await pool.query('SELECT address FROM ex24_tron_deposit_addresses WHERE telegram_id=$1',[user.id])
-      if(existing.rowCount) {
-        if(existing.rows[0].address!==address) return send(res,409,{ok:false,code:'DEPOSIT_ADDRESS_ALREADY_SET',message:'Адрес уже закреплён за вашим UID. Замена отключена, чтобы не потерять историю депозитов.'})
-        return send(res,200,{ok:true,address:existing.rows[0].address,unchanged:true})
-      }
+      const client=await pool.connect()
       try {
-        const saved=await pool.query("INSERT INTO ex24_tron_deposit_addresses(telegram_id,address) VALUES($1,$2) RETURNING address,network,created_at",[user.id,address])
+        await client.query('BEGIN')
+        await client.query('SELECT pg_advisory_xact_lock($1)',[824202615])
+        const existing=await client.query('SELECT address,network,created_at,custody_provider,derivation_index FROM ex24_tron_deposit_addresses WHERE telegram_id=$1 FOR UPDATE',[user.id])
+        if(existing.rowCount) {
+          const saved=existing.rows[0]
+          if(saved.custody_provider!=='turnkey'||saved.derivation_index===null) {
+            await client.query('ROLLBACK')
+            return send(res,409,{ok:false,code:'LEGACY_DEPOSIT_ADDRESS',message:'Для этого UID уже сохранён старый адрес. Нельзя автоматически заменить его: сначала нужна безопасная миграция.'})
+          }
+          await client.query('COMMIT')
+          return send(res,200,{ok:true,address:saved,unchanged:true,automatic_credit:false})
+        }
+
+        const indexResult=await client.query("SELECT nextval('ex24_tron_derivation_index_seq') AS derivation_index")
+        const derivationIndex=Number(indexResult.rows[0].derivation_index)
+        const generated=await createTronDepositAccount(derivationIndex,user.uid)
+        const saved=await client.query(
+          "INSERT INTO ex24_tron_deposit_addresses(telegram_id,address,network,custody_provider,derivation_index) VALUES($1,$2,'TRON_MAINNET','turnkey',$3) RETURNING address,network,created_at,custody_provider,derivation_index",
+          [user.id,generated.address,generated.derivationIndex]
+        )
+        await client.query('COMMIT')
         return send(res,201,{ok:true,address:saved.rows[0],automatic_credit:false})
       } catch(error) {
-        if(error.code==='23505') return send(res,409,{ok:false,code:'ADDRESS_ALREADY_ASSIGNED',message:'Этот адрес уже закреплён за другим пользователем.'})
+        await client.query('ROLLBACK')
+        if(error.message==='TURNKEY_NOT_CONFIGURED') {
+          console.error('TURNKEY_NOT_CONFIGURED',error.missing)
+          return send(res,503,{ok:false,code:'TURNKEY_NOT_CONFIGURED',message:'Сервис защищённого хранения ещё не настроен.'})
+        }
+        console.error('TURNKEY_ADDRESS_CREATE_FAILED',error.message)
         throw error
-      }
+      } finally { client.release() }
     }
     if (req.method === 'POST' && req.url === '/api/wallet/deposit-address/scan') {
       const saved=await pool.query('SELECT address,last_scanned_at FROM ex24_tron_deposit_addresses WHERE telegram_id=$1',[user.id])
