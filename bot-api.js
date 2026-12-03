@@ -1236,7 +1236,7 @@ async function route(req, res) {
             fee=await settleLedgerP2POrder(client,order);
           } else {
             const feeRate = Number(order.fee_rate || 0.002)
-            const fee = Number((Number(order.amount)*feeRate).toFixed(6))
+            fee = Number((Number(order.amount)*feeRate).toFixed(6))
             const buyerCredit = Number((Number(order.amount)-fee).toFixed(6))
             // The platform fee belongs only to the configured project owner, never to all staff accounts.
             await client.query("INSERT INTO ex24_users (telegram_id,first_name,role) VALUES ($1,'Владелец ZENVEX','superadmin') ON CONFLICT (telegram_id) DO UPDATE SET role='superadmin'",[OWNER_ID])
@@ -1455,10 +1455,9 @@ async function expireP2POrders() {
         }
       }
       await client.query("UPDATE ex24_offers SET available_amount=available_amount+$1,status=CASE WHEN deleted_at IS NULL THEN 'active' ELSE status END WHERE id=$2",[order.amount,order.offer_id])
-      await client.query("UPDATE ex24_orders SET status='cancelled',escrow_status=CASE WHEN escrow_status='held' THEN 'refunded' ELSE escrow_status END,updated_at=now() WHERE id=$1",[order.id])
       const cancelRequestExpired = ['accepted','paid'].includes(order.status) && order.cancel_request_expires_at && new Date(order.cancel_request_expires_at).getTime() <= Date.now()
       await client.query("UPDATE ex24_orders SET status='cancelled',escrow_status=CASE WHEN escrow_status='held' THEN 'refunded' ELSE escrow_status END,cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1",[order.id])
-      const expiryMessage = cancelRequestExpired ? 'Срок ответа на запрос отмены истёк. Ордер автоматически отменён через 24 часа.' : 'Время оплаты истекло. Ордер автоматически отменён, резерв тестовых USDT возвращён продавцу.'
+      const expiryMessage = cancelRequestExpired ? 'Срок ответа на запрос отмены истёк. Ордер автоматически отменён через 24 часа.' : (order.escrow_provider==='ledger_v1' ? 'Время оплаты истекло. Ордер автоматически отменён, резерв USDT возвращён во внутренний реестр продавца.' : 'Время оплаты истекло. Ордер автоматически отменён, резерв тестовых USDT возвращён продавцу.')
       await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[order.id,order.seller_id,expiryMessage])
       await client.query("INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,'order_auto_expired',$2,$3)",[order.seller_id,String(order.id),JSON.stringify({reason:cancelRequestExpired?'cancel_request_24_hour_timeout':'45_minute_timeout'})])
     }
