@@ -195,6 +195,7 @@ CREATE TABLE IF NOT EXISTS ex24_tron_deposits (
 );
 ALTER TABLE ex24_tron_deposits DROP CONSTRAINT IF EXISTS ex24_tron_deposits_txid_key;
 ALTER TABLE ex24_tron_deposits ADD COLUMN IF NOT EXISTS transfer_key TEXT;
+ALTER TABLE ex24_tron_deposits ADD COLUMN IF NOT EXISTS event_index INTEGER;
 UPDATE ex24_tron_deposits SET transfer_key='legacy:'||txid WHERE transfer_key IS NULL;
 ALTER TABLE ex24_tron_deposits ALTER COLUMN transfer_key SET NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS ex24_tron_deposits_transfer_key_idx ON ex24_tron_deposits(transfer_key);
@@ -1357,55 +1358,91 @@ async function route(req, res) {
   }
 }
 
+async function fetchTronTransferEvents(txid,headers,base,contract) {
+  const response=await fetch(base+'/v1/transactions/'+encodeURIComponent(txid)+'/events?only_confirmed=true',{headers,signal:AbortSignal.timeout(12000)});
+  if(!response.ok) throw new Error('TRON_EVENT_LOOKUP_HTTP_'+response.status);
+  const payload=await response.json();
+  if(payload.success===false) throw new Error('TRON_EVENT_LOOKUP_FAILED');
+  return (Array.isArray(payload.data)?payload.data:[]).filter(event=>
+    event.event_name==='Transfer' &&
+    event.contract_address===contract &&
+    Number.isSafeInteger(Number(event.event_index)) &&
+    event._unconfirmed!==true
+  );
+}
+function tronTransferMatchKey(from,to,value) {
+  return [String(from||''),String(to||''),String(value||'')].join('|');
+}
 async function scanTronAddress(telegramId,address) {
-  const base=(process.env.TRONGRID_API_BASE_URL||'https://api.trongrid.io').replace(/\/$/,'')
-  const contract='TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'
-  const params=new URLSearchParams({only_confirmed:'true',only_to:'true',limit:'200',contract_address:contract})
-  const headers={accept:'application/json'}
-  if(process.env.TRONGRID_API_KEY) headers['TRON-PRO-API-KEY']=process.env.TRONGRID_API_KEY
-  let fingerprint=null,pagesScanned=0,inserted=0,paginationTruncated=false
-  const maxPages=10
+  const base=(process.env.TRONGRID_API_BASE_URL||'https://api.trongrid.io').replace(/\/$/,'');
+  const contract='TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t';
+  const params=new URLSearchParams({only_confirmed:'true',only_to:'true',limit:'200',contract_address:contract});
+  const headers={accept:'application/json'};
+  if(process.env.TRONGRID_API_KEY) headers['TRON-PRO-API-KEY']=process.env.TRONGRID_API_KEY;
+  let fingerprint=null,pagesScanned=0,inserted=0,paginationTruncated=false,identityUnresolved=0;
+  const maxPages=10;
+  const eventCache=new Map();
   while(pagesScanned<maxPages) {
-    const pageParams=new URLSearchParams(params)
-    if(fingerprint) pageParams.set('fingerprint',fingerprint)
-    const response=await fetch(base+'/v1/accounts/'+encodeURIComponent(address)+'/transactions/trc20?'+pageParams.toString(),{headers,signal:AbortSignal.timeout(12000)})
+    const pageParams=new URLSearchParams(params);
+    if(fingerprint) pageParams.set('fingerprint',fingerprint);
+    const response=await fetch(base+'/v1/accounts/'+encodeURIComponent(address)+'/transactions/trc20?'+pageParams.toString(),{headers,signal:AbortSignal.timeout(12000)});
     if(!response.ok) {
-      console.warn('TRON_DEPOSIT_SCAN_FAILED',response.status)
-      return {ok:false,inserted,pagesScanned,paginationTruncated}
+      console.warn('TRON_DEPOSIT_SCAN_FAILED',response.status);
+      return {ok:false,inserted,pagesScanned,paginationTruncated,identityUnresolved};
     }
-    const payload=await response.json()
-    const transfers=Array.isArray(payload.data)?payload.data:[]
-    pagesScanned++
+    const payload=await response.json();
+    const transfers=Array.isArray(payload.data)?payload.data:[];
+    pagesScanned++;
     for(const item of transfers) {
-      // Accept only the canonical TRON USDT contract and its known 6 decimals.
-      // Keep token amounts as decimal strings to avoid JS floating-point rounding.
-      if(item.type!=='Transfer'||item.to!==address||item.token_info?.address!==contract||item.success===false) continue
-      const rawValue=String(item.value||'')
-      const txid=String(item.transaction_id||'').toLowerCase()
-      const fromAddress=String(item.from||'')
-      const blockTimestamp=Number(item.block_timestamp)||null
-      if(!/^[0-9]+$/.test(rawValue)||!/^([0-9a-f]{64})$/.test(txid)) continue
-      if(Number(item.token_info?.decimals)!==6||!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(fromAddress)) continue
-      const whole=rawValue.length>6?rawValue.slice(0,-6):'0'
-      const fraction=rawValue.padStart(7,'0').slice(-6)
-      const amount=(whole+'.'+fraction).replace(/^0+(?=\d)/,'')
-      if(!/[1-9]/.test(rawValue)) continue
-      // The account-history endpoint does not expose event_index. Use a
-      // deterministic event fingerprint so distinct transfers in one tx are
-      // retained when their sender/recipient/value/timestamp differ.
-      const transferKey=createHash('sha256').update([txid,fromAddress,address,rawValue,String(blockTimestamp||'')].join(':')).digest('hex')
+      if(item.type!=='Transfer'||item.to!==address||item.token_info?.address!==contract||item.success===false) continue;
+      const rawValue=String(item.value||'');
+      const txid=String(item.transaction_id||'').toLowerCase();
+      const fromAddress=String(item.from||'');
+      const blockTimestamp=Number(item.block_timestamp)||null;
+      if(!/^[0-9]+$/.test(rawValue)||!/^([0-9a-f]{64})$/.test(txid)) continue;
+      if(Number(item.token_info?.decimals)!==6||!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(fromAddress)) continue;
+      const whole=rawValue.length>6?rawValue.slice(0,-6):'0';
+      const fraction=rawValue.padStart(7,'0').slice(-6);
+      const amount=(whole+'.'+fraction).replace(/^0+(?=\d)/,'');
+      if(!/[1-9]/.test(rawValue)) continue;
+
+      // Resolve the canonical event log index for this exact TRC-20 Transfer.
+      // Account history omits event_index; never invent an identity from amount/time.
+      if(!eventCache.has(txid)) {
+        try {
+          const events=await fetchTronTransferEvents(txid,headers,base,contract);
+          const grouped=new Map();
+          for(const event of events) {
+            const result=event.result||{};
+            const key=tronTransferMatchKey(result.from,result.to,result.value);
+            if(!grouped.has(key)) grouped.set(key,[]);
+            grouped.get(key).push(Number(event.event_index));
+          }
+          eventCache.set(txid,grouped);
+        } catch(error) {
+          console.warn('TRON_EVENT_IDENTITY_LOOKUP_FAILED',txid,error.message);
+          eventCache.set(txid,null);
+        }
+      }
+      const grouped=eventCache.get(txid);
+      if(!grouped) { identityUnresolved++; continue; }
+      const matchKey=tronTransferMatchKey(fromAddress,address,rawValue);
+      const indexes=grouped.get(matchKey);
+      if(!indexes||!indexes.length) { identityUnresolved++; continue; }
+      const eventIndex=indexes.shift();
+      const transferKey=txid+':'+String(eventIndex);
       const result=await pool.query(
-        "INSERT INTO ex24_tron_deposits(telegram_id,address,txid,transfer_key,from_address,amount,block_timestamp) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(transfer_key) DO NOTHING RETURNING id",
-        [telegramId,address,txid,transferKey,fromAddress,amount,blockTimestamp]
-      )
-      inserted+=result.rowCount
+        "INSERT INTO ex24_tron_deposits(telegram_id,address,txid,transfer_key,event_index,from_address,amount,block_timestamp) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(transfer_key) DO NOTHING RETURNING id",
+        [telegramId,address,txid,transferKey,eventIndex,fromAddress,amount,blockTimestamp]
+      );
+      inserted+=result.rowCount;
     }
-    fingerprint=payload.meta?.fingerprint||null
-    if(!fingerprint||transfers.length===0) break
-    if(pagesScanned===maxPages) paginationTruncated=true
+    fingerprint=payload.meta?.fingerprint||null;
+    if(!fingerprint||transfers.length===0) break;
+    if(pagesScanned===maxPages) paginationTruncated=true;
   }
-  await pool.query('UPDATE ex24_tron_deposit_addresses SET last_scanned_at=now() WHERE telegram_id=$1',[telegramId])
-  return {ok:true,inserted,pagesScanned,paginationTruncated}
+  await pool.query('UPDATE ex24_tron_deposit_addresses SET last_scanned_at=now() WHERE telegram_id=$1',[telegramId]);
+  return {ok:true,inserted,pagesScanned,paginationTruncated,identityUnresolved};
 }
 
 let tronAutoScanRunning=false
