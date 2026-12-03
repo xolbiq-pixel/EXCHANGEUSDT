@@ -493,7 +493,7 @@ async function route(req, res) {
     if (req.method === 'GET' && req.url === '/api/wallet/deposit-address') {
       const address = await pool.query('SELECT address,network,created_at FROM ex24_tron_deposit_addresses WHERE telegram_id=$1',[user.id])
       const deposits = await pool.query("SELECT txid,from_address,amount::text AS amount,block_timestamp,status,detected_at FROM ex24_tron_deposits WHERE telegram_id=$1 ORDER BY detected_at DESC LIMIT 50",[user.id])
-      return send(res,200,{ok:true,network:'TRON_MAINNET',asset:'USDT TRC20',address:address.rows[0]||null,deposits:deposits.rows,automatic_credit:false})
+      return send(res,200,{ok:true,network:'TRON_MAINNET',asset:'USDT TRC20',address:address.rows[0]?.custody_provider==='turnkey'?address.rows[0]:null,legacy_address_present:!!address.rows[0]&&address.rows[0].custody_provider!=='turnkey',deposits:deposits.rows,automatic_credit:false})
     }
     if (req.method === 'POST' && req.url === '/api/wallet/deposit-address') {
       const client=await pool.connect()
