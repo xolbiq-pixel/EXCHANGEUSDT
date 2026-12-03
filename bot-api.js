@@ -1026,8 +1026,11 @@ async function route(req, res) {
           finalStatus = 'completed'
           message = 'Апелляция рассмотрена главным администратором в пользу покупателя. Зарезервированные USDT перечислены покупателю за вычетом комиссии биржи.'
         } else {
-          await client.query('INSERT INTO ex24_wallet_accounts(telegram_id) VALUES($1) ON CONFLICT(telegram_id) DO NOTHING',[order.seller_id])
-          await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.seller_id,amount])
+          if(order.escrow_provider==='ledger_v1') await refundLedgerP2POrder(client,order);
+          else {
+            await client.query('INSERT INTO ex24_wallet_accounts(telegram_id) VALUES($1) ON CONFLICT(telegram_id) DO NOTHING',[order.seller_id])
+            await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.seller_id,amount])
+          }
           await client.query("UPDATE ex24_offers SET available_amount=available_amount+$1,status=CASE WHEN deleted_at IS NULL THEN 'active' ELSE status END,updated_at=now() WHERE id=$2",[order.amount,order.offer_id])
           message = 'Апелляция рассмотрена главным администратором в пользу продавца. Зарезервированные USDT возвращены продавцу, объявление восстановлено.'
         }
@@ -1436,8 +1439,11 @@ async function expireP2POrders() {
     const expired = await client.query("SELECT * FROM ex24_orders WHERE ((status IN ('created','accepted') AND cancel_requested_at IS NULL AND expires_at IS NOT NULL AND expires_at<=now()) OR (status IN ('accepted','paid') AND cancel_requested_at IS NOT NULL AND cancel_request_expires_at IS NOT NULL AND cancel_request_expires_at<=now())) LIMIT 50 FOR UPDATE SKIP LOCKED")
     for (const order of expired.rows) {
       if (order.escrow_status === 'held' && Number(order.escrow_amount)>0) {
-        await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[order.seller_id])
-        await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.seller_id,order.escrow_amount])
+        if(order.escrow_provider==='ledger_v1') await refundLedgerP2POrder(client,order);
+        else {
+          await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[order.seller_id])
+          await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.seller_id,order.escrow_amount])
+        }
       }
       await client.query("UPDATE ex24_offers SET available_amount=available_amount+$1,status=CASE WHEN deleted_at IS NULL THEN 'active' ELSE status END WHERE id=$2",[order.amount,order.offer_id])
       await client.query("UPDATE ex24_orders SET status='cancelled',escrow_status=CASE WHEN escrow_status='held' THEN 'refunded' ELSE escrow_status END,updated_at=now() WHERE id=$1",[order.id])
