@@ -522,9 +522,9 @@ async function route(req, res) {
         return send(res,201,{ok:true,address:saved.rows[0],automatic_credit:false})
       } catch(error) {
         await client.query('ROLLBACK')
-        if(error.message==='TURNKEY_NOT_CONFIGURED') {
-          console.error('TURNKEY_NOT_CONFIGURED',error.missing)
-          return send(res,503,{ok:false,code:'TURNKEY_NOT_CONFIGURED',message:'Сервис защищённого хранения ещё не настроен.'})
+        if(error.message==='TURNKEY_NOT_CONFIGURED'||error.message==='TURNKEY_WALLET_ID_NOT_CONFIGURED') {
+          console.error('TURNKEY_NOT_CONFIGURED',error.missing||['TURNKEY_WALLET_ID'])
+          return send(res,503,{ok:false,code:error.message,message:'Сервис защищённого хранения ещё не настроен.'})
         }
         console.error('TURNKEY_ADDRESS_CREATE_FAILED',error.message)
         throw error
