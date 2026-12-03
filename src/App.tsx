@@ -55,7 +55,6 @@ function App() {
   const [walletContactsOpen,setWalletContactsOpen]=useState(false)
   const [walletContactsLoading,setWalletContactsLoading]=useState(false)
   const [walletContactSaving,setWalletContactSaving]=useState(false)
-  const [tronDepositAddress,setTronDepositAddress]=useState('')
   const [tronLegacyAddress,setTronLegacyAddress]=useState(false)
   const [tronDepositSaved,setTronDepositSaved]=useState<any>(null)
   const [tronDeposits,setTronDeposits]=useState<any[]>([])
@@ -225,7 +224,7 @@ function App() {
     return()=>{alive=false;window.clearInterval(timer)}
   },[authStatus])
   const refreshWallet=async()=>{try{const w=await apiRequest('/api/wallet');setWalletBalance(Number(w.available_balance??w.balance??0));setWalletInOrders(Number(w.in_orders||0));setWalletTotalBalance(Number(w.total_balance??w.balance??0));setWalletUid(Number(w.uid||0)||null)}catch(e:any){showNotice('Кошелёк: '+(e.message||'ошибка API'))}}
-  const loadTronDeposit=async()=>{setTronDepositLoading(true);try{const r=await apiRequest('/api/wallet/deposit-address');setTronDepositSaved(r.address||null);setTronDepositAddress(r.address?.address||'');setTronLegacyAddress(!!r.legacy_address_present);setTronDeposits(r.deposits||[])}catch(e:any){showNotice('TRON-депозит: '+(e.message||'ошибка загрузки'))}finally{setTronDepositLoading(false)}}
+  const loadTronDeposit=async()=>{setTronDepositLoading(true);try{const r=await apiRequest('/api/wallet/deposit-address');setTronDepositSaved(r.address||null);setTronLegacyAddress(!!r.legacy_address_present);setTronDeposits(r.deposits||[])}catch(e:any){showNotice('TRON-депозит: '+(e.message||'ошибка загрузки'))}finally{setTronDepositLoading(false)}}
   const saveTronDeposit=async()=>{setTronDepositLoading(true);try{await apiRequest('/api/wallet/deposit-address','POST',{});await loadTronDeposit();showNotice('Индивидуальный TRON-адрес создан и закреплён за твоим UID')}catch(e:any){const code=String(e?.message||'');showNotice(code==='LEGACY_DEPOSIT_ADDRESS'?'Старый адрес требует безопасной миграции. Обратись в поддержку.':(code==='TURNKEY_NOT_CONFIGURED'||code==='TURNKEY_WALLET_ID_NOT_CONFIGURED')?'Turnkey ещё не подключён к серверу.':'Не удалось создать TRON-адрес: '+code)}finally{setTronDepositLoading(false)}}
   const scanTronDeposits=async()=>{setTronDepositScanning(true);try{const r=await apiRequest('/api/wallet/deposit-address/scan','POST',{});setTronDeposits(r.deposits||[]);showNotice('Проверка завершена. Новых подтверждённых переводов: '+Number(r.detected_new||0))}catch(e:any){const code=String(e?.message||'');showNotice(code==='SCAN_TOO_SOON'?'Подожди 15 секунд перед следующей проверкой':code==='TRONGRID_UNAVAILABLE'?'Сеть TRON временно не отвечает. Попробуй позже.':'Не удалось проверить сеть: '+code)}finally{setTronDepositScanning(false)}}
   const loadWalletContacts=async()=>{
