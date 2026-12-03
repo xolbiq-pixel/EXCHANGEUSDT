@@ -136,7 +136,7 @@ CREATE TABLE IF NOT EXISTS ex24_ledger_entries (
   id BIGSERIAL PRIMARY KEY,
   telegram_id TEXT NOT NULL REFERENCES ex24_users(telegram_id) ON DELETE CASCADE,
   reference TEXT NOT NULL UNIQUE,
-  kind TEXT NOT NULL CHECK (kind IN ('deposit','withdrawal_hold','withdrawal_release','withdrawal_complete','internal_transfer_in','internal_transfer_out','p2p_reserve','p2p_release','p2p_refund','p2p_fee','admin_adjustment')),
+  kind TEXT NOT NULL CHECK (kind IN ('deposit','deposit_credit','withdrawal_hold','withdrawal_release','withdrawal_complete','internal_transfer_in','internal_transfer_out','p2p_reserve','p2p_release','p2p_refund','p2p_fee','admin_adjustment')),
   available_delta NUMERIC(24,6) NOT NULL DEFAULT 0,
   held_delta NUMERIC(24,6) NOT NULL DEFAULT 0,
   asset TEXT NOT NULL DEFAULT 'USDT' CHECK (asset='USDT'),
@@ -145,6 +145,8 @@ CREATE TABLE IF NOT EXISTS ex24_ledger_entries (
   CHECK (available_delta <> 0 OR held_delta <> 0)
 );
 CREATE INDEX IF NOT EXISTS ex24_ledger_entries_user_idx ON ex24_ledger_entries(telegram_id,created_at DESC,id DESC);
+ALTER TABLE ex24_ledger_entries DROP CONSTRAINT IF EXISTS ex24_ledger_entries_kind_check;
+ALTER TABLE ex24_ledger_entries ADD CONSTRAINT ex24_ledger_entries_kind_check CHECK (kind IN ('deposit','deposit_credit','withdrawal_hold','withdrawal_release','withdrawal_complete','internal_transfer_in','internal_transfer_out','p2p_reserve','p2p_release','p2p_refund','p2p_fee','admin_adjustment'));
 CREATE TABLE IF NOT EXISTS ex24_wallet_accounts (
   telegram_id TEXT PRIMARY KEY REFERENCES ex24_users(telegram_id) ON DELETE CASCADE,
   test_balance NUMERIC(24,6) NOT NULL DEFAULT 0 CHECK (test_balance >= 0),
@@ -270,6 +272,66 @@ async function postLedgerEntry(client,{telegramId,reference,kind,availableDelta=
   );
   if(!updated.rowCount) throw new Error('LEDGER_INSUFFICIENT_OR_INVALID_BALANCE');
   return {posted:true,account:updated.rows[0]};
+}
+
+
+async function creditConfirmedTronDeposits(telegramId=null,limit=100) {
+  const candidates=await pool.query(
+    `SELECT d.id FROM ex24_tron_deposits d
+     JOIN ex24_tron_deposit_addresses a ON a.telegram_id=d.telegram_id AND a.address=d.address
+     WHERE d.status='detected_uncredited' AND d.event_index IS NOT NULL
+       AND d.transfer_key=d.txid||':'||d.event_index::text
+       AND a.custody_provider='turnkey'
+       AND ($1::text IS NULL OR d.telegram_id=$1)
+     ORDER BY d.detected_at,d.id LIMIT $2`,
+    [telegramId===null?null:String(telegramId),limit]
+  );
+  let credited=0,skipped=0;
+  for(const candidate of candidates.rows) {
+    const client=await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const locked=await client.query(
+        `SELECT d.*,a.custody_provider FROM ex24_tron_deposits d
+         JOIN ex24_tron_deposit_addresses a ON a.telegram_id=d.telegram_id AND a.address=d.address
+         WHERE d.id=$1 FOR UPDATE OF d`,
+        [candidate.id]
+      );
+      if(!locked.rowCount) { await client.query('ROLLBACK'); skipped++; continue; }
+      const deposit=locked.rows[0];
+      if(deposit.status!=='detected_uncredited'||deposit.custody_provider!=='turnkey'||
+         deposit.event_index===null||deposit.transfer_key!==deposit.txid+':'+String(deposit.event_index)) {
+        await client.query('ROLLBACK'); skipped++; continue;
+      }
+      const reference='deposit:'+deposit.txid+':'+String(deposit.event_index);
+      const posted=await postLedgerEntry(client,{
+        telegramId:deposit.telegram_id,
+        reference,
+        kind:'deposit_credit',
+        availableDelta:String(deposit.amount),
+        heldDelta:'0',
+        metadata:{
+          network:'TRON_MAINNET',asset:'USDT',token_standard:'TRC20',
+          contract_address:'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t',
+          txid:deposit.txid,event_index:deposit.event_index,
+          from_address:deposit.from_address,to_address:deposit.address,
+          block_timestamp:deposit.block_timestamp
+        }
+      });
+      const updated=await client.query(
+        "UPDATE ex24_tron_deposits SET status='credited' WHERE id=$1 AND status='detected_uncredited' RETURNING id",
+        [deposit.id]
+      );
+      if(!updated.rowCount) throw new Error('DEPOSIT_STATUS_RACE');
+      await client.query('COMMIT');
+      credited++;
+      if(posted.duplicate) console.warn('TRON_DEPOSIT_LEDGER_DUPLICATE_RECONCILED',reference);
+    } catch(error) {
+      await client.query('ROLLBACK').catch(()=>{});
+      console.error('TRON_DEPOSIT_CREDIT_FAILED',candidate.id,error.message);
+    } finally { client.release(); }
+  }
+  return {credited,skipped,checked:candidates.rowCount};
 }
 
 
@@ -644,7 +706,7 @@ async function route(req, res) {
       const scanResult=await scanTronAddress(user.id,saved.rows[0].address)
       if(!scanResult.ok) return send(res,502,{ok:false,code:'TRONGRID_UNAVAILABLE',message:'Не удалось получить историю TRON. Попробуйте позже.'})
       const deposits=await pool.query("SELECT txid,from_address,amount::text AS amount,block_timestamp,status,detected_at FROM ex24_tron_deposits WHERE telegram_id=$1 ORDER BY detected_at DESC LIMIT 50",[user.id])
-      return send(res,200,{ok:true,network:'TRON_MAINNET',confirmed_only:true,detected_new:scanResult.inserted,identity_unresolved:scanResult.identityUnresolved||0,pages_scanned:scanResult.pagesScanned,pagination_truncated:scanResult.paginationTruncated,automatic_credit:false,deposits:deposits.rows})
+      return send(res,200,{ok:true,network:'TRON_MAINNET',confirmed_only:true,detected_new:scanResult.inserted,identity_unresolved:scanResult.identityUnresolved||0,pages_scanned:scanResult.pagesScanned,pagination_truncated:scanResult.paginationTruncated,automatic_credit:true,credited:scanResult.credited||0,deposits:deposits.rows})
     }
     if (req.method === 'GET' && req.url === '/api/wallet/contacts') {
       const contacts = await pool.query('SELECT u.uid,u.first_name,c.created_at FROM ex24_wallet_contacts c JOIN ex24_users u ON u.telegram_id=c.contact_id WHERE c.owner_id=$1 ORDER BY lower(u.first_name),u.uid',[user.id])
@@ -1441,8 +1503,9 @@ async function scanTronAddress(telegramId,address) {
     if(!fingerprint||transfers.length===0) break;
     if(pagesScanned===maxPages) paginationTruncated=true;
   }
+  const creditResult=await creditConfirmedTronDeposits(String(telegramId),100);
   await pool.query('UPDATE ex24_tron_deposit_addresses SET last_scanned_at=now() WHERE telegram_id=$1',[telegramId]);
-  return {ok:true,inserted,pagesScanned,paginationTruncated,identityUnresolved};
+  return {ok:true,inserted,pagesScanned,paginationTruncated,identityUnresolved,credited:creditResult.credited};
 }
 
 let tronAutoScanRunning=false
@@ -1458,7 +1521,7 @@ async function runTronAutoScan() {
     for(const entry of addresses.rows) {
       try {
         const result=await scanTronAddress(entry.telegram_id,entry.address)
-        if(result.ok) console.log('TRON_AUTO_SCAN_OK',JSON.stringify({telegramId:entry.telegram_id,pages:result.pagesScanned,newDeposits:result.inserted,truncated:result.paginationTruncated}))
+        if(result.ok) console.log('TRON_AUTO_SCAN_OK',JSON.stringify({telegramId:entry.telegram_id,pages:result.pagesScanned,newDeposits:result.inserted,credited:result.credited||0,truncated:result.paginationTruncated}))
         else console.warn('TRON_AUTO_SCAN_FAILED',entry.telegram_id)
       } catch(error) { console.error('TRON_AUTO_SCAN_ERROR',entry.telegram_id,error.message) }
     }
