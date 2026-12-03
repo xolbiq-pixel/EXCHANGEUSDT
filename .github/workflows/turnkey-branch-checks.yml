@@ -1,0 +1,28 @@
+name: Turnkey branch checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [feature/turnkey-tron-custody]
+
+jobs:
+  build-and-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build frontend
+        run: npm run build
+      - name: Check backend syntax
+        run: node --check bot-api.js
+      - name: Check Turnkey module syntax
+        run: node --check turnkey-tron.js
+      - name: Check bootstrap script syntax
+        run: node --check scripts/create-turnkey-wallet.js
