@@ -510,44 +510,10 @@ async function route(req, res) {
       const saved=await pool.query('SELECT address,last_scanned_at FROM ex24_tron_deposit_addresses WHERE telegram_id=$1',[user.id])
       if(!saved.rowCount) return send(res,404,{ok:false,code:'DEPOSIT_ADDRESS_NOT_SET'})
       if(saved.rows[0].last_scanned_at && Date.now()-new Date(saved.rows[0].last_scanned_at).getTime()<15000) return send(res,429,{ok:false,code:'SCAN_TOO_SOON',message:'Повторная проверка доступна через 15 секунд.'})
-      const address=saved.rows[0].address
-      const base=(process.env.TRONGRID_API_BASE_URL||'https://api.trongrid.io').replace(/\/$/,'')
-      const params=new URLSearchParams({only_confirmed:'true',only_to:'true',limit:'200',contract_address:'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'})
-      const headers={accept:'application/json'}
-      if(process.env.TRONGRID_API_KEY) headers['TRON-PRO-API-KEY']=process.env.TRONGRID_API_KEY
-      let fingerprint=null, pagesScanned=0, inserted=0, paginationTruncated=false
-      const maxPages=10
-      while(pagesScanned<maxPages) {
-        const pageParams=new URLSearchParams(params)
-        if(fingerprint) pageParams.set('fingerprint',fingerprint)
-        const response=await fetch(base+'/v1/accounts/'+encodeURIComponent(address)+'/transactions/trc20?'+pageParams.toString(),{headers,signal:AbortSignal.timeout(12000)})
-        if(!response.ok) {
-          console.warn('TRON_DEPOSIT_SCAN_FAILED',response.status)
-          return send(res,502,{ok:false,code:'TRONGRID_UNAVAILABLE',message:'Не удалось получить историю TRON. Попробуйте позже.'})
-        }
-        const payload=await response.json()
-        const transfers=Array.isArray(payload.data)?payload.data:[]
-        pagesScanned++
-        for(const item of transfers) {
-          if(item.type!=='Transfer'||item.to!==address||item.token_info?.address!=='TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'||item.success===false) continue
-          if(!/^[0-9]+$/.test(String(item.value||''))) continue
-          const decimals=Number(item.token_info?.decimals)
-          if(!Number.isInteger(decimals)||decimals<0||decimals>18||!item.transaction_id) continue
-          const amount=Number(item.value)/Math.pow(10,decimals)
-          if(!Number.isFinite(amount)||amount<=0) continue
-          const result=await pool.query(
-            "INSERT INTO ex24_tron_deposits(telegram_id,address,txid,from_address,amount,block_timestamp) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(txid) DO NOTHING RETURNING id",
-            [user.id,address,String(item.transaction_id),String(item.from||''),amount,Number(item.block_timestamp)||null]
-          )
-          inserted+=result.rowCount
-        }
-        fingerprint=payload.meta?.fingerprint||null
-        if(!fingerprint||transfers.length===0) break
-        if(pagesScanned===maxPages) paginationTruncated=true
-      }
-      await pool.query('UPDATE ex24_tron_deposit_addresses SET last_scanned_at=now() WHERE telegram_id=$1',[user.id])
+      const scanResult=await scanTronAddress(user.id,saved.rows[0].address)
+      if(!scanResult.ok) return send(res,502,{ok:false,code:'TRONGRID_UNAVAILABLE',message:'Не удалось получить историю TRON. Попробуйте позже.'})
       const deposits=await pool.query("SELECT txid,from_address,amount::text AS amount,block_timestamp,status,detected_at FROM ex24_tron_deposits WHERE telegram_id=$1 ORDER BY detected_at DESC LIMIT 50",[user.id])
-      return send(res,200,{ok:true,network:'TRON_MAINNET',confirmed_only:true,detected_new:inserted,pages_scanned:pagesScanned,pagination_truncated:paginationTruncated,automatic_credit:false,deposits:deposits.rows})
+      return send(res,200,{ok:true,network:'TRON_MAINNET',confirmed_only:true,detected_new:scanResult.inserted,pages_scanned:scanResult.pagesScanned,pagination_truncated:scanResult.paginationTruncated,automatic_credit:false,deposits:deposits.rows})
     }
     if (req.method === 'GET' && req.url === '/api/wallet/contacts') {
       const contacts = await pool.query('SELECT u.uid,u.first_name,c.created_at FROM ex24_wallet_contacts c JOIN ex24_users u ON u.telegram_id=c.contact_id WHERE c.owner_id=$1 ORDER BY lower(u.first_name),u.uid',[user.id])
@@ -1180,6 +1146,78 @@ async function route(req, res) {
   }
 }
 
+async function scanTronAddress(telegramId,address) {
+  const base=(process.env.TRONGRID_API_BASE_URL||'https://api.trongrid.io').replace(/\/$/,'')
+  const contract='TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'
+  const params=new URLSearchParams({only_confirmed:'true',only_to:'true',limit:'200',contract_address:contract})
+  const headers={accept:'application/json'}
+  if(process.env.TRONGRID_API_KEY) headers['TRON-PRO-API-KEY']=process.env.TRONGRID_API_KEY
+  let fingerprint=null,pagesScanned=0,inserted=0,paginationTruncated=false
+  const maxPages=10
+  while(pagesScanned<maxPages) {
+    const pageParams=new URLSearchParams(params)
+    if(fingerprint) pageParams.set('fingerprint',fingerprint)
+    const response=await fetch(base+'/v1/accounts/'+encodeURIComponent(address)+'/transactions/trc20?'+pageParams.toString(),{headers,signal:AbortSignal.timeout(12000)})
+    if(!response.ok) {
+      console.warn('TRON_DEPOSIT_SCAN_FAILED',response.status)
+      return {ok:false,inserted,pagesScanned,paginationTruncated}
+    }
+    const payload=await response.json()
+    const transfers=Array.isArray(payload.data)?payload.data:[]
+    pagesScanned++
+    for(const item of transfers) {
+      if(item.type!=='Transfer'||item.to!==address||item.token_info?.address!==contract||item.success===false) continue
+      if(!/^[0-9]+$/.test(String(item.value||''))) continue
+      const decimals=Number(item.token_info?.decimals)
+      if(!Number.isInteger(decimals)||decimals<0||decimals>18||!item.transaction_id) continue
+      const amount=Number(item.value)/Math.pow(10,decimals)
+      if(!Number.isFinite(amount)||amount<=0) continue
+      const result=await pool.query(
+        "INSERT INTO ex24_tron_deposits(telegram_id,address,txid,from_address,amount,block_timestamp) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(txid) DO NOTHING RETURNING id",
+        [telegramId,address,String(item.transaction_id),String(item.from||''),amount,Number(item.block_timestamp)||null]
+      )
+      inserted+=result.rowCount
+    }
+    fingerprint=payload.meta?.fingerprint||null
+    if(!fingerprint||transfers.length===0) break
+    if(pagesScanned===maxPages) paginationTruncated=true
+  }
+  await pool.query('UPDATE ex24_tron_deposit_addresses SET last_scanned_at=now() WHERE telegram_id=$1',[telegramId])
+  return {ok:true,inserted,pagesScanned,paginationTruncated}
+}
+
+let tronAutoScanRunning=false
+async function runTronAutoScan() {
+  if(!pool||tronAutoScanRunning) return
+  tronAutoScanRunning=true
+  let lockClient=null
+  try {
+    lockClient=await pool.connect()
+    const lock=await lockClient.query('SELECT pg_try_advisory_lock($1) AS locked',[824202614])
+    if(!lock.rows[0]?.locked) return
+    const addresses=await pool.query('SELECT telegram_id,address FROM ex24_tron_deposit_addresses ORDER BY id')
+    for(const entry of addresses.rows) {
+      try {
+        const result=await scanTronAddress(entry.telegram_id,entry.address)
+        if(result.ok) console.log('TRON_AUTO_SCAN_OK',JSON.stringify({telegramId:entry.telegram_id,pages:result.pagesScanned,newDeposits:result.inserted,truncated:result.paginationTruncated}))
+        else console.warn('TRON_AUTO_SCAN_FAILED',entry.telegram_id)
+      } catch(error) { console.error('TRON_AUTO_SCAN_ERROR',entry.telegram_id,error.message) }
+    }
+  } catch(error) { console.error('TRON_AUTO_SCAN_LOOP_ERROR',error.message) }
+  finally {
+    if(lockClient) {
+      try { await lockClient.query('SELECT pg_advisory_unlock($1)',[824202614]) } catch {}
+      lockClient.release()
+    }
+    tronAutoScanRunning=false
+  }
+}
+function startTronAutoScanner() {
+  if(!pool) return
+  setInterval(()=>{void runTronAutoScan()},60000).unref?.()
+  setTimeout(()=>{void runTronAutoScan()},5000).unref?.()
+}
+
 async function expireP2POrders() {
   if (!pool) return
   const client = await pool.connect()
@@ -1209,7 +1247,7 @@ const server = http.createServer((req,res) => { void route(req,res) })
 server.listen(PORT, '0.0.0.0', async () => {
   console.log(`EX24 Telegram API listening on ${PORT}`)
   if (pool) {
-    try { await pool.query(schema); console.log('EX24_DATABASE_READY') }
+    try { await pool.query(schema); console.log('EX24_DATABASE_READY'); startTronAutoScanner() }
     catch (error) { console.error('EX24_DATABASE_INIT_FAILED', error.message) }
   } else console.warn('DATABASE_URL missing; persistent API routes disabled')
   try {
