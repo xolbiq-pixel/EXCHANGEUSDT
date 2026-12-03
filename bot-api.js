@@ -658,13 +658,13 @@ async function route(req, res) {
     }
     if (req.method === 'POST' && req.url === '/api/wallet/ledger/transfer') {
       const b=await readBody(req);
-      const rawAmount=String(b.amount??'').trim().replace(/\\s/g,'').replace(',','.');
+      const rawAmount=String(b.amount??'').trim().replace(/\s/g,'').replace(',','.');
       const targetUid=Number(b.uid), transferId=String(b.transfer_id||'');
-      if(!/^(?:0|[1-9]\\d{0,5})(?:\\.\\d{1,6})?$/.test(rawAmount) || Number(rawAmount)<=0 ||
+      if(!/^(?:0|[1-9]\d{0,5})(?:\.\d{1,6})?$/.test(rawAmount) || Number(rawAmount)<=0 ||
          !Number.isSafeInteger(targetUid)||targetUid<1||!/^[A-Za-z0-9_-]{16,80}$/.test(transferId)) {
         return send(res,400,{ok:false,code:'INVALID_LEDGER_TRANSFER'});
       }
-      const amount=rawAmount.includes('.')?rawAmount.replace(/0+$/,'').replace(/\\.$/,''):rawAmount;
+      const amount=rawAmount.includes('.')?rawAmount.replace(/0+$/,'').replace(/\.$/,''):rawAmount;
       const client=await pool.connect();
       try {
         await client.query('BEGIN');
@@ -695,9 +695,9 @@ async function route(req, res) {
         await client.query('COMMIT');
         const senderBalance=balances.rows.find(x=>x.telegram_id===user.id)?.available||'0';
         if(out.posted||incoming.posted) {
-          try { await telegram('sendMessage',{chat_id:recipientId,text:'💸 ZENVEX · ВНУТРЕННИЙ ПЕРЕВОД\\n\\nВам зачислено '+amount+' USDT.\\nUID отправителя: '+String(user.uid)+'.'}); }
+          try { await telegram('sendMessage',{chat_id:recipientId,text:'💸 ZENVEX · ВНУТРЕННИЙ ПЕРЕВОД\n\nВам зачислено '+amount+' USDT.\nUID отправителя: '+String(user.uid)+'.'}); }
           catch(error) { console.warn('LEDGER_TRANSFER_NOTIFY_FAILED',recipientId,error.message); }
-          try { await telegram('sendMessage',{chat_id:user.id,text:'✅ ZENVEX · ПЕРЕВОД ВЫПОЛНЕН\\n\\nВы отправили '+amount+' USDT пользователю UID '+targetUid+'.'}); }
+          try { await telegram('sendMessage',{chat_id:user.id,text:'✅ ZENVEX · ПЕРЕВОД ВЫПОЛНЕН\n\nВы отправили '+amount+' USDT пользователю UID '+targetUid+'.'}); }
           catch(error) { console.warn('LEDGER_TRANSFER_SENDER_NOTIFY_FAILED',user.id,error.message); }
         }
         return send(res,200,{ok:true,duplicate:!out.posted&&!incoming.posted,balance:senderBalance,recipient_uid:targetUid,amount});
