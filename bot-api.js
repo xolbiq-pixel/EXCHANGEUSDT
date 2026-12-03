@@ -1008,16 +1008,21 @@ async function route(req, res) {
         const amount = Number(order.escrow_amount)
         let fee = 0, finalStatus = 'cancelled', message = ''
         if (winner === 'buyer') {
-          const feeRate = Number(order.fee_rate || 0.002)
-          fee = Number((Number(order.amount)*feeRate).toFixed(6))
-          const buyerCredit = Number((amount-fee).toFixed(6))
-          if (buyerCredit < 0) { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'INVALID_APPEAL_AMOUNT'}) }
-          await client.query("INSERT INTO ex24_users (telegram_id,first_name,role) VALUES ($1,'Владелец ZENVEX','superadmin') ON CONFLICT (telegram_id) DO UPDATE SET role='superadmin'",[OWNER_ID])
-          await client.query('INSERT INTO ex24_wallet_accounts(telegram_id) VALUES($1),($2) ON CONFLICT(telegram_id) DO NOTHING',[order.buyer_id,OWNER_ID])
-          const feeRecord = await client.query('INSERT INTO ex24_p2p_fees(order_id,amount) VALUES($1,$2) ON CONFLICT(order_id) DO NOTHING RETURNING id',[order.id,fee])
-          if (!feeRecord.rowCount) { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'ORDER_FEE_ALREADY_POSTED'}) }
-          await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.buyer_id,buyerCredit])
-          if (fee>0) await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[OWNER_ID,fee])
+          if(order.escrow_provider==='ledger_v1') {
+            fee=await settleLedgerP2POrder(client,order);
+          } else {
+            const feeRate = Number(order.fee_rate || 0.002)
+            fee = Number((Number(order.amount)*feeRate).toFixed(6))
+            const buyerCredit = Number((amount-fee).toFixed(6))
+            if (buyerCredit < 0) { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'INVALID_APPEAL_AMOUNT'}) }
+            await client.query("INSERT INTO ex24_users (telegram_id,first_name,role) VALUES ($1,'Владелец ZENVEX','superadmin') ON CONFLICT (telegram_id) DO UPDATE SET role='superadmin'",[OWNER_ID])
+            await client.query('INSERT INTO ex24_wallet_accounts(telegram_id) VALUES($1),($2) ON CONFLICT(telegram_id) DO NOTHING',[order.buyer_id,OWNER_ID])
+            const feeRecord = await client.query('INSERT INTO ex24_p2p_fees(order_id,amount) VALUES($1,$2) ON CONFLICT(order_id) DO NOTHING RETURNING id',[order.id,fee])
+            if (!feeRecord.rowCount) { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'ORDER_FEE_ALREADY_POSTED'}) }
+            await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.buyer_id,buyerCredit])
+            if (fee>0) await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[OWNER_ID,fee])
+  
+          }
           finalStatus = 'completed'
           message = 'Апелляция рассмотрена главным администратором в пользу покупателя. Зарезервированные USDT перечислены покупателю за вычетом комиссии биржи.'
         } else {
@@ -1214,22 +1219,31 @@ async function route(req, res) {
           updated = await client.query("UPDATE ex24_orders SET status='paid',updated_at=now() WHERE id=$1 RETURNING *",[order.id])
         } else if (action === 'complete' && user.id === order.seller_id && order.status === 'paid' && !order.cancel_requested_at) {
           if (order.escrow_status !== 'held' || Number(order.escrow_amount) < Number(order.amount)) { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'ESCROW_NOT_HELD'}) }
-          const feeRate = Number(order.fee_rate || 0.002)
-          const fee = Number((Number(order.amount)*feeRate).toFixed(6))
-          const buyerCredit = Number((Number(order.amount)-fee).toFixed(6))
-          // The platform fee belongs only to the configured project owner, never to all staff accounts.
-          await client.query("INSERT INTO ex24_users (telegram_id,first_name,role) VALUES ($1,'Владелец ZENVEX','superadmin') ON CONFLICT (telegram_id) DO UPDATE SET role='superadmin'",[OWNER_ID])
-          await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1),($2) ON CONFLICT (telegram_id) DO NOTHING',[order.buyer_id,OWNER_ID])
-          const feeRecord = await client.query('INSERT INTO ex24_p2p_fees(order_id,amount) VALUES($1,$2) ON CONFLICT (order_id) DO NOTHING RETURNING id',[order.id,fee])
-          if (!feeRecord.rowCount) { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'ORDER_FEE_ALREADY_POSTED'}) }
-          await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.buyer_id,buyerCredit])
-          if (fee > 0) await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[OWNER_ID,fee])
+          let fee
+          if(order.escrow_provider==='ledger_v1') {
+            fee=await settleLedgerP2POrder(client,order);
+          } else {
+            const feeRate = Number(order.fee_rate || 0.002)
+            const fee = Number((Number(order.amount)*feeRate).toFixed(6))
+            const buyerCredit = Number((Number(order.amount)-fee).toFixed(6))
+            // The platform fee belongs only to the configured project owner, never to all staff accounts.
+            await client.query("INSERT INTO ex24_users (telegram_id,first_name,role) VALUES ($1,'Владелец ZENVEX','superadmin') ON CONFLICT (telegram_id) DO UPDATE SET role='superadmin'",[OWNER_ID])
+            await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1),($2) ON CONFLICT (telegram_id) DO NOTHING',[order.buyer_id,OWNER_ID])
+            const feeRecord = await client.query('INSERT INTO ex24_p2p_fees(order_id,amount) VALUES($1,$2) ON CONFLICT (order_id) DO NOTHING RETURNING id',[order.id,fee])
+            if (!feeRecord.rowCount) { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'ORDER_FEE_ALREADY_POSTED'}) }
+            await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.buyer_id,buyerCredit])
+            if (fee > 0) await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[OWNER_ID,fee])
+  
+          }
           await client.query("UPDATE ex24_orders SET escrow_status='released',fee_amount=$2 WHERE id=$1",[order.id,fee])
           updated = await client.query("UPDATE ex24_orders SET status='completed',updated_at=now() WHERE id=$1 RETURNING *",[order.id])
         } else if (action === 'cancel' && user.id === order.buyer_id && ['created','accepted'].includes(order.status) && !order.cancel_requested_at) {
           if (order.escrow_status==='held' && Number(order.escrow_amount)>0) {
-            await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[order.seller_id])
-            await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.seller_id,order.escrow_amount])
+            if(order.escrow_provider==='ledger_v1') await refundLedgerP2POrder(client,order);
+            else {
+              await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[order.seller_id])
+              await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.seller_id,order.escrow_amount])
+            }
           }
           await client.query("UPDATE ex24_offers SET available_amount=available_amount+$1,status=CASE WHEN deleted_at IS NULL THEN 'active' ELSE status END WHERE id=$2",[order.amount,order.offer_id])
           await client.query("UPDATE ex24_orders SET escrow_status=CASE WHEN escrow_status='held' THEN 'refunded' ELSE escrow_status END WHERE id=$1",[order.id])
@@ -1242,8 +1256,11 @@ async function route(req, res) {
           notify={to:otherId,text:'⚠️ ZENVEX · Запрос отмены ордера №'+order.id+'\nКонтрагент запросил отмену сделки. Открой ордер в мини-приложении и подтверди или отклони запрос. При отсутствии ответа ордер автоматически отменится через 24 часа.'}
         } else if (action === 'cancel_approve' && [order.buyer_id,order.seller_id].includes(user.id) && user.id !== order.cancel_requested_by && ['accepted','paid'].includes(order.status) && order.cancel_requested_at) {
           if (order.escrow_status==='held' && Number(order.escrow_amount)>0) {
-            await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[order.seller_id])
-            await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.seller_id,order.escrow_amount])
+            if(order.escrow_provider==='ledger_v1') await refundLedgerP2POrder(client,order);
+            else {
+              await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[order.seller_id])
+              await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.seller_id,order.escrow_amount])
+            }
           }
           await client.query("UPDATE ex24_offers SET available_amount=available_amount+$1,status=CASE WHEN deleted_at IS NULL THEN 'active' ELSE status END WHERE id=$2",[order.amount,order.offer_id])
           await client.query("UPDATE ex24_orders SET escrow_status=CASE WHEN escrow_status='held' THEN 'refunded' ELSE escrow_status END WHERE id=$1",[order.id])
