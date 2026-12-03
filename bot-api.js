@@ -548,6 +548,19 @@ async function route(req, res) {
       const inOrders = Number(escrow.rows[0]?.in_orders||0)
       return send(res,200,{ok:true,network:'SIMULATOR',asset:'TEST USDT',uid:account.rows[0]?.uid,balance:available.toFixed(6),available_balance:available.toFixed(6),in_orders:inOrders.toFixed(6),total_balance:(available+inOrders).toFixed(6),transactions:history.rows})
     }
+    if (req.method === 'GET' && req.url === '/api/wallet/ledger') {
+      const [account,entries]=await Promise.all([
+        pool.query('SELECT available::text,held::text,updated_at FROM ex24_ledger_accounts WHERE telegram_id=$1',[user.id]),
+        pool.query('SELECT id,reference,kind,available_delta::text AS available_delta,held_delta::text AS held_delta,metadata,created_at FROM ex24_ledger_entries WHERE telegram_id=$1 ORDER BY id DESC LIMIT 100',[user.id])
+      ]);
+      return send(res,200,{
+        ok:true,asset:'USDT',ledger_version:1,
+        available_balance:account.rows[0]?.available||'0.000000',
+        held_balance:account.rows[0]?.held||'0.000000',
+        updated_at:account.rows[0]?.updated_at||null,
+        entries:entries.rows
+      });
+    }
     if (req.method === 'GET' && req.url === '/api/wallet/deposit-address') {
       const address = await pool.query('SELECT address,network,created_at,custody_provider,derivation_index FROM ex24_tron_deposit_addresses WHERE telegram_id=$1',[user.id])
       const deposits = await pool.query("SELECT txid,from_address,amount::text AS amount,block_timestamp,status,detected_at FROM ex24_tron_deposits WHERE telegram_id=$1 ORDER BY detected_at DESC LIMIT 50",[user.id])
