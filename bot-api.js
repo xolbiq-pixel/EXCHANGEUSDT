@@ -625,15 +625,27 @@ async function route(req, res) {
     const user = await authenticate(req)
     if (req.method === 'GET' && req.url === '/api/me') return send(res, 200, { ok: true, user })
     if (req.method === 'GET' && req.url === '/api/wallet') {
+      const ledgerMode=process.env.EX24_LEDGER_WALLET_ENABLED==='true' && process.env.EX24_P2P_LEDGER_ENABLED==='true';
+      if(ledgerMode) {
+        const [account,escrow,profile]=await Promise.all([
+          pool.query('SELECT available::text,held::text FROM ex24_ledger_accounts WHERE telegram_id=$1',[user.id]),
+          pool.query("SELECT COALESCE(SUM(escrow_amount),0)::text AS in_orders FROM ex24_orders WHERE seller_id=$1 AND escrow_status='held' AND escrow_provider='ledger_v1'",[user.id]),
+          pool.query('SELECT uid FROM ex24_users WHERE telegram_id=$1',[user.id])
+        ]);
+        const available=account.rows[0]?.available||'0.000000';
+        const held=account.rows[0]?.held||'0.000000';
+        const inOrders=escrow.rows[0]?.in_orders||'0.000000';
+        return send(res,200,{ok:true,ledger_mode:true,network:'TRON_MAINNET',asset:'USDT',uid:profile.rows[0]?.uid,balance:available,available_balance:available,in_orders:inOrders,held_balance:held,total_balance:(Number(available)+Number(held)).toFixed(6)});
+      }
       await pool.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[user.id])
       const [account, history, escrow] = await Promise.all([
         pool.query('SELECT w.test_balance::text AS test_balance,u.uid FROM ex24_wallet_accounts w JOIN ex24_users u ON u.telegram_id=w.telegram_id WHERE w.telegram_id=$1',[user.id]),
         pool.query('SELECT id,kind,amount::text AS amount,status,destination,note,created_at FROM ex24_wallet_transactions WHERE telegram_id=$1 ORDER BY created_at DESC,id DESC LIMIT 50',[user.id]),
-        pool.query("SELECT COALESCE(SUM(escrow_amount),0)::text AS in_orders FROM ex24_orders WHERE seller_id=$1 AND escrow_status='held'",[user.id])
+        pool.query("SELECT COALESCE(SUM(escrow_amount),0)::text AS in_orders FROM ex24_orders WHERE seller_id=$1 AND escrow_status='held' AND escrow_provider='legacy_test'",[user.id])
       ])
       const available = Number(account.rows[0]?.test_balance||0)
       const inOrders = Number(escrow.rows[0]?.in_orders||0)
-      return send(res,200,{ok:true,network:'SIMULATOR',asset:'TEST USDT',uid:account.rows[0]?.uid,balance:available.toFixed(6),available_balance:available.toFixed(6),in_orders:inOrders.toFixed(6),total_balance:(available+inOrders).toFixed(6),transactions:history.rows})
+      return send(res,200,{ok:true,ledger_mode:false,network:'SIMULATOR',asset:'TEST USDT',uid:account.rows[0]?.uid,balance:available.toFixed(6),available_balance:available.toFixed(6),in_orders:inOrders.toFixed(6),total_balance:(available+inOrders).toFixed(6),transactions:history.rows})
     }
     if (req.method === 'GET' && req.url === '/api/wallet/ledger') {
       const [account,entries]=await Promise.all([
@@ -651,7 +663,7 @@ async function route(req, res) {
     if (req.method === 'GET' && req.url === '/api/wallet/deposit-address') {
       const address = await pool.query('SELECT address,network,created_at,custody_provider,derivation_index FROM ex24_tron_deposit_addresses WHERE telegram_id=$1',[user.id])
       const deposits = await pool.query("SELECT txid,from_address,amount::text AS amount,block_timestamp,status,detected_at FROM ex24_tron_deposits WHERE telegram_id=$1 ORDER BY detected_at DESC LIMIT 50",[user.id])
-      return send(res,200,{ok:true,network:'TRON_MAINNET',asset:'USDT TRC20',address:address.rows[0]?.custody_provider==='turnkey'?address.rows[0]:null,legacy_address_present:!!address.rows[0]&&address.rows[0].custody_provider!=='turnkey',deposits:deposits.rows,automatic_credit:false})
+      return send(res,200,{ok:true,network:'TRON_MAINNET',asset:'USDT TRC20',address:address.rows[0]?.custody_provider==='turnkey'?address.rows[0]:null,legacy_address_present:!!address.rows[0]&&address.rows[0].custody_provider!=='turnkey',deposits:deposits.rows,automatic_credit:true})
     }
     if (req.method === 'POST' && req.url === '/api/wallet/deposit-address') {
       const client=await pool.connect()
@@ -667,7 +679,7 @@ async function route(req, res) {
           if(saved.custody_provider!=='turnkey'||saved.derivation_index===null) {
             return send(res,409,{ok:false,code:'LEGACY_DEPOSIT_ADDRESS',message:'Для этого UID уже сохранён старый адрес. Нельзя автоматически заменить его: сначала нужна безопасная миграция.'})
           }
-          return send(res,200,{ok:true,address:saved,unchanged:true,automatic_credit:false})
+          return send(res,200,{ok:true,address:saved,unchanged:true,automatic_credit:true})
         }
 
         // PostgreSQL sequences are atomic; gaps after failed Turnkey requests are safe.
@@ -681,9 +693,9 @@ async function route(req, res) {
         if(!saved.rowCount) {
           const raced=await client.query('SELECT address,network,created_at,custody_provider,derivation_index FROM ex24_tron_deposit_addresses WHERE telegram_id=$1',[user.id])
           if(!raced.rowCount) throw new Error('DEPOSIT_ADDRESS_SAVE_FAILED')
-          return send(res,200,{ok:true,address:raced.rows[0],unchanged:true,automatic_credit:false})
+          return send(res,200,{ok:true,address:raced.rows[0],unchanged:true,automatic_credit:true})
         }
-        return send(res,201,{ok:true,address:saved.rows[0],automatic_credit:false})
+        return send(res,201,{ok:true,address:saved.rows[0],automatic_credit:true})
       } catch(error) {
         if(error.message==='TURNKEY_NOT_CONFIGURED'||error.message==='TURNKEY_WALLET_ID_NOT_CONFIGURED') {
           console.error('TURNKEY_NOT_CONFIGURED',error.missing||['TURNKEY_WALLET_ID'])
@@ -1232,7 +1244,7 @@ async function route(req, res) {
         if (amount < Number(offer.min_amount) || amount > Number(offer.max_amount) || amount > Number(offer.available_amount)) { await client.query('ROLLBACK'); return send(res, 400, { ok: false, code: 'AMOUNT_OUT_OF_RANGE' }) }
         const buyer = offer.side === 'sell' ? user.id : offer.owner_id
         const seller = offer.side === 'sell' ? offer.owner_id : user.id
-        const useLedgerEscrow=process.env.EX24_P2P_LEDGER_ENABLED==='true';
+        const useLedgerEscrow=process.env.EX24_LEDGER_WALLET_ENABLED==='true' && process.env.EX24_P2P_LEDGER_ENABLED==='true';
         let created;
         if(useLedgerEscrow) {
           created=await client.query("INSERT INTO ex24_orders (offer_id,buyer_id,seller_id,amount,price,status,expires_at,fee_rate,escrow_amount,escrow_status,escrow_provider) VALUES ($1,$2,$3,$4,$5,'accepted',now()+interval '45 minutes',0.002,$4,'held','ledger_v1') RETURNING *",[offerId,buyer,seller,amount,offer.price]);
