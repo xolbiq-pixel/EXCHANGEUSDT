@@ -1193,7 +1193,7 @@ async function route(req, res) {
           catch(error) { console.warn('NEW_ORDER_NOTIFY_FAILED',recipient.id,error.message) }
         }
         return send(res, 201, { ok: true, order: created.rows[0], wallet: sellerWallet?.rows?.[0] ? {available_balance:sellerWallet.rows[0].available_balance,in_orders:sellerWallet.rows[0].in_orders,total_balance:(Number(sellerWallet.rows[0].available_balance)+Number(sellerWallet.rows[0].in_orders)).toFixed(6)} : null, notice: 'Тестовые USDT списаны с доступного баланса продавца и зарезервированы в ордере. RUB переводятся напрямую между участниками; реальные USDT-переводы не подключены.' })
-      } catch (error) { await client.query('ROLLBACK'); throw error } finally { client.release() }
+      } catch (error) { await client.query('ROLLBACK'); if(error.message==='LEDGER_INSUFFICIENT_OR_INVALID_BALANCE') return send(res,409,{ok:false,code:'INSUFFICIENT_SELLER_LEDGER_BALANCE',message:'У продавца недостаточно доступных USDT для резерва ордера.'}); throw error } finally { client.release() }
     }
     const orderMessagesMatch = req.url.match(/^\/api\/orders\/(\d+)\/messages$/)
     if (orderMessagesMatch && ['GET','POST'].includes(req.method)) {
