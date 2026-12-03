@@ -1169,10 +1169,19 @@ async function route(req, res) {
         if (amount < Number(offer.min_amount) || amount > Number(offer.max_amount) || amount > Number(offer.available_amount)) { await client.query('ROLLBACK'); return send(res, 400, { ok: false, code: 'AMOUNT_OUT_OF_RANGE' }) }
         const buyer = offer.side === 'sell' ? user.id : offer.owner_id
         const seller = offer.side === 'sell' ? offer.owner_id : user.id
-        await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[seller])
-        const reserved = await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance-$2,updated_at=now() WHERE telegram_id=$1 AND test_balance >= $2 RETURNING test_balance::text',[seller,amount])
-        if (!reserved.rowCount) { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'INSUFFICIENT_SELLER_BALANCE',message:'У продавца недостаточно USDT на тестовом балансе для резерва ордера.'}) }
-        const created = await client.query("INSERT INTO ex24_orders (offer_id,buyer_id,seller_id,amount,price,status,expires_at,fee_rate,escrow_amount,escrow_status,escrow_provider) VALUES ($1,$2,$3,$4,$5,'accepted',now()+interval '45 minutes',0.002,$4,'held','legacy_test') RETURNING *", [offerId,buyer,seller,amount,offer.price])
+        const useLedgerEscrow=process.env.EX24_P2P_LEDGER_ENABLED==='true';
+        let created;
+        if(useLedgerEscrow) {
+          created=await client.query("INSERT INTO ex24_orders (offer_id,buyer_id,seller_id,amount,price,status,expires_at,fee_rate,escrow_amount,escrow_status,escrow_provider) VALUES ($1,$2,$3,$4,$5,'accepted',now()+interval '45 minutes',0.002,$4,'held','ledger_v1') RETURNING *",[offerId,buyer,seller,amount,offer.price]);
+          await client.query('INSERT INTO ex24_ledger_accounts(telegram_id) VALUES($1) ON CONFLICT(telegram_id) DO NOTHING',[seller]);
+          const amountText=amount.toFixed(6);
+          await postLedgerEntry(client,{telegramId:seller,reference:'p2p:'+created.rows[0].id+':reserve',kind:'p2p_reserve',availableDelta:'-'+amountText,heldDelta:amountText,metadata:{order_id:String(created.rows[0].id),offer_id:String(offerId)}});
+        } else {
+          await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[seller]);
+          const reserved=await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance-$2,updated_at=now() WHERE telegram_id=$1 AND test_balance >= $2 RETURNING test_balance::text',[seller,amount]);
+          if(!reserved.rowCount){await client.query('ROLLBACK');return send(res,409,{ok:false,code:'INSUFFICIENT_SELLER_BALANCE',message:'У продавца недостаточно USDT на тестовом балансе для резерва ордера.'})}
+          created=await client.query("INSERT INTO ex24_orders (offer_id,buyer_id,seller_id,amount,price,status,expires_at,fee_rate,escrow_amount,escrow_status,escrow_provider) VALUES ($1,$2,$3,$4,$5,'accepted',now()+interval '45 minutes',0.002,$4,'held','legacy_test') RETURNING *",[offerId,buyer,seller,amount,offer.price]);
+        }
         await client.query("UPDATE ex24_offers SET available_amount=available_amount-$1, status=CASE WHEN available_amount-$1=0 THEN 'closed' ELSE status END WHERE id=$2", [amount,offerId])
         await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[created.rows[0].id,user.id,'Ордер автоматически открыт. На оплату отведено 45 минут с момента создания. USDT продавца списаны с доступного тестового баланса и зарезервированы до завершения или отмены ордера.'])
         const sellerWallet = seller===user.id ? await client.query(`SELECT w.test_balance::text AS available_balance,COALESCE((SELECT SUM(escrow_amount) FROM ex24_orders WHERE seller_id=$1 AND escrow_status='held'),0)::text AS in_orders FROM ex24_wallet_accounts w WHERE w.telegram_id=$1`,[seller]) : null
