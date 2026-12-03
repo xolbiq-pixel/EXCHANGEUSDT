@@ -92,9 +92,9 @@ CREATE TABLE IF NOT EXISTS ex24_orders (
 ALTER TABLE ex24_orders DROP CONSTRAINT IF EXISTS ex24_orders_status_check;
 ALTER TABLE ex24_orders ADD CONSTRAINT ex24_orders_status_check CHECK (status IN ('created','accepted','paid','completed','cancelled','disputed'));
 ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ;
-ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS fee_rate NUMERIC(8,6) NOT NULL DEFAULT 0.002;
-ALTER TABLE ex24_orders ALTER COLUMN fee_rate SET DEFAULT 0.002;
-UPDATE ex24_orders SET fee_rate=0.002 WHERE status NOT IN ('completed','cancelled');
+ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS fee_rate NUMERIC(8,6) NOT NULL DEFAULT 0.001;
+ALTER TABLE ex24_orders ALTER COLUMN fee_rate SET DEFAULT 0.001;
+UPDATE ex24_orders SET fee_rate=0.001 WHERE status NOT IN ('completed','cancelled');
 ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS fee_amount NUMERIC(18,6) NOT NULL DEFAULT 0;
 ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS escrow_amount NUMERIC(18,6) NOT NULL DEFAULT 0;
 ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS escrow_status TEXT NOT NULL DEFAULT 'none';
@@ -338,7 +338,7 @@ async function creditConfirmedTronDeposits(telegramId=null,limit=100) {
 
 async function settleLedgerP2POrder(client,order) {
   const amount=String(order.escrow_amount||order.amount);
-  const feeResult=await client.query('SELECT round($1::numeric*$2::numeric,6)::text AS fee',[String(order.amount),String(order.fee_rate||'0.002')]);
+  const feeResult=await client.query('SELECT round($1::numeric*$2::numeric,6)::text AS fee',[String(order.amount),String(order.fee_rate||'0.001')]);
   const fee=feeResult.rows[0].fee;
   const buyerCreditResult=await client.query('SELECT ($1::numeric-$2::numeric)::text AS credit',[amount,fee]);
   const buyerCredit=buyerCreditResult.rows[0].credit;
@@ -741,6 +741,7 @@ async function route(req, res) {
       return send(res,200,{ok:true,deleted:!!removed.rowCount})
     }
     if (req.method === 'POST' && req.url === '/api/wallet/test-credit') {
+      if(process.env.EX24_LEDGER_WALLET_ENABLED==='true'&&process.env.EX24_P2P_LEDGER_ENABLED==='true') return send(res,409,{ok:false,code:'LEGACY_WALLET_DISABLED'});
       const b=await readBody(req), amount=safeNumber(b.amount)
       if(amount>1000) return send(res,400,{ok:false,code:'TEST_CREDIT_LIMIT',message:'Максимум 1000 тестовых USDT за операцию'})
       const client=await pool.connect()
@@ -755,6 +756,7 @@ async function route(req, res) {
       } catch(error) { await client.query('ROLLBACK'); throw error } finally { client.release() }
     }
     if (req.method === 'POST' && req.url === '/api/wallet/test-withdraw') {
+      if(process.env.EX24_LEDGER_WALLET_ENABLED==='true'&&process.env.EX24_P2P_LEDGER_ENABLED==='true') return send(res,409,{ok:false,code:'LEGACY_WALLET_DISABLED'});
       const b=await readBody(req), amount=safeNumber(b.amount), destination=String(b.destination||'').trim()
       if(amount>100000 || destination.length<8 || destination.length>128) return send(res,400,{ok:false,code:'INVALID_TEST_WITHDRAWAL'})
       const client=await pool.connect()
@@ -769,6 +771,7 @@ async function route(req, res) {
       } catch(error) { await client.query('ROLLBACK'); throw error } finally { client.release() }
     }
     if (req.method === 'POST' && req.url === '/api/wallet/ledger/transfer') {
+      if(process.env.EX24_LEDGER_WALLET_ENABLED!=='true'||process.env.EX24_P2P_LEDGER_ENABLED!=='true') return send(res,503,{ok:false,code:'LEDGER_DISABLED'});
       const b=await readBody(req);
       const rawAmount=String(b.amount??'').trim().replace(/\s/g,'').replace(',','.');
       const targetUid=Number(b.uid), transferId=String(b.transfer_id||'');
@@ -821,6 +824,7 @@ async function route(req, res) {
       } finally { client.release(); }
     }
     if (req.method === 'POST' && req.url === '/api/wallet/transfer') {
+      if(process.env.EX24_LEDGER_WALLET_ENABLED==='true'&&process.env.EX24_P2P_LEDGER_ENABLED==='true') return send(res,409,{ok:false,code:'LEGACY_WALLET_DISABLED'});
       const b=await readBody(req), rawAmount=String(b.amount??'').trim().replace(/\s/g,'').replace(',','.'), amount=Number(Number(rawAmount).toFixed(6)), targetUid=Number(b.uid)
       if(!Number.isFinite(amount)||amount<=0||amount>100000||!Number.isSafeInteger(targetUid)||targetUid<1) return send(res,400,{ok:false,code:'INVALID_TRANSFER'})
       const client=await pool.connect()
@@ -1087,7 +1091,7 @@ async function route(req, res) {
           if(order.escrow_provider==='ledger_v1') {
             fee=await settleLedgerP2POrder(client,order);
           } else {
-            const feeRate = Number(order.fee_rate || 0.002)
+            const feeRate = Number(order.fee_rate || 0.001)
             fee = Number((Number(order.amount)*feeRate).toFixed(6))
             const buyerCredit = Number((amount-fee).toFixed(6))
             if (buyerCredit < 0) { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'INVALID_APPEAL_AMOUNT'}) }
@@ -1248,7 +1252,7 @@ async function route(req, res) {
         const useLedgerEscrow=process.env.EX24_LEDGER_WALLET_ENABLED==='true' && process.env.EX24_P2P_LEDGER_ENABLED==='true';
         let created;
         if(useLedgerEscrow) {
-          created=await client.query("INSERT INTO ex24_orders (offer_id,buyer_id,seller_id,amount,price,status,expires_at,fee_rate,escrow_amount,escrow_status,escrow_provider) VALUES ($1,$2,$3,$4,$5,'accepted',now()+interval '45 minutes',0.002,$4,'held','ledger_v1') RETURNING *",[offerId,buyer,seller,amount,offer.price]);
+          created=await client.query("INSERT INTO ex24_orders (offer_id,buyer_id,seller_id,amount,price,status,expires_at,fee_rate,escrow_amount,escrow_status,escrow_provider) VALUES ($1,$2,$3,$4,$5,'accepted',now()+interval '45 minutes',0.001,$4,'held','ledger_v1') RETURNING *",[offerId,buyer,seller,amount,offer.price]);
           await client.query('INSERT INTO ex24_ledger_accounts(telegram_id) VALUES($1) ON CONFLICT(telegram_id) DO NOTHING',[seller]);
           const amountText=amount.toFixed(6);
           await postLedgerEntry(client,{telegramId:seller,reference:'p2p:'+created.rows[0].id+':reserve',kind:'p2p_reserve',availableDelta:'-'+amountText,heldDelta:amountText,metadata:{order_id:String(created.rows[0].id),offer_id:String(offerId)}});
@@ -1256,7 +1260,7 @@ async function route(req, res) {
           await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[seller]);
           const reserved=await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance-$2,updated_at=now() WHERE telegram_id=$1 AND test_balance >= $2 RETURNING test_balance::text',[seller,amount]);
           if(!reserved.rowCount){await client.query('ROLLBACK');return send(res,409,{ok:false,code:'INSUFFICIENT_SELLER_BALANCE',message:'У продавца недостаточно USDT на тестовом балансе для резерва ордера.'})}
-          created=await client.query("INSERT INTO ex24_orders (offer_id,buyer_id,seller_id,amount,price,status,expires_at,fee_rate,escrow_amount,escrow_status,escrow_provider) VALUES ($1,$2,$3,$4,$5,'accepted',now()+interval '45 minutes',0.002,$4,'held','legacy_test') RETURNING *",[offerId,buyer,seller,amount,offer.price]);
+          created=await client.query("INSERT INTO ex24_orders (offer_id,buyer_id,seller_id,amount,price,status,expires_at,fee_rate,escrow_amount,escrow_status,escrow_provider) VALUES ($1,$2,$3,$4,$5,'accepted',now()+interval '45 minutes',0.001,$4,'held','legacy_test') RETURNING *",[offerId,buyer,seller,amount,offer.price]);
         }
         await client.query("UPDATE ex24_offers SET available_amount=available_amount-$1, status=CASE WHEN available_amount-$1=0 THEN 'closed' ELSE status END WHERE id=$2", [amount,offerId])
         await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[created.rows[0].id,user.id,useLedgerEscrow?'Ордер автоматически открыт. USDT зарезервированы в защищённом внутреннем реестре до завершения или отмены сделки.':'Ордер автоматически открыт. USDT списаны с доступного тестового баланса и зарезервированы до завершения или отмены ордера.'])
@@ -1311,7 +1315,7 @@ async function route(req, res) {
           if(order.escrow_provider==='ledger_v1') {
             fee=await settleLedgerP2POrder(client,order);
           } else {
-            const feeRate = Number(order.fee_rate || 0.002)
+            const feeRate = Number(order.fee_rate || 0.001)
             fee = Number((Number(order.amount)*feeRate).toFixed(6))
             const buyerCredit = Number((Number(order.amount)-fee).toFixed(6))
             // The platform fee belongs only to the configured project owner, never to all staff accounts.
