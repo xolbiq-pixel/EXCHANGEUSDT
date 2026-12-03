@@ -1,5 +1,5 @@
 import http from 'node:http'
-import { createHmac, timingSafeEqual } from 'node:crypto'
+import { createHmac, timingSafeEqual, createHash } from 'node:crypto'
 import pg from 'pg'
 import nodemailer from 'nodemailer'
 import { createTronDepositAccount } from './turnkey-tron.js'
@@ -190,6 +190,11 @@ CREATE TABLE IF NOT EXISTS ex24_tron_deposits (
   status TEXT NOT NULL DEFAULT 'detected_uncredited' CHECK (status IN ('detected_uncredited','credited','ignored')),
   detected_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+ALTER TABLE ex24_tron_deposits DROP CONSTRAINT IF EXISTS ex24_tron_deposits_txid_key;
+ALTER TABLE ex24_tron_deposits ADD COLUMN IF NOT EXISTS transfer_key TEXT;
+UPDATE ex24_tron_deposits SET transfer_key='legacy:'||txid WHERE transfer_key IS NULL;
+ALTER TABLE ex24_tron_deposits ALTER COLUMN transfer_key SET NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS ex24_tron_deposits_transfer_key_idx ON ex24_tron_deposits(transfer_key);
 CREATE INDEX IF NOT EXISTS ex24_tron_deposits_user_idx ON ex24_tron_deposits(telegram_id,detected_at DESC);
 CREATE TABLE IF NOT EXISTS ex24_audit_log (
   id BIGSERIAL PRIMARY KEY, actor_id TEXT NOT NULL, action TEXT NOT NULL,
@@ -1250,15 +1255,20 @@ async function scanTronAddress(telegramId,address) {
       const rawValue=String(item.value||'')
       const txid=String(item.transaction_id||'').toLowerCase()
       const fromAddress=String(item.from||'')
+      const blockTimestamp=Number(item.block_timestamp)||null
       if(!/^[0-9]+$/.test(rawValue)||!/^([0-9a-f]{64})$/.test(txid)) continue
       if(Number(item.token_info?.decimals)!==6||!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(fromAddress)) continue
       const whole=rawValue.length>6?rawValue.slice(0,-6):'0'
       const fraction=rawValue.padStart(7,'0').slice(-6)
       const amount=(whole+'.'+fraction).replace(/^0+(?=\d)/,'')
       if(!/[1-9]/.test(rawValue)) continue
+      // The account-history endpoint does not expose event_index. Use a
+      // deterministic event fingerprint so distinct transfers in one tx are
+      // retained when their sender/recipient/value/timestamp differ.
+      const transferKey=createHash('sha256').update([txid,fromAddress,address,rawValue,String(blockTimestamp||'')].join(':')).digest('hex')
       const result=await pool.query(
-        "INSERT INTO ex24_tron_deposits(telegram_id,address,txid,from_address,amount,block_timestamp) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(txid) DO NOTHING RETURNING id",
-        [telegramId,address,txid,fromAddress,amount,Number(item.block_timestamp)||null]
+        "INSERT INTO ex24_tron_deposits(telegram_id,address,txid,transfer_key,from_address,amount,block_timestamp) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(transfer_key) DO NOTHING RETURNING id",
+        [telegramId,address,txid,transferKey,fromAddress,amount,blockTimestamp]
       )
       inserted+=result.rowCount
     }
