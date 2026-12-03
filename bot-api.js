@@ -1200,15 +1200,21 @@ async function scanTronAddress(telegramId,address) {
     const transfers=Array.isArray(payload.data)?payload.data:[]
     pagesScanned++
     for(const item of transfers) {
+      // Accept only the canonical TRON USDT contract and its known 6 decimals.
+      // Keep token amounts as decimal strings to avoid JS floating-point rounding.
       if(item.type!=='Transfer'||item.to!==address||item.token_info?.address!==contract||item.success===false) continue
-      if(!/^[0-9]+$/.test(String(item.value||''))) continue
-      const decimals=Number(item.token_info?.decimals)
-      if(!Number.isInteger(decimals)||decimals<0||decimals>18||!item.transaction_id) continue
-      const amount=Number(item.value)/Math.pow(10,decimals)
-      if(!Number.isFinite(amount)||amount<=0) continue
+      const rawValue=String(item.value||'')
+      const txid=String(item.transaction_id||'').toLowerCase()
+      const fromAddress=String(item.from||'')
+      if(!/^[0-9]+$/.test(rawValue)||!/^([0-9a-f]{64})$/.test(txid)) continue
+      if(Number(item.token_info?.decimals)!==6||!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(fromAddress)) continue
+      const whole=rawValue.length>6?rawValue.slice(0,-6):'0'
+      const fraction=rawValue.padStart(7,'0').slice(-6)
+      const amount=(whole+'.'+fraction).replace(/^0+(?=\d)/,'')
+      if(!/[1-9]/.test(rawValue)) continue
       const result=await pool.query(
         "INSERT INTO ex24_tron_deposits(telegram_id,address,txid,from_address,amount,block_timestamp) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(txid) DO NOTHING RETURNING id",
-        [telegramId,address,String(item.transaction_id),String(item.from||''),amount,Number(item.block_timestamp)||null]
+        [telegramId,address,txid,fromAddress,amount,Number(item.block_timestamp)||null]
       )
       inserted+=result.rowCount
     }
