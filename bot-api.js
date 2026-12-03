@@ -541,8 +541,9 @@ async function route(req, res) {
       }
     }
     if (req.method === 'POST' && req.url === '/api/wallet/deposit-address/scan') {
-      const saved=await pool.query('SELECT address,last_scanned_at FROM ex24_tron_deposit_addresses WHERE telegram_id=$1',[user.id])
+      const saved=await pool.query('SELECT address,last_scanned_at,custody_provider FROM ex24_tron_deposit_addresses WHERE telegram_id=$1',[user.id])
       if(!saved.rowCount) return send(res,404,{ok:false,code:'DEPOSIT_ADDRESS_NOT_SET'})
+      if(saved.rows[0].custody_provider!=='turnkey') return send(res,409,{ok:false,code:'LEGACY_DEPOSIT_ADDRESS',message:'Сканирование старого адреса отключено до безопасной миграции.'})
       if(saved.rows[0].last_scanned_at && Date.now()-new Date(saved.rows[0].last_scanned_at).getTime()<15000) return send(res,429,{ok:false,code:'SCAN_TOO_SOON',message:'Повторная проверка доступна через 15 секунд.'})
       const scanResult=await scanTronAddress(user.id,saved.rows[0].address)
       if(!scanResult.ok) return send(res,502,{ok:false,code:'TRONGRID_UNAVAILABLE',message:'Не удалось получить историю TRON. Попробуйте позже.'})
@@ -1235,7 +1236,7 @@ async function runTronAutoScan() {
     lockClient=await pool.connect()
     const lock=await lockClient.query('SELECT pg_try_advisory_lock($1) AS locked',[824202614])
     if(!lock.rows[0]?.locked) return
-    const addresses=await pool.query('SELECT telegram_id,address FROM ex24_tron_deposit_addresses ORDER BY id')
+    const addresses=await pool.query("SELECT telegram_id,address FROM ex24_tron_deposit_addresses WHERE custody_provider='turnkey' ORDER BY id")
     for(const entry of addresses.rows) {
       try {
         const result=await scanTronAddress(entry.telegram_id,entry.address)
