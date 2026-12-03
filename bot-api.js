@@ -243,13 +243,12 @@ async function postLedgerEntry(client,{telegramId,reference,kind,availableDelta=
   );
   if(!inserted.rowCount) {
     const existing=await client.query(
-      'SELECT telegram_id,kind,available_delta::text,held_delta::text,metadata FROM ex24_ledger_entries WHERE reference=$1',
-      [String(reference)]
+      'SELECT telegram_id,kind,available_delta=$2::numeric AS available_match,held_delta=$3::numeric AS held_match,metadata=$4::jsonb AS metadata_match FROM ex24_ledger_entries WHERE reference=$1',
+      [String(reference),String(availableDelta),String(heldDelta),JSON.stringify(metadata||{})]
     );
     const row=existing.rows[0];
     const same=row && row.telegram_id===String(telegramId) && row.kind===kind &&
-      row.available_delta===String(availableDelta) && row.held_delta===String(heldDelta) &&
-      JSON.stringify(row.metadata||{})===JSON.stringify(metadata||{});
+      row.available_match===true && row.held_match===true && row.metadata_match===true;
     if(!same) throw new Error('LEDGER_IDEMPOTENCY_CONFLICT');
     return {posted:false,duplicate:true};
   }
