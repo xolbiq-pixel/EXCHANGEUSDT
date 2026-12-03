@@ -497,38 +497,48 @@ async function route(req, res) {
     }
     if (req.method === 'POST' && req.url === '/api/wallet/deposit-address') {
       const client=await pool.connect()
+      let lockAcquired=false
       try {
-        await client.query('BEGIN')
-        await client.query('SELECT pg_advisory_xact_lock($1)',[824202615])
-        const existing=await client.query('SELECT address,network,created_at,custody_provider,derivation_index FROM ex24_tron_deposit_addresses WHERE telegram_id=$1 FOR UPDATE',[user.id])
+        // Serialize only requests for this UID. Never hold a DB transaction open
+        // while waiting for Turnkey's network API.
+        await client.query('SELECT pg_advisory_lock(hashtextextended($1,824202615))',[String(user.id)])
+        lockAcquired=true
+        const existing=await client.query('SELECT address,network,created_at,custody_provider,derivation_index FROM ex24_tron_deposit_addresses WHERE telegram_id=$1',[user.id])
         if(existing.rowCount) {
           const saved=existing.rows[0]
           if(saved.custody_provider!=='turnkey'||saved.derivation_index===null) {
-            await client.query('ROLLBACK')
             return send(res,409,{ok:false,code:'LEGACY_DEPOSIT_ADDRESS',message:'Для этого UID уже сохранён старый адрес. Нельзя автоматически заменить его: сначала нужна безопасная миграция.'})
           }
-          await client.query('COMMIT')
           return send(res,200,{ok:true,address:saved,unchanged:true,automatic_credit:false})
         }
 
+        // PostgreSQL sequences are atomic; gaps after failed Turnkey requests are safe.
         const indexResult=await client.query("SELECT nextval('ex24_tron_derivation_index_seq') AS derivation_index")
         const derivationIndex=Number(indexResult.rows[0].derivation_index)
         const generated=await createTronDepositAccount(derivationIndex,user.uid)
         const saved=await client.query(
-          "INSERT INTO ex24_tron_deposit_addresses(telegram_id,address,network,custody_provider,derivation_index) VALUES($1,$2,'TRON_MAINNET','turnkey',$3) RETURNING address,network,created_at,custody_provider,derivation_index",
+          "INSERT INTO ex24_tron_deposit_addresses(telegram_id,address,network,custody_provider,derivation_index) VALUES($1,$2,'TRON_MAINNET','turnkey',$3) ON CONFLICT(telegram_id) DO NOTHING RETURNING address,network,created_at,custody_provider,derivation_index",
           [user.id,generated.address,generated.derivationIndex]
         )
-        await client.query('COMMIT')
+        if(!saved.rowCount) {
+          const raced=await client.query('SELECT address,network,created_at,custody_provider,derivation_index FROM ex24_tron_deposit_addresses WHERE telegram_id=$1',[user.id])
+          if(!raced.rowCount) throw new Error('DEPOSIT_ADDRESS_SAVE_FAILED')
+          return send(res,200,{ok:true,address:raced.rows[0],unchanged:true,automatic_credit:false})
+        }
         return send(res,201,{ok:true,address:saved.rows[0],automatic_credit:false})
       } catch(error) {
-        await client.query('ROLLBACK')
         if(error.message==='TURNKEY_NOT_CONFIGURED'||error.message==='TURNKEY_WALLET_ID_NOT_CONFIGURED') {
           console.error('TURNKEY_NOT_CONFIGURED',error.missing||['TURNKEY_WALLET_ID'])
           return send(res,503,{ok:false,code:error.message,message:'Сервис защищённого хранения ещё не настроен.'})
         }
         console.error('TURNKEY_ADDRESS_CREATE_FAILED',error.message)
         throw error
-      } finally { client.release() }
+      } finally {
+        if(lockAcquired) {
+          try { await client.query('SELECT pg_advisory_unlock(hashtextextended($1,824202615))',[String(user.id)]) } catch {}
+        }
+        client.release()
+      }
     }
     if (req.method === 'POST' && req.url === '/api/wallet/deposit-address/scan') {
       const saved=await pool.query('SELECT address,last_scanned_at FROM ex24_tron_deposit_addresses WHERE telegram_id=$1',[user.id])
