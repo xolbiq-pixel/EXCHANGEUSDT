@@ -123,6 +123,25 @@ CREATE TABLE IF NOT EXISTS ex24_support_messages (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS ex24_support_user_idx ON ex24_support_messages(telegram_id,created_at DESC);
+CREATE TABLE IF NOT EXISTS ex24_ledger_accounts (
+  telegram_id TEXT PRIMARY KEY REFERENCES ex24_users(telegram_id) ON DELETE CASCADE,
+  available NUMERIC(24,6) NOT NULL DEFAULT 0 CHECK (available >= 0),
+  held NUMERIC(24,6) NOT NULL DEFAULT 0 CHECK (held >= 0),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS ex24_ledger_entries (
+  id BIGSERIAL PRIMARY KEY,
+  telegram_id TEXT NOT NULL REFERENCES ex24_users(telegram_id) ON DELETE CASCADE,
+  reference TEXT NOT NULL UNIQUE,
+  kind TEXT NOT NULL CHECK (kind IN ('deposit','withdrawal_hold','withdrawal_release','withdrawal_complete','internal_transfer_in','internal_transfer_out','p2p_reserve','p2p_release','p2p_refund','p2p_fee','admin_adjustment')),
+  available_delta NUMERIC(24,6) NOT NULL DEFAULT 0,
+  held_delta NUMERIC(24,6) NOT NULL DEFAULT 0,
+  asset TEXT NOT NULL DEFAULT 'USDT' CHECK (asset='USDT'),
+  metadata JSONB NOT NULL DEFAULT '{}',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CHECK (available_delta <> 0 OR held_delta <> 0)
+);
+CREATE INDEX IF NOT EXISTS ex24_ledger_entries_user_idx ON ex24_ledger_entries(telegram_id,created_at DESC,id DESC);
 CREATE TABLE IF NOT EXISTS ex24_wallet_accounts (
   telegram_id TEXT PRIMARY KEY REFERENCES ex24_users(telegram_id) ON DELETE CASCADE,
   test_balance NUMERIC(24,6) NOT NULL DEFAULT 0 CHECK (test_balance >= 0),
@@ -209,6 +228,30 @@ CREATE TABLE IF NOT EXISTS ex24_market_history (
 CREATE INDEX IF NOT EXISTS ex24_market_history_pair_time_idx
   ON ex24_market_history(pair, sampled_at DESC);
 `
+
+async function postLedgerEntry(client,{telegramId,reference,kind,availableDelta='0',heldDelta='0',metadata={}}) {
+  if(!telegramId||!reference||!kind) throw new Error('INVALID_LEDGER_ENTRY');
+  const inserted=await client.query(
+    `INSERT INTO ex24_ledger_entries(telegram_id,reference,kind,available_delta,held_delta,metadata)
+     VALUES($1,$2,$3,$4,$5,$6::jsonb) ON CONFLICT(reference) DO NOTHING RETURNING id`,
+    [String(telegramId),String(reference),kind,String(availableDelta),String(heldDelta),JSON.stringify(metadata)]
+  );
+  if(!inserted.rowCount) return {posted:false,duplicate:true};
+  const updated=await client.query(
+    `INSERT INTO ex24_ledger_accounts(telegram_id,available,held)
+     VALUES($1,$2,$3)
+     ON CONFLICT(telegram_id) DO UPDATE SET
+       available=ex24_ledger_accounts.available+EXCLUDED.available,
+       held=ex24_ledger_accounts.held+EXCLUDED.held,
+       updated_at=now()
+     WHERE ex24_ledger_accounts.available+EXCLUDED.available>=0
+       AND ex24_ledger_accounts.held+EXCLUDED.held>=0
+     RETURNING available::text,held::text`,
+    [String(telegramId),String(availableDelta),String(heldDelta)]
+  );
+  if(!updated.rowCount) throw new Error('LEDGER_INSUFFICIENT_OR_INVALID_BALANCE');
+  return {posted:true,account:updated.rows[0]};
+}
 
 async function getBybitP2PAds(side) {
   const timestamp = String(Date.now())
