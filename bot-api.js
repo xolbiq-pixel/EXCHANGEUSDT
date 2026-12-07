@@ -184,6 +184,16 @@ ALTER TABLE ex24_tron_deposit_addresses ADD COLUMN IF NOT EXISTS derivation_inde
 ALTER TABLE ex24_tron_deposit_addresses ADD COLUMN IF NOT EXISTS custody_provider TEXT;
 CREATE UNIQUE INDEX IF NOT EXISTS ex24_tron_deposit_derivation_idx ON ex24_tron_deposit_addresses(derivation_index) WHERE derivation_index IS NOT NULL;
 CREATE SEQUENCE IF NOT EXISTS ex24_tron_derivation_index_seq START WITH 1 MINVALUE 1;
+-- Reconcile the allocator with persisted addresses while preserving consumed indexes.
+SELECT setval(
+  'ex24_tron_derivation_index_seq',
+  GREATEST(
+    COALESCE((SELECT MAX(derivation_index) FROM ex24_tron_deposit_addresses), 0),
+    (SELECT last_value FROM ex24_tron_derivation_index_seq)
+  ),
+  COALESCE((SELECT MAX(derivation_index) FROM ex24_tron_deposit_addresses), 0) > 0
+    OR (SELECT is_called FROM ex24_tron_derivation_index_seq)
+);
 CREATE TABLE IF NOT EXISTS ex24_tron_deposits (
   id BIGSERIAL PRIMARY KEY,
   telegram_id TEXT NOT NULL REFERENCES ex24_users(telegram_id) ON DELETE CASCADE,
