@@ -3017,3 +3017,20 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  .offer-detail-rows span,.offer-detail-payments>span{font-size:12px}
  .offer-detail-card .offer-management-actions{grid-template-columns:1fr 1fr}.offer-detail-card .offer-management-actions select{grid-column:1/-1;grid-row:2}
 }
+
+
+/* Internal USDT ledger history */
+.wallet-ledger-history{margin-top:18px;padding-top:16px;border-top:1px solid rgba(148,163,184,.16)}
+.wallet-ledger-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.wallet-ledger-heading b{font-size:13px;font-weight:700;color:var(--text-primary,#f4f6fb)}
+.wallet-ledger-heading span{font-size:10px;color:var(--text-muted,#8b93a5)}
+.wallet-ledger-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid rgba(148,163,184,.1)}
+.wallet-ledger-row:last-child{border-bottom:0}
+.wallet-ledger-row>div{display:flex;min-width:0;flex-direction:column;gap:4px}
+.wallet-ledger-row>div b{font-size:12px;font-weight:600;color:var(--text-primary,#e9edf5)}
+.wallet-ledger-row>div small{font-size:10px;color:var(--text-muted,#8992a4);overflow-wrap:anywhere}
+.wallet-ledger-row>strong{flex-shrink:0;text-align:right;font-size:12px;font-variant-numeric:tabular-nums;color:var(--text-primary,#e9edf5)}
+.wallet-ledger-row>strong.positive{color:#32c48d}
+.wallet-ledger-row>strong.negative{color:#f07878}
+.wallet-ledger-row>strong small{display:block;margin-top:3px;font-size:9px;font-weight:500;color:var(--text-muted,#8992a4)}
+.wallet-ledger-empty{margin:8px 0 0;font-size:11px;color:var(--text-muted,#8992a4)}

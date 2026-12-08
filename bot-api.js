@@ -1,7 +1,8 @@
 import http from 'node:http'
-import { createHmac, timingSafeEqual } from 'node:crypto'
+import { createHmac, timingSafeEqual, createHash } from 'node:crypto'
 import pg from 'pg'
 import nodemailer from 'nodemailer'
+import { createTronDepositAccount } from './turnkey-tron.js'
 
 const { Pool } = pg
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN
@@ -91,12 +92,15 @@ CREATE TABLE IF NOT EXISTS ex24_orders (
 ALTER TABLE ex24_orders DROP CONSTRAINT IF EXISTS ex24_orders_status_check;
 ALTER TABLE ex24_orders ADD CONSTRAINT ex24_orders_status_check CHECK (status IN ('created','accepted','paid','completed','cancelled','disputed'));
 ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ;
-ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS fee_rate NUMERIC(8,6) NOT NULL DEFAULT 0.002;
-ALTER TABLE ex24_orders ALTER COLUMN fee_rate SET DEFAULT 0.002;
-UPDATE ex24_orders SET fee_rate=0.002 WHERE status NOT IN ('completed','cancelled');
+ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS fee_rate NUMERIC(8,6) NOT NULL DEFAULT 0.001;
+ALTER TABLE ex24_orders ALTER COLUMN fee_rate SET DEFAULT 0.001;
+UPDATE ex24_orders SET fee_rate=0.001 WHERE status NOT IN ('completed','cancelled');
 ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS fee_amount NUMERIC(18,6) NOT NULL DEFAULT 0;
 ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS escrow_amount NUMERIC(18,6) NOT NULL DEFAULT 0;
 ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS escrow_status TEXT NOT NULL DEFAULT 'none';
+ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS escrow_provider TEXT NOT NULL DEFAULT 'legacy_test';
+ALTER TABLE ex24_orders DROP CONSTRAINT IF EXISTS ex24_orders_escrow_provider_check;
+ALTER TABLE ex24_orders ADD CONSTRAINT ex24_orders_escrow_provider_check CHECK (escrow_provider IN ('legacy_test','ledger_v1'));
 ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS cancel_requested_by TEXT;
 ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS cancel_requested_at TIMESTAMPTZ;
 ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS cancel_request_expires_at TIMESTAMPTZ;
@@ -122,6 +126,27 @@ CREATE TABLE IF NOT EXISTS ex24_support_messages (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS ex24_support_user_idx ON ex24_support_messages(telegram_id,created_at DESC);
+CREATE TABLE IF NOT EXISTS ex24_ledger_accounts (
+  telegram_id TEXT PRIMARY KEY REFERENCES ex24_users(telegram_id) ON DELETE CASCADE,
+  available NUMERIC(24,6) NOT NULL DEFAULT 0 CHECK (available >= 0),
+  held NUMERIC(24,6) NOT NULL DEFAULT 0 CHECK (held >= 0),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS ex24_ledger_entries (
+  id BIGSERIAL PRIMARY KEY,
+  telegram_id TEXT NOT NULL REFERENCES ex24_users(telegram_id) ON DELETE CASCADE,
+  reference TEXT NOT NULL UNIQUE,
+  kind TEXT NOT NULL CHECK (kind IN ('deposit','deposit_credit','withdrawal_hold','withdrawal_release','withdrawal_complete','internal_transfer_in','internal_transfer_out','p2p_reserve','p2p_release','p2p_refund','p2p_fee','admin_adjustment')),
+  available_delta NUMERIC(24,6) NOT NULL DEFAULT 0,
+  held_delta NUMERIC(24,6) NOT NULL DEFAULT 0,
+  asset TEXT NOT NULL DEFAULT 'USDT' CHECK (asset='USDT'),
+  metadata JSONB NOT NULL DEFAULT '{}',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CHECK (available_delta <> 0 OR held_delta <> 0)
+);
+CREATE INDEX IF NOT EXISTS ex24_ledger_entries_user_idx ON ex24_ledger_entries(telegram_id,created_at DESC,id DESC);
+ALTER TABLE ex24_ledger_entries DROP CONSTRAINT IF EXISTS ex24_ledger_entries_kind_check;
+ALTER TABLE ex24_ledger_entries ADD CONSTRAINT ex24_ledger_entries_kind_check CHECK (kind IN ('deposit','deposit_credit','withdrawal_hold','withdrawal_release','withdrawal_complete','internal_transfer_in','internal_transfer_out','p2p_reserve','p2p_release','p2p_refund','p2p_fee','admin_adjustment'));
 CREATE TABLE IF NOT EXISTS ex24_wallet_accounts (
   telegram_id TEXT PRIMARY KEY REFERENCES ex24_users(telegram_id) ON DELETE CASCADE,
   test_balance NUMERIC(24,6) NOT NULL DEFAULT 0 CHECK (test_balance >= 0),
@@ -155,6 +180,20 @@ CREATE TABLE IF NOT EXISTS ex24_tron_deposit_addresses (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   last_scanned_at TIMESTAMPTZ
 );
+ALTER TABLE ex24_tron_deposit_addresses ADD COLUMN IF NOT EXISTS derivation_index BIGINT;
+ALTER TABLE ex24_tron_deposit_addresses ADD COLUMN IF NOT EXISTS custody_provider TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS ex24_tron_deposit_derivation_idx ON ex24_tron_deposit_addresses(derivation_index) WHERE derivation_index IS NOT NULL;
+CREATE SEQUENCE IF NOT EXISTS ex24_tron_derivation_index_seq START WITH 1 MINVALUE 1;
+-- Reconcile the allocator with persisted addresses while preserving consumed indexes.
+SELECT setval(
+  'ex24_tron_derivation_index_seq',
+  GREATEST(
+    COALESCE((SELECT MAX(derivation_index) FROM ex24_tron_deposit_addresses), 0),
+    (SELECT last_value FROM ex24_tron_derivation_index_seq)
+  ),
+  COALESCE((SELECT MAX(derivation_index) FROM ex24_tron_deposit_addresses), 0) > 0
+    OR (SELECT is_called FROM ex24_tron_derivation_index_seq)
+);
 CREATE TABLE IF NOT EXISTS ex24_tron_deposits (
   id BIGSERIAL PRIMARY KEY,
   telegram_id TEXT NOT NULL REFERENCES ex24_users(telegram_id) ON DELETE CASCADE,
@@ -166,6 +205,12 @@ CREATE TABLE IF NOT EXISTS ex24_tron_deposits (
   status TEXT NOT NULL DEFAULT 'detected_uncredited' CHECK (status IN ('detected_uncredited','credited','ignored')),
   detected_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+ALTER TABLE ex24_tron_deposits DROP CONSTRAINT IF EXISTS ex24_tron_deposits_txid_key;
+ALTER TABLE ex24_tron_deposits ADD COLUMN IF NOT EXISTS transfer_key TEXT;
+ALTER TABLE ex24_tron_deposits ADD COLUMN IF NOT EXISTS event_index INTEGER;
+UPDATE ex24_tron_deposits SET transfer_key='legacy:'||txid WHERE transfer_key IS NULL;
+ALTER TABLE ex24_tron_deposits ALTER COLUMN transfer_key SET NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS ex24_tron_deposits_transfer_key_idx ON ex24_tron_deposits(transfer_key);
 CREATE INDEX IF NOT EXISTS ex24_tron_deposits_user_idx ON ex24_tron_deposits(telegram_id,detected_at DESC);
 CREATE TABLE IF NOT EXISTS ex24_audit_log (
   id BIGSERIAL PRIMARY KEY, actor_id TEXT NOT NULL, action TEXT NOT NULL,
@@ -205,6 +250,122 @@ CREATE INDEX IF NOT EXISTS ex24_market_history_pair_time_idx
   ON ex24_market_history(pair, sampled_at DESC);
 `
 
+async function postLedgerEntry(client,{telegramId,reference,kind,availableDelta='0',heldDelta='0',metadata={}}) {
+  if(!telegramId||!reference||!kind) throw new Error('INVALID_LEDGER_ENTRY');
+  const inserted=await client.query(
+    `INSERT INTO ex24_ledger_entries(telegram_id,reference,kind,available_delta,held_delta,metadata)
+     VALUES($1,$2,$3,$4,$5,$6::jsonb) ON CONFLICT(reference) DO NOTHING RETURNING id`,
+    [String(telegramId),String(reference),kind,String(availableDelta),String(heldDelta),JSON.stringify(metadata)]
+  );
+  if(!inserted.rowCount) {
+    const existing=await client.query(
+      'SELECT telegram_id,kind,available_delta=$2::numeric AS available_match,held_delta=$3::numeric AS held_match,metadata=$4::jsonb AS metadata_match FROM ex24_ledger_entries WHERE reference=$1',
+      [String(reference),String(availableDelta),String(heldDelta),JSON.stringify(metadata||{})]
+    );
+    const row=existing.rows[0];
+    const same=row && row.telegram_id===String(telegramId) && row.kind===kind &&
+      row.available_match===true && row.held_match===true && row.metadata_match===true;
+    if(!same) throw new Error('LEDGER_IDEMPOTENCY_CONFLICT');
+    return {posted:false,duplicate:true};
+  }
+  const updated=await client.query(
+    `INSERT INTO ex24_ledger_accounts(telegram_id,available,held)
+     VALUES($1,$2,$3)
+     ON CONFLICT(telegram_id) DO UPDATE SET
+       available=ex24_ledger_accounts.available+EXCLUDED.available,
+       held=ex24_ledger_accounts.held+EXCLUDED.held,
+       updated_at=now()
+     WHERE ex24_ledger_accounts.available+EXCLUDED.available>=0
+       AND ex24_ledger_accounts.held+EXCLUDED.held>=0
+     RETURNING available::text,held::text`,
+    [String(telegramId),String(availableDelta),String(heldDelta)]
+  );
+  if(!updated.rowCount) throw new Error('LEDGER_INSUFFICIENT_OR_INVALID_BALANCE');
+  return {posted:true,account:updated.rows[0]};
+}
+
+
+async function creditConfirmedTronDeposits(telegramId=null,limit=100) {
+  if(process.env.EX24_LEDGER_WALLET_ENABLED!=='true'||process.env.EX24_P2P_LEDGER_ENABLED!=='true') return {credited:0,skipped:0,checked:0,disabled:true};
+  const candidates=await pool.query(
+    `SELECT d.id FROM ex24_tron_deposits d
+     JOIN ex24_tron_deposit_addresses a ON a.telegram_id=d.telegram_id AND a.address=d.address
+     WHERE d.status='detected_uncredited' AND d.event_index IS NOT NULL
+       AND d.transfer_key=d.txid||':'||d.event_index::text
+       AND a.custody_provider='turnkey'
+       AND ($1::text IS NULL OR d.telegram_id=$1)
+     ORDER BY d.detected_at,d.id LIMIT $2`,
+    [telegramId===null?null:String(telegramId),limit]
+  );
+  let credited=0,skipped=0;
+  for(const candidate of candidates.rows) {
+    const client=await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const locked=await client.query(
+        `SELECT d.*,a.custody_provider FROM ex24_tron_deposits d
+         JOIN ex24_tron_deposit_addresses a ON a.telegram_id=d.telegram_id AND a.address=d.address
+         WHERE d.id=$1 FOR UPDATE OF d`,
+        [candidate.id]
+      );
+      if(!locked.rowCount) { await client.query('ROLLBACK'); skipped++; continue; }
+      const deposit=locked.rows[0];
+      if(deposit.status!=='detected_uncredited'||deposit.custody_provider!=='turnkey'||
+         deposit.event_index===null||deposit.transfer_key!==deposit.txid+':'+String(deposit.event_index)) {
+        await client.query('ROLLBACK'); skipped++; continue;
+      }
+      const reference='deposit:'+deposit.txid+':'+String(deposit.event_index);
+      const posted=await postLedgerEntry(client,{
+        telegramId:deposit.telegram_id,
+        reference,
+        kind:'deposit_credit',
+        availableDelta:String(deposit.amount),
+        heldDelta:'0',
+        metadata:{
+          network:'TRON_MAINNET',asset:'USDT',token_standard:'TRC20',
+          contract_address:'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t',
+          txid:deposit.txid,event_index:deposit.event_index,
+          from_address:deposit.from_address,to_address:deposit.address,
+          block_timestamp:deposit.block_timestamp
+        }
+      });
+      const updated=await client.query(
+        "UPDATE ex24_tron_deposits SET status='credited' WHERE id=$1 AND status='detected_uncredited' RETURNING id",
+        [deposit.id]
+      );
+      if(!updated.rowCount) throw new Error('DEPOSIT_STATUS_RACE');
+      await client.query('COMMIT');
+      credited++;
+      if(posted.duplicate) console.warn('TRON_DEPOSIT_LEDGER_DUPLICATE_RECONCILED',reference);
+    } catch(error) {
+      await client.query('ROLLBACK').catch(()=>{});
+      console.error('TRON_DEPOSIT_CREDIT_FAILED',candidate.id,error.message);
+    } finally { client.release(); }
+  }
+  return {credited,skipped,checked:candidates.rowCount};
+}
+
+
+async function settleLedgerP2POrder(client,order) {
+  const amount=String(order.escrow_amount||order.amount);
+  const feeResult=await client.query('SELECT round($1::numeric*$2::numeric,6)::text AS fee',[String(order.amount),String(order.fee_rate||'0.001')]);
+  const fee=feeResult.rows[0].fee;
+  const buyerCreditResult=await client.query('SELECT ($1::numeric-$2::numeric)::text AS credit',[amount,fee]);
+  const buyerCredit=buyerCreditResult.rows[0].credit;
+  if(Number(buyerCredit)<0) throw new Error('INVALID_P2P_FEE');
+  await client.query("INSERT INTO ex24_users(telegram_id,first_name,role) VALUES($1,'Владелец ZENVEX','superadmin') ON CONFLICT(telegram_id) DO UPDATE SET role='superadmin'",[OWNER_ID]);
+  await client.query('INSERT INTO ex24_ledger_accounts(telegram_id) VALUES($1),($2) ON CONFLICT(telegram_id) DO NOTHING',[order.buyer_id,OWNER_ID]);
+  const feeRecord=await client.query('INSERT INTO ex24_p2p_fees(order_id,amount) VALUES($1,$2) ON CONFLICT(order_id) DO NOTHING RETURNING id',[order.id,fee]);
+  if(!feeRecord.rowCount) throw new Error('ORDER_FEE_ALREADY_POSTED');
+  await postLedgerEntry(client,{telegramId:order.seller_id,reference:'p2p:'+order.id+':settle-seller',kind:'p2p_release',heldDelta:'-'+amount,metadata:{order_id:String(order.id),role:'seller_release'}});
+  await postLedgerEntry(client,{telegramId:order.buyer_id,reference:'p2p:'+order.id+':settle-buyer',kind:'p2p_release',availableDelta:buyerCredit,metadata:{order_id:String(order.id),role:'buyer_credit'}});
+  if(Number(fee)>0) await postLedgerEntry(client,{telegramId:OWNER_ID,reference:'p2p:'+order.id+':fee',kind:'p2p_fee',availableDelta:fee,metadata:{order_id:String(order.id),role:'platform_fee'}});
+  return fee;
+}
+async function refundLedgerP2POrder(client,order) {
+  const amount=String(order.escrow_amount||order.amount);
+  await postLedgerEntry(client,{telegramId:order.seller_id,reference:'p2p:'+order.id+':refund',kind:'p2p_refund',availableDelta:amount,heldDelta:'-'+amount,metadata:{order_id:String(order.id),reason:'order_cancelled'}});
+}
 async function getBybitP2PAds(side) {
   const timestamp = String(Date.now())
   const body = { tokenId: 'USDT', currencyId: 'RUB', side, page: '1', size: '20' }
@@ -475,45 +636,100 @@ async function route(req, res) {
     const user = await authenticate(req)
     if (req.method === 'GET' && req.url === '/api/me') return send(res, 200, { ok: true, user })
     if (req.method === 'GET' && req.url === '/api/wallet') {
+      const ledgerMode=process.env.EX24_LEDGER_WALLET_ENABLED==='true' && process.env.EX24_P2P_LEDGER_ENABLED==='true';
+      if(ledgerMode) {
+        const [account,escrow,profile]=await Promise.all([
+          pool.query('SELECT available::text,held::text FROM ex24_ledger_accounts WHERE telegram_id=$1',[user.id]),
+          pool.query("SELECT COALESCE(SUM(escrow_amount),0)::text AS in_orders FROM ex24_orders WHERE seller_id=$1 AND escrow_status='held' AND escrow_provider='ledger_v1'",[user.id]),
+          pool.query('SELECT uid FROM ex24_users WHERE telegram_id=$1',[user.id])
+        ]);
+        const available=account.rows[0]?.available||'0.000000';
+        const held=account.rows[0]?.held||'0.000000';
+        const inOrders=escrow.rows[0]?.in_orders||'0.000000';
+        return send(res,200,{ok:true,ledger_mode:true,network:'TRON_MAINNET',asset:'USDT',uid:profile.rows[0]?.uid,balance:available,available_balance:available,in_orders:inOrders,held_balance:held,total_balance:(Number(available)+Number(held)).toFixed(6)});
+      }
       await pool.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[user.id])
       const [account, history, escrow] = await Promise.all([
         pool.query('SELECT w.test_balance::text AS test_balance,u.uid FROM ex24_wallet_accounts w JOIN ex24_users u ON u.telegram_id=w.telegram_id WHERE w.telegram_id=$1',[user.id]),
         pool.query('SELECT id,kind,amount::text AS amount,status,destination,note,created_at FROM ex24_wallet_transactions WHERE telegram_id=$1 ORDER BY created_at DESC,id DESC LIMIT 50',[user.id]),
-        pool.query("SELECT COALESCE(SUM(escrow_amount),0)::text AS in_orders FROM ex24_orders WHERE seller_id=$1 AND escrow_status='held'",[user.id])
+        pool.query("SELECT COALESCE(SUM(escrow_amount),0)::text AS in_orders FROM ex24_orders WHERE seller_id=$1 AND escrow_status='held' AND escrow_provider='legacy_test'",[user.id])
       ])
       const available = Number(account.rows[0]?.test_balance||0)
       const inOrders = Number(escrow.rows[0]?.in_orders||0)
-      return send(res,200,{ok:true,network:'SIMULATOR',asset:'TEST USDT',uid:account.rows[0]?.uid,balance:available.toFixed(6),available_balance:available.toFixed(6),in_orders:inOrders.toFixed(6),total_balance:(available+inOrders).toFixed(6),transactions:history.rows})
+      return send(res,200,{ok:true,ledger_mode:false,network:'SIMULATOR',asset:'TEST USDT',uid:account.rows[0]?.uid,balance:available.toFixed(6),available_balance:available.toFixed(6),in_orders:inOrders.toFixed(6),total_balance:(available+inOrders).toFixed(6),transactions:history.rows})
+    }
+    if (req.method === 'GET' && req.url === '/api/wallet/ledger') {
+      const [account,entries]=await Promise.all([
+        pool.query('SELECT available::text,held::text,updated_at FROM ex24_ledger_accounts WHERE telegram_id=$1',[user.id]),
+        pool.query('SELECT id,reference,kind,available_delta::text AS available_delta,held_delta::text AS held_delta,metadata,created_at FROM ex24_ledger_entries WHERE telegram_id=$1 ORDER BY id DESC LIMIT 100',[user.id])
+      ]);
+      return send(res,200,{
+        ok:true,asset:'USDT',ledger_version:1,
+        available_balance:account.rows[0]?.available||'0.000000',
+        held_balance:account.rows[0]?.held||'0.000000',
+        updated_at:account.rows[0]?.updated_at||null,
+        entries:entries.rows
+      });
     }
     if (req.method === 'GET' && req.url === '/api/wallet/deposit-address') {
-      const address = await pool.query('SELECT address,network,created_at FROM ex24_tron_deposit_addresses WHERE telegram_id=$1',[user.id])
+      const address = await pool.query('SELECT address,network,created_at,custody_provider,derivation_index FROM ex24_tron_deposit_addresses WHERE telegram_id=$1',[user.id])
       const deposits = await pool.query("SELECT txid,from_address,amount::text AS amount,block_timestamp,status,detected_at FROM ex24_tron_deposits WHERE telegram_id=$1 ORDER BY detected_at DESC LIMIT 50",[user.id])
-      return send(res,200,{ok:true,network:'TRON_MAINNET',asset:'USDT TRC20',address:address.rows[0]||null,deposits:deposits.rows,automatic_credit:false})
+      return send(res,200,{ok:true,network:'TRON_MAINNET',asset:'USDT TRC20',address:address.rows[0]?.custody_provider==='turnkey'?address.rows[0]:null,legacy_address_present:!!address.rows[0]&&address.rows[0].custody_provider!=='turnkey',deposits:deposits.rows,automatic_credit:process.env.EX24_LEDGER_WALLET_ENABLED==='true' && process.env.EX24_P2P_LEDGER_ENABLED==='true'})
     }
     if (req.method === 'POST' && req.url === '/api/wallet/deposit-address') {
-      const b=await readBody(req), address=String(b.address||'').trim()
-      if(!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(address)) return send(res,400,{ok:false,code:'INVALID_TRON_ADDRESS'})
-      const existing=await pool.query('SELECT address FROM ex24_tron_deposit_addresses WHERE telegram_id=$1',[user.id])
-      if(existing.rowCount) {
-        if(existing.rows[0].address!==address) return send(res,409,{ok:false,code:'DEPOSIT_ADDRESS_ALREADY_SET',message:'Адрес уже закреплён за вашим UID. Замена отключена, чтобы не потерять историю депозитов.'})
-        return send(res,200,{ok:true,address:existing.rows[0].address,unchanged:true})
-      }
+      const client=await pool.connect()
+      let lockAcquired=false
       try {
-        const saved=await pool.query("INSERT INTO ex24_tron_deposit_addresses(telegram_id,address) VALUES($1,$2) RETURNING address,network,created_at",[user.id,address])
-        return send(res,201,{ok:true,address:saved.rows[0],automatic_credit:false})
+        // Serialize only requests for this UID. Never hold a DB transaction open
+        // while waiting for Turnkey's network API.
+        await client.query('SELECT pg_advisory_lock(hashtextextended($1,824202615))',[String(user.id)])
+        lockAcquired=true
+        const existing=await client.query('SELECT address,network,created_at,custody_provider,derivation_index FROM ex24_tron_deposit_addresses WHERE telegram_id=$1',[user.id])
+        if(existing.rowCount) {
+          const saved=existing.rows[0]
+          if(saved.custody_provider!=='turnkey'||saved.derivation_index===null) {
+            return send(res,409,{ok:false,code:'LEGACY_DEPOSIT_ADDRESS',message:'Для этого UID уже сохранён старый адрес. Нельзя автоматически заменить его: сначала нужна безопасная миграция.'})
+          }
+          return send(res,200,{ok:true,address:saved,unchanged:true,automatic_credit:process.env.EX24_LEDGER_WALLET_ENABLED==='true' && process.env.EX24_P2P_LEDGER_ENABLED==='true'})
+        }
+
+        // PostgreSQL sequences are atomic; gaps after failed Turnkey requests are safe.
+        const indexResult=await client.query("SELECT nextval('ex24_tron_derivation_index_seq') AS derivation_index")
+        const derivationIndex=Number(indexResult.rows[0].derivation_index)
+        const generated=await createTronDepositAccount(derivationIndex,user.uid)
+        const saved=await client.query(
+          "INSERT INTO ex24_tron_deposit_addresses(telegram_id,address,network,custody_provider,derivation_index) VALUES($1,$2,'TRON_MAINNET','turnkey',$3) ON CONFLICT(telegram_id) DO NOTHING RETURNING address,network,created_at,custody_provider,derivation_index",
+          [user.id,generated.address,generated.derivationIndex]
+        )
+        if(!saved.rowCount) {
+          const raced=await client.query('SELECT address,network,created_at,custody_provider,derivation_index FROM ex24_tron_deposit_addresses WHERE telegram_id=$1',[user.id])
+          if(!raced.rowCount) throw new Error('DEPOSIT_ADDRESS_SAVE_FAILED')
+          return send(res,200,{ok:true,address:raced.rows[0],unchanged:true,automatic_credit:process.env.EX24_LEDGER_WALLET_ENABLED==='true' && process.env.EX24_P2P_LEDGER_ENABLED==='true'})
+        }
+        return send(res,201,{ok:true,address:saved.rows[0],automatic_credit:process.env.EX24_LEDGER_WALLET_ENABLED==='true' && process.env.EX24_P2P_LEDGER_ENABLED==='true'})
       } catch(error) {
-        if(error.code==='23505') return send(res,409,{ok:false,code:'ADDRESS_ALREADY_ASSIGNED',message:'Этот адрес уже закреплён за другим пользователем.'})
+        if(error.message==='TURNKEY_NOT_CONFIGURED'||error.message==='TURNKEY_WALLET_ID_NOT_CONFIGURED') {
+          console.error('TURNKEY_NOT_CONFIGURED',error.missing||['TURNKEY_WALLET_ID'])
+          return send(res,503,{ok:false,code:error.message,message:'Сервис защищённого хранения ещё не настроен.'})
+        }
+        console.error('TURNKEY_ADDRESS_CREATE_FAILED',error.message)
         throw error
+      } finally {
+        if(lockAcquired) {
+          try { await client.query('SELECT pg_advisory_unlock(hashtextextended($1,824202615))',[String(user.id)]) } catch {}
+        }
+        client.release()
       }
     }
     if (req.method === 'POST' && req.url === '/api/wallet/deposit-address/scan') {
-      const saved=await pool.query('SELECT address,last_scanned_at FROM ex24_tron_deposit_addresses WHERE telegram_id=$1',[user.id])
+      const saved=await pool.query('SELECT address,last_scanned_at,custody_provider FROM ex24_tron_deposit_addresses WHERE telegram_id=$1',[user.id])
       if(!saved.rowCount) return send(res,404,{ok:false,code:'DEPOSIT_ADDRESS_NOT_SET'})
+      if(saved.rows[0].custody_provider!=='turnkey') return send(res,409,{ok:false,code:'LEGACY_DEPOSIT_ADDRESS',message:'Сканирование старого адреса отключено до безопасной миграции.'})
       if(saved.rows[0].last_scanned_at && Date.now()-new Date(saved.rows[0].last_scanned_at).getTime()<15000) return send(res,429,{ok:false,code:'SCAN_TOO_SOON',message:'Повторная проверка доступна через 15 секунд.'})
       const scanResult=await scanTronAddress(user.id,saved.rows[0].address)
       if(!scanResult.ok) return send(res,502,{ok:false,code:'TRONGRID_UNAVAILABLE',message:'Не удалось получить историю TRON. Попробуйте позже.'})
       const deposits=await pool.query("SELECT txid,from_address,amount::text AS amount,block_timestamp,status,detected_at FROM ex24_tron_deposits WHERE telegram_id=$1 ORDER BY detected_at DESC LIMIT 50",[user.id])
-      return send(res,200,{ok:true,network:'TRON_MAINNET',confirmed_only:true,detected_new:scanResult.inserted,pages_scanned:scanResult.pagesScanned,pagination_truncated:scanResult.paginationTruncated,automatic_credit:false,deposits:deposits.rows})
+      return send(res,200,{ok:true,network:'TRON_MAINNET',confirmed_only:true,detected_new:scanResult.inserted,identity_unresolved:scanResult.identityUnresolved||0,pages_scanned:scanResult.pagesScanned,pagination_truncated:scanResult.paginationTruncated,automatic_credit:process.env.EX24_LEDGER_WALLET_ENABLED==='true' && process.env.EX24_P2P_LEDGER_ENABLED==='true',credited:scanResult.credited||0,deposits:deposits.rows})
     }
     if (req.method === 'GET' && req.url === '/api/wallet/contacts') {
       const contacts = await pool.query('SELECT u.uid,u.first_name,c.created_at FROM ex24_wallet_contacts c JOIN ex24_users u ON u.telegram_id=c.contact_id WHERE c.owner_id=$1 ORDER BY lower(u.first_name),u.uid',[user.id])
@@ -535,6 +751,7 @@ async function route(req, res) {
       return send(res,200,{ok:true,deleted:!!removed.rowCount})
     }
     if (req.method === 'POST' && req.url === '/api/wallet/test-credit') {
+      if(process.env.EX24_LEDGER_WALLET_ENABLED==='true'&&process.env.EX24_P2P_LEDGER_ENABLED==='true') return send(res,409,{ok:false,code:'LEGACY_WALLET_DISABLED'});
       const b=await readBody(req), amount=safeNumber(b.amount)
       if(amount>1000) return send(res,400,{ok:false,code:'TEST_CREDIT_LIMIT',message:'Максимум 1000 тестовых USDT за операцию'})
       const client=await pool.connect()
@@ -549,6 +766,7 @@ async function route(req, res) {
       } catch(error) { await client.query('ROLLBACK'); throw error } finally { client.release() }
     }
     if (req.method === 'POST' && req.url === '/api/wallet/test-withdraw') {
+      if(process.env.EX24_LEDGER_WALLET_ENABLED==='true'&&process.env.EX24_P2P_LEDGER_ENABLED==='true') return send(res,409,{ok:false,code:'LEGACY_WALLET_DISABLED'});
       const b=await readBody(req), amount=safeNumber(b.amount), destination=String(b.destination||'').trim()
       if(amount>100000 || destination.length<8 || destination.length>128) return send(res,400,{ok:false,code:'INVALID_TEST_WITHDRAWAL'})
       const client=await pool.connect()
@@ -562,7 +780,61 @@ async function route(req, res) {
         return send(res,200,{ok:true,balance:debit.rows[0].test_balance,transaction:tx.rows[0]})
       } catch(error) { await client.query('ROLLBACK'); throw error } finally { client.release() }
     }
+    if (req.method === 'POST' && req.url === '/api/wallet/ledger/transfer') {
+      if(process.env.EX24_LEDGER_WALLET_ENABLED!=='true'||process.env.EX24_P2P_LEDGER_ENABLED!=='true') return send(res,503,{ok:false,code:'LEDGER_DISABLED'});
+      const b=await readBody(req);
+      const rawAmount=String(b.amount??'').trim().replace(/\s/g,'').replace(',','.');
+      const targetUid=Number(b.uid), transferId=String(b.transfer_id||'');
+      if(!/^(?:0|[1-9]\d{0,5})(?:\.\d{1,6})?$/.test(rawAmount) || Number(rawAmount)<=0 ||
+         !Number.isSafeInteger(targetUid)||targetUid<1||!/^[A-Za-z0-9_-]{16,80}$/.test(transferId)) {
+        return send(res,400,{ok:false,code:'INVALID_LEDGER_TRANSFER'});
+      }
+      const amount=rawAmount.includes('.')?rawAmount.replace(/0+$/,'').replace(/\.$/,''):rawAmount;
+      const client=await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const recipient=await client.query('SELECT telegram_id,uid,first_name FROM ex24_users WHERE uid=$1 LIMIT 1',[targetUid]);
+        if(!recipient.rowCount){await client.query('ROLLBACK');return send(res,404,{ok:false,code:'RECIPIENT_NOT_FOUND'});}
+        const recipientId=recipient.rows[0].telegram_id;
+        if(recipientId===user.id){await client.query('ROLLBACK');return send(res,400,{ok:false,code:'SELF_TRANSFER'});}
+        await client.query(
+          'INSERT INTO ex24_ledger_accounts(telegram_id) VALUES($1),($2) ON CONFLICT(telegram_id) DO NOTHING',
+          [user.id,recipientId]
+        );
+        await client.query(
+          'SELECT telegram_id FROM ex24_ledger_accounts WHERE telegram_id=ANY($1::text[]) ORDER BY telegram_id FOR UPDATE',
+          [[user.id,recipientId]]
+        );
+        const out=await postLedgerEntry(client,{
+          telegramId:user.id,reference:'uid-transfer:'+transferId+':out',kind:'internal_transfer_out',
+          availableDelta:'-'+amount,metadata:{to_uid:targetUid,transfer_id:transferId}
+        });
+        const incoming=await postLedgerEntry(client,{
+          telegramId:recipientId,reference:'uid-transfer:'+transferId+':in',kind:'internal_transfer_in',
+          availableDelta:amount,metadata:{from_uid:user.uid,transfer_id:transferId}
+        });
+        const balances=await client.query(
+          'SELECT telegram_id,available::text FROM ex24_ledger_accounts WHERE telegram_id=ANY($1::text[])',
+          [[user.id,recipientId]]
+        );
+        await client.query('COMMIT');
+        const senderBalance=balances.rows.find(x=>x.telegram_id===user.id)?.available||'0';
+        if(out.posted||incoming.posted) {
+          try { await telegram('sendMessage',{chat_id:recipientId,text:'💸 ZENVEX · ВНУТРЕННИЙ ПЕРЕВОД\n\nВам зачислено '+amount+' USDT.\nUID отправителя: '+String(user.uid)+'.'}); }
+          catch(error) { console.warn('LEDGER_TRANSFER_NOTIFY_FAILED',recipientId,error.message); }
+          try { await telegram('sendMessage',{chat_id:user.id,text:'✅ ZENVEX · ПЕРЕВОД ВЫПОЛНЕН\n\nВы отправили '+amount+' USDT пользователю UID '+targetUid+'.'}); }
+          catch(error) { console.warn('LEDGER_TRANSFER_SENDER_NOTIFY_FAILED',user.id,error.message); }
+        }
+        return send(res,200,{ok:true,duplicate:!out.posted&&!incoming.posted,balance:senderBalance,recipient_uid:targetUid,amount});
+      } catch(error) {
+        await client.query('ROLLBACK');
+        if(error.message==='LEDGER_INSUFFICIENT_OR_INVALID_BALANCE') return send(res,400,{ok:false,code:'INSUFFICIENT_AVAILABLE_BALANCE'});
+        if(error.message==='LEDGER_IDEMPOTENCY_CONFLICT') return send(res,409,{ok:false,code:'TRANSFER_IDEMPOTENCY_CONFLICT'});
+        throw error;
+      } finally { client.release(); }
+    }
     if (req.method === 'POST' && req.url === '/api/wallet/transfer') {
+      if(process.env.EX24_LEDGER_WALLET_ENABLED==='true'&&process.env.EX24_P2P_LEDGER_ENABLED==='true') return send(res,409,{ok:false,code:'LEGACY_WALLET_DISABLED'});
       const b=await readBody(req), rawAmount=String(b.amount??'').trim().replace(/\s/g,'').replace(',','.'), amount=Number(Number(rawAmount).toFixed(6)), targetUid=Number(b.uid)
       if(!Number.isFinite(amount)||amount<=0||amount>100000||!Number.isSafeInteger(targetUid)||targetUid<1) return send(res,400,{ok:false,code:'INVALID_TRANSFER'})
       const client=await pool.connect()
@@ -826,21 +1098,29 @@ async function route(req, res) {
         const amount = Number(order.escrow_amount)
         let fee = 0, finalStatus = 'cancelled', message = ''
         if (winner === 'buyer') {
-          const feeRate = Number(order.fee_rate || 0.002)
-          fee = Number((Number(order.amount)*feeRate).toFixed(6))
-          const buyerCredit = Number((amount-fee).toFixed(6))
-          if (buyerCredit < 0) { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'INVALID_APPEAL_AMOUNT'}) }
-          await client.query("INSERT INTO ex24_users (telegram_id,first_name,role) VALUES ($1,'Владелец ZENVEX','superadmin') ON CONFLICT (telegram_id) DO UPDATE SET role='superadmin'",[OWNER_ID])
-          await client.query('INSERT INTO ex24_wallet_accounts(telegram_id) VALUES($1),($2) ON CONFLICT(telegram_id) DO NOTHING',[order.buyer_id,OWNER_ID])
-          const feeRecord = await client.query('INSERT INTO ex24_p2p_fees(order_id,amount) VALUES($1,$2) ON CONFLICT(order_id) DO NOTHING RETURNING id',[order.id,fee])
-          if (!feeRecord.rowCount) { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'ORDER_FEE_ALREADY_POSTED'}) }
-          await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.buyer_id,buyerCredit])
-          if (fee>0) await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[OWNER_ID,fee])
+          if(order.escrow_provider==='ledger_v1') {
+            fee=await settleLedgerP2POrder(client,order);
+          } else {
+            const feeRate = Number(order.fee_rate || 0.001)
+            fee = Number((Number(order.amount)*feeRate).toFixed(6))
+            const buyerCredit = Number((amount-fee).toFixed(6))
+            if (buyerCredit < 0) { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'INVALID_APPEAL_AMOUNT'}) }
+            await client.query("INSERT INTO ex24_users (telegram_id,first_name,role) VALUES ($1,'Владелец ZENVEX','superadmin') ON CONFLICT (telegram_id) DO UPDATE SET role='superadmin'",[OWNER_ID])
+            await client.query('INSERT INTO ex24_wallet_accounts(telegram_id) VALUES($1),($2) ON CONFLICT(telegram_id) DO NOTHING',[order.buyer_id,OWNER_ID])
+            const feeRecord = await client.query('INSERT INTO ex24_p2p_fees(order_id,amount) VALUES($1,$2) ON CONFLICT(order_id) DO NOTHING RETURNING id',[order.id,fee])
+            if (!feeRecord.rowCount) { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'ORDER_FEE_ALREADY_POSTED'}) }
+            await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.buyer_id,buyerCredit])
+            if (fee>0) await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[OWNER_ID,fee])
+  
+          }
           finalStatus = 'completed'
           message = 'Апелляция рассмотрена главным администратором в пользу покупателя. Зарезервированные USDT перечислены покупателю за вычетом комиссии биржи.'
         } else {
-          await client.query('INSERT INTO ex24_wallet_accounts(telegram_id) VALUES($1) ON CONFLICT(telegram_id) DO NOTHING',[order.seller_id])
-          await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.seller_id,amount])
+          if(order.escrow_provider==='ledger_v1') await refundLedgerP2POrder(client,order);
+          else {
+            await client.query('INSERT INTO ex24_wallet_accounts(telegram_id) VALUES($1) ON CONFLICT(telegram_id) DO NOTHING',[order.seller_id])
+            await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.seller_id,amount])
+          }
           await client.query("UPDATE ex24_offers SET available_amount=available_amount+$1,status=CASE WHEN deleted_at IS NULL THEN 'active' ELSE status END,updated_at=now() WHERE id=$2",[order.amount,order.offer_id])
           message = 'Апелляция рассмотрена главным администратором в пользу продавца. Зарезервированные USDT возвращены продавцу, объявление восстановлено.'
         }
@@ -979,13 +1259,22 @@ async function route(req, res) {
         if (amount < Number(offer.min_amount) || amount > Number(offer.max_amount) || amount > Number(offer.available_amount)) { await client.query('ROLLBACK'); return send(res, 400, { ok: false, code: 'AMOUNT_OUT_OF_RANGE' }) }
         const buyer = offer.side === 'sell' ? user.id : offer.owner_id
         const seller = offer.side === 'sell' ? offer.owner_id : user.id
-        await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[seller])
-        const reserved = await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance-$2,updated_at=now() WHERE telegram_id=$1 AND test_balance >= $2 RETURNING test_balance::text',[seller,amount])
-        if (!reserved.rowCount) { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'INSUFFICIENT_SELLER_BALANCE',message:'У продавца недостаточно USDT на тестовом балансе для резерва ордера.'}) }
-        const created = await client.query("INSERT INTO ex24_orders (offer_id,buyer_id,seller_id,amount,price,status,expires_at,fee_rate,escrow_amount,escrow_status) VALUES ($1,$2,$3,$4,$5,'accepted',now()+interval '45 minutes',0.002,$4,'held') RETURNING *", [offerId,buyer,seller,amount,offer.price])
+        const useLedgerEscrow=process.env.EX24_LEDGER_WALLET_ENABLED==='true' && process.env.EX24_P2P_LEDGER_ENABLED==='true';
+        let created;
+        if(useLedgerEscrow) {
+          created=await client.query("INSERT INTO ex24_orders (offer_id,buyer_id,seller_id,amount,price,status,expires_at,fee_rate,escrow_amount,escrow_status,escrow_provider) VALUES ($1,$2,$3,$4,$5,'accepted',now()+interval '45 minutes',0.001,$4,'held','ledger_v1') RETURNING *",[offerId,buyer,seller,amount,offer.price]);
+          await client.query('INSERT INTO ex24_ledger_accounts(telegram_id) VALUES($1) ON CONFLICT(telegram_id) DO NOTHING',[seller]);
+          const amountText=amount.toFixed(6);
+          await postLedgerEntry(client,{telegramId:seller,reference:'p2p:'+created.rows[0].id+':reserve',kind:'p2p_reserve',availableDelta:'-'+amountText,heldDelta:amountText,metadata:{order_id:String(created.rows[0].id),offer_id:String(offerId)}});
+        } else {
+          await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[seller]);
+          const reserved=await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance-$2,updated_at=now() WHERE telegram_id=$1 AND test_balance >= $2 RETURNING test_balance::text',[seller,amount]);
+          if(!reserved.rowCount){await client.query('ROLLBACK');return send(res,409,{ok:false,code:'INSUFFICIENT_SELLER_BALANCE',message:'У продавца недостаточно USDT на тестовом балансе для резерва ордера.'})}
+          created=await client.query("INSERT INTO ex24_orders (offer_id,buyer_id,seller_id,amount,price,status,expires_at,fee_rate,escrow_amount,escrow_status,escrow_provider) VALUES ($1,$2,$3,$4,$5,'accepted',now()+interval '45 minutes',0.001,$4,'held','legacy_test') RETURNING *",[offerId,buyer,seller,amount,offer.price]);
+        }
         await client.query("UPDATE ex24_offers SET available_amount=available_amount-$1, status=CASE WHEN available_amount-$1=0 THEN 'closed' ELSE status END WHERE id=$2", [amount,offerId])
-        await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[created.rows[0].id,user.id,'Ордер автоматически открыт. На оплату отведено 45 минут с момента создания. USDT продавца списаны с доступного тестового баланса и зарезервированы до завершения или отмены ордера.'])
-        const sellerWallet = seller===user.id ? await client.query(`SELECT w.test_balance::text AS available_balance,COALESCE((SELECT SUM(escrow_amount) FROM ex24_orders WHERE seller_id=$1 AND escrow_status='held'),0)::text AS in_orders FROM ex24_wallet_accounts w WHERE w.telegram_id=$1`,[seller]) : null
+        await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[created.rows[0].id,user.id,useLedgerEscrow?'Ордер автоматически открыт. USDT зарезервированы в защищённом внутреннем реестре до завершения или отмены сделки.':'Ордер автоматически открыт. USDT списаны с доступного тестового баланса и зарезервированы до завершения или отмены ордера.'])
+        const sellerWallet = seller===user.id ? (useLedgerEscrow ? await client.query('SELECT available::text AS available_balance,held::text AS in_orders FROM ex24_ledger_accounts WHERE telegram_id=$1',[seller]) : await client.query(`SELECT w.test_balance::text AS available_balance,COALESCE((SELECT SUM(escrow_amount) FROM ex24_orders WHERE seller_id=$1 AND escrow_status='held' AND escrow_provider='legacy_test'),0)::text AS in_orders FROM ex24_wallet_accounts w WHERE w.telegram_id=$1`,[seller])) : null
         await client.query('COMMIT')
         const orderId=created.rows[0].id
         const noticeMarkup={inline_keyboard:[[{text:'Перейти к ордеру',web_app:{url:APP_URL+'?order_id='+orderId}}]]}
@@ -993,8 +1282,8 @@ async function route(req, res) {
           try { await telegram('sendMessage',{chat_id:recipient.id,text:recipient.text,reply_markup:noticeMarkup}) }
           catch(error) { console.warn('NEW_ORDER_NOTIFY_FAILED',recipient.id,error.message) }
         }
-        return send(res, 201, { ok: true, order: created.rows[0], wallet: sellerWallet?.rows?.[0] ? {available_balance:sellerWallet.rows[0].available_balance,in_orders:sellerWallet.rows[0].in_orders,total_balance:(Number(sellerWallet.rows[0].available_balance)+Number(sellerWallet.rows[0].in_orders)).toFixed(6)} : null, notice: 'Тестовые USDT списаны с доступного баланса продавца и зарезервированы в ордере. RUB переводятся напрямую между участниками; реальные USDT-переводы не подключены.' })
-      } catch (error) { await client.query('ROLLBACK'); throw error } finally { client.release() }
+        return send(res, 201, { ok: true, order: created.rows[0], wallet: sellerWallet?.rows?.[0] ? {available_balance:sellerWallet.rows[0].available_balance,in_orders:sellerWallet.rows[0].in_orders,total_balance:(Number(sellerWallet.rows[0].available_balance)+Number(sellerWallet.rows[0].in_orders)).toFixed(6)} : null, notice: useLedgerEscrow ? 'USDT зарезервированы во внутреннем реестре. Внешние переводы USDT пока не подключены.' : 'Тестовые USDT списаны с доступного баланса продавца и зарезервированы в ордере. RUB переводятся напрямую между участниками; реальные USDT-переводы не подключены.' })
+      } catch (error) { await client.query('ROLLBACK'); if(error.message==='LEDGER_INSUFFICIENT_OR_INVALID_BALANCE') return send(res,409,{ok:false,code:'INSUFFICIENT_SELLER_LEDGER_BALANCE',message:'У продавца недостаточно доступных USDT для резерва ордера.'}); throw error } finally { client.release() }
     }
     const orderMessagesMatch = req.url.match(/^\/api\/orders\/(\d+)\/messages$/)
     if (orderMessagesMatch && ['GET','POST'].includes(req.method)) {
@@ -1032,22 +1321,31 @@ async function route(req, res) {
           updated = await client.query("UPDATE ex24_orders SET status='paid',updated_at=now() WHERE id=$1 RETURNING *",[order.id])
         } else if (action === 'complete' && user.id === order.seller_id && order.status === 'paid' && !order.cancel_requested_at) {
           if (order.escrow_status !== 'held' || Number(order.escrow_amount) < Number(order.amount)) { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'ESCROW_NOT_HELD'}) }
-          const feeRate = Number(order.fee_rate || 0.002)
-          const fee = Number((Number(order.amount)*feeRate).toFixed(6))
-          const buyerCredit = Number((Number(order.amount)-fee).toFixed(6))
-          // The platform fee belongs only to the configured project owner, never to all staff accounts.
-          await client.query("INSERT INTO ex24_users (telegram_id,first_name,role) VALUES ($1,'Владелец ZENVEX','superadmin') ON CONFLICT (telegram_id) DO UPDATE SET role='superadmin'",[OWNER_ID])
-          await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1),($2) ON CONFLICT (telegram_id) DO NOTHING',[order.buyer_id,OWNER_ID])
-          const feeRecord = await client.query('INSERT INTO ex24_p2p_fees(order_id,amount) VALUES($1,$2) ON CONFLICT (order_id) DO NOTHING RETURNING id',[order.id,fee])
-          if (!feeRecord.rowCount) { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'ORDER_FEE_ALREADY_POSTED'}) }
-          await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.buyer_id,buyerCredit])
-          if (fee > 0) await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[OWNER_ID,fee])
+          let fee
+          if(order.escrow_provider==='ledger_v1') {
+            fee=await settleLedgerP2POrder(client,order);
+          } else {
+            const feeRate = Number(order.fee_rate || 0.001)
+            fee = Number((Number(order.amount)*feeRate).toFixed(6))
+            const buyerCredit = Number((Number(order.amount)-fee).toFixed(6))
+            // The platform fee belongs only to the configured project owner, never to all staff accounts.
+            await client.query("INSERT INTO ex24_users (telegram_id,first_name,role) VALUES ($1,'Владелец ZENVEX','superadmin') ON CONFLICT (telegram_id) DO UPDATE SET role='superadmin'",[OWNER_ID])
+            await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1),($2) ON CONFLICT (telegram_id) DO NOTHING',[order.buyer_id,OWNER_ID])
+            const feeRecord = await client.query('INSERT INTO ex24_p2p_fees(order_id,amount) VALUES($1,$2) ON CONFLICT (order_id) DO NOTHING RETURNING id',[order.id,fee])
+            if (!feeRecord.rowCount) { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'ORDER_FEE_ALREADY_POSTED'}) }
+            await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.buyer_id,buyerCredit])
+            if (fee > 0) await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[OWNER_ID,fee])
+  
+          }
           await client.query("UPDATE ex24_orders SET escrow_status='released',fee_amount=$2 WHERE id=$1",[order.id,fee])
           updated = await client.query("UPDATE ex24_orders SET status='completed',updated_at=now() WHERE id=$1 RETURNING *",[order.id])
         } else if (action === 'cancel' && user.id === order.buyer_id && ['created','accepted'].includes(order.status) && !order.cancel_requested_at) {
           if (order.escrow_status==='held' && Number(order.escrow_amount)>0) {
-            await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[order.seller_id])
-            await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.seller_id,order.escrow_amount])
+            if(order.escrow_provider==='ledger_v1') await refundLedgerP2POrder(client,order);
+            else {
+              await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[order.seller_id])
+              await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.seller_id,order.escrow_amount])
+            }
           }
           await client.query("UPDATE ex24_offers SET available_amount=available_amount+$1,status=CASE WHEN deleted_at IS NULL THEN 'active' ELSE status END WHERE id=$2",[order.amount,order.offer_id])
           await client.query("UPDATE ex24_orders SET escrow_status=CASE WHEN escrow_status='held' THEN 'refunded' ELSE escrow_status END WHERE id=$1",[order.id])
@@ -1060,8 +1358,11 @@ async function route(req, res) {
           notify={to:otherId,text:'⚠️ ZENVEX · Запрос отмены ордера №'+order.id+'\nКонтрагент запросил отмену сделки. Открой ордер в мини-приложении и подтверди или отклони запрос. При отсутствии ответа ордер автоматически отменится через 24 часа.'}
         } else if (action === 'cancel_approve' && [order.buyer_id,order.seller_id].includes(user.id) && user.id !== order.cancel_requested_by && ['accepted','paid'].includes(order.status) && order.cancel_requested_at) {
           if (order.escrow_status==='held' && Number(order.escrow_amount)>0) {
-            await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[order.seller_id])
-            await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.seller_id,order.escrow_amount])
+            if(order.escrow_provider==='ledger_v1') await refundLedgerP2POrder(client,order);
+            else {
+              await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[order.seller_id])
+              await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.seller_id,order.escrow_amount])
+            }
           }
           await client.query("UPDATE ex24_offers SET available_amount=available_amount+$1,status=CASE WHEN deleted_at IS NULL THEN 'active' ELSE status END WHERE id=$2",[order.amount,order.offer_id])
           await client.query("UPDATE ex24_orders SET escrow_status=CASE WHEN escrow_status='held' THEN 'refunded' ELSE escrow_status END WHERE id=$1",[order.id])
@@ -1146,44 +1447,92 @@ async function route(req, res) {
   }
 }
 
+async function fetchTronTransferEvents(txid,headers,base,contract) {
+  const response=await fetch(base+'/v1/transactions/'+encodeURIComponent(txid)+'/events?only_confirmed=true',{headers,signal:AbortSignal.timeout(12000)});
+  if(!response.ok) throw new Error('TRON_EVENT_LOOKUP_HTTP_'+response.status);
+  const payload=await response.json();
+  if(payload.success===false) throw new Error('TRON_EVENT_LOOKUP_FAILED');
+  return (Array.isArray(payload.data)?payload.data:[]).filter(event=>
+    event.event_name==='Transfer' &&
+    event.contract_address===contract &&
+    Number.isSafeInteger(Number(event.event_index)) &&
+    event._unconfirmed!==true
+  );
+}
+function tronTransferMatchKey(from,to,value) {
+  return [String(from||''),String(to||''),String(value||'')].join('|');
+}
 async function scanTronAddress(telegramId,address) {
-  const base=(process.env.TRONGRID_API_BASE_URL||'https://api.trongrid.io').replace(/\/$/,'')
-  const contract='TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'
-  const params=new URLSearchParams({only_confirmed:'true',only_to:'true',limit:'200',contract_address:contract})
-  const headers={accept:'application/json'}
-  if(process.env.TRONGRID_API_KEY) headers['TRON-PRO-API-KEY']=process.env.TRONGRID_API_KEY
-  let fingerprint=null,pagesScanned=0,inserted=0,paginationTruncated=false
-  const maxPages=10
+  const base=(process.env.TRONGRID_API_BASE_URL||'https://api.trongrid.io').replace(/\/$/,'');
+  const contract='TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t';
+  const params=new URLSearchParams({only_confirmed:'true',only_to:'true',limit:'200',contract_address:contract});
+  const headers={accept:'application/json'};
+  if(process.env.TRONGRID_API_KEY) headers['TRON-PRO-API-KEY']=process.env.TRONGRID_API_KEY;
+  let fingerprint=null,pagesScanned=0,inserted=0,paginationTruncated=false,identityUnresolved=0;
+  const maxPages=10;
+  const eventCache=new Map();
   while(pagesScanned<maxPages) {
-    const pageParams=new URLSearchParams(params)
-    if(fingerprint) pageParams.set('fingerprint',fingerprint)
-    const response=await fetch(base+'/v1/accounts/'+encodeURIComponent(address)+'/transactions/trc20?'+pageParams.toString(),{headers,signal:AbortSignal.timeout(12000)})
+    const pageParams=new URLSearchParams(params);
+    if(fingerprint) pageParams.set('fingerprint',fingerprint);
+    const response=await fetch(base+'/v1/accounts/'+encodeURIComponent(address)+'/transactions/trc20?'+pageParams.toString(),{headers,signal:AbortSignal.timeout(12000)});
     if(!response.ok) {
-      console.warn('TRON_DEPOSIT_SCAN_FAILED',response.status)
-      return {ok:false,inserted,pagesScanned,paginationTruncated}
+      console.warn('TRON_DEPOSIT_SCAN_FAILED',response.status);
+      return {ok:false,inserted,pagesScanned,paginationTruncated,identityUnresolved};
     }
-    const payload=await response.json()
-    const transfers=Array.isArray(payload.data)?payload.data:[]
-    pagesScanned++
+    const payload=await response.json();
+    const transfers=Array.isArray(payload.data)?payload.data:[];
+    pagesScanned++;
     for(const item of transfers) {
-      if(item.type!=='Transfer'||item.to!==address||item.token_info?.address!==contract||item.success===false) continue
-      if(!/^[0-9]+$/.test(String(item.value||''))) continue
-      const decimals=Number(item.token_info?.decimals)
-      if(!Number.isInteger(decimals)||decimals<0||decimals>18||!item.transaction_id) continue
-      const amount=Number(item.value)/Math.pow(10,decimals)
-      if(!Number.isFinite(amount)||amount<=0) continue
+      if(item.type!=='Transfer'||item.to!==address||item.token_info?.address!==contract||item.success===false) continue;
+      const rawValue=String(item.value||'');
+      const txid=String(item.transaction_id||'').toLowerCase();
+      const fromAddress=String(item.from||'');
+      const blockTimestamp=Number(item.block_timestamp)||null;
+      if(!/^[0-9]+$/.test(rawValue)||!/^([0-9a-f]{64})$/.test(txid)) continue;
+      if(Number(item.token_info?.decimals)!==6||!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(fromAddress)) continue;
+      const whole=rawValue.length>6?rawValue.slice(0,-6):'0';
+      const fraction=rawValue.padStart(7,'0').slice(-6);
+      const amount=(whole+'.'+fraction).replace(/^0+(?=\d)/,'');
+      if(!/[1-9]/.test(rawValue)) continue;
+
+      // Resolve the canonical event log index for this exact TRC-20 Transfer.
+      // Account history omits event_index; never invent an identity from amount/time.
+      if(!eventCache.has(txid)) {
+        try {
+          const events=await fetchTronTransferEvents(txid,headers,base,contract);
+          const grouped=new Map();
+          for(const event of events) {
+            const result=event.result||{};
+            const key=tronTransferMatchKey(result.from,result.to,result.value);
+            if(!grouped.has(key)) grouped.set(key,[]);
+            grouped.get(key).push(Number(event.event_index));
+          }
+          eventCache.set(txid,grouped);
+        } catch(error) {
+          console.warn('TRON_EVENT_IDENTITY_LOOKUP_FAILED',txid,error.message);
+          eventCache.set(txid,null);
+        }
+      }
+      const grouped=eventCache.get(txid);
+      if(!grouped) { identityUnresolved++; continue; }
+      const matchKey=tronTransferMatchKey(fromAddress,address,rawValue);
+      const indexes=grouped.get(matchKey);
+      if(!indexes||!indexes.length) { identityUnresolved++; continue; }
+      const eventIndex=indexes.shift();
+      const transferKey=txid+':'+String(eventIndex);
       const result=await pool.query(
-        "INSERT INTO ex24_tron_deposits(telegram_id,address,txid,from_address,amount,block_timestamp) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(txid) DO NOTHING RETURNING id",
-        [telegramId,address,String(item.transaction_id),String(item.from||''),amount,Number(item.block_timestamp)||null]
-      )
-      inserted+=result.rowCount
+        "INSERT INTO ex24_tron_deposits(telegram_id,address,txid,transfer_key,event_index,from_address,amount,block_timestamp) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(transfer_key) DO NOTHING RETURNING id",
+        [telegramId,address,txid,transferKey,eventIndex,fromAddress,amount,blockTimestamp]
+      );
+      inserted+=result.rowCount;
     }
-    fingerprint=payload.meta?.fingerprint||null
-    if(!fingerprint||transfers.length===0) break
-    if(pagesScanned===maxPages) paginationTruncated=true
+    fingerprint=payload.meta?.fingerprint||null;
+    if(!fingerprint||transfers.length===0) break;
+    if(pagesScanned===maxPages) paginationTruncated=true;
   }
-  await pool.query('UPDATE ex24_tron_deposit_addresses SET last_scanned_at=now() WHERE telegram_id=$1',[telegramId])
-  return {ok:true,inserted,pagesScanned,paginationTruncated}
+  const creditResult=await creditConfirmedTronDeposits(String(telegramId),100);
+  await pool.query('UPDATE ex24_tron_deposit_addresses SET last_scanned_at=now() WHERE telegram_id=$1',[telegramId]);
+  return {ok:true,inserted,pagesScanned,paginationTruncated,identityUnresolved,credited:creditResult.credited};
 }
 
 let tronAutoScanRunning=false
@@ -1195,11 +1544,11 @@ async function runTronAutoScan() {
     lockClient=await pool.connect()
     const lock=await lockClient.query('SELECT pg_try_advisory_lock($1) AS locked',[824202614])
     if(!lock.rows[0]?.locked) return
-    const addresses=await pool.query('SELECT telegram_id,address FROM ex24_tron_deposit_addresses ORDER BY id')
+    const addresses=await pool.query("SELECT telegram_id,address FROM ex24_tron_deposit_addresses WHERE custody_provider='turnkey' ORDER BY id")
     for(const entry of addresses.rows) {
       try {
         const result=await scanTronAddress(entry.telegram_id,entry.address)
-        if(result.ok) console.log('TRON_AUTO_SCAN_OK',JSON.stringify({telegramId:entry.telegram_id,pages:result.pagesScanned,newDeposits:result.inserted,truncated:result.paginationTruncated}))
+        if(result.ok) console.log('TRON_AUTO_SCAN_OK',JSON.stringify({telegramId:entry.telegram_id,pages:result.pagesScanned,newDeposits:result.inserted,credited:result.credited||0,truncated:result.paginationTruncated}))
         else console.warn('TRON_AUTO_SCAN_FAILED',entry.telegram_id)
       } catch(error) { console.error('TRON_AUTO_SCAN_ERROR',entry.telegram_id,error.message) }
     }
@@ -1226,14 +1575,16 @@ async function expireP2POrders() {
     const expired = await client.query("SELECT * FROM ex24_orders WHERE ((status IN ('created','accepted') AND cancel_requested_at IS NULL AND expires_at IS NOT NULL AND expires_at<=now()) OR (status IN ('accepted','paid') AND cancel_requested_at IS NOT NULL AND cancel_request_expires_at IS NOT NULL AND cancel_request_expires_at<=now())) LIMIT 50 FOR UPDATE SKIP LOCKED")
     for (const order of expired.rows) {
       if (order.escrow_status === 'held' && Number(order.escrow_amount)>0) {
-        await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[order.seller_id])
-        await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.seller_id,order.escrow_amount])
+        if(order.escrow_provider==='ledger_v1') await refundLedgerP2POrder(client,order);
+        else {
+          await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[order.seller_id])
+          await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.seller_id,order.escrow_amount])
+        }
       }
       await client.query("UPDATE ex24_offers SET available_amount=available_amount+$1,status=CASE WHEN deleted_at IS NULL THEN 'active' ELSE status END WHERE id=$2",[order.amount,order.offer_id])
-      await client.query("UPDATE ex24_orders SET status='cancelled',escrow_status=CASE WHEN escrow_status='held' THEN 'refunded' ELSE escrow_status END,updated_at=now() WHERE id=$1",[order.id])
       const cancelRequestExpired = ['accepted','paid'].includes(order.status) && order.cancel_request_expires_at && new Date(order.cancel_request_expires_at).getTime() <= Date.now()
       await client.query("UPDATE ex24_orders SET status='cancelled',escrow_status=CASE WHEN escrow_status='held' THEN 'refunded' ELSE escrow_status END,cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1",[order.id])
-      const expiryMessage = cancelRequestExpired ? 'Срок ответа на запрос отмены истёк. Ордер автоматически отменён через 24 часа.' : 'Время оплаты истекло. Ордер автоматически отменён, резерв тестовых USDT возвращён продавцу.'
+      const expiryMessage = cancelRequestExpired ? 'Срок ответа на запрос отмены истёк. Ордер автоматически отменён через 24 часа.' : (order.escrow_provider==='ledger_v1' ? 'Время оплаты истекло. Ордер автоматически отменён, резерв USDT возвращён во внутренний реестр продавца.' : 'Время оплаты истекло. Ордер автоматически отменён, резерв тестовых USDT возвращён продавцу.')
       await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[order.id,order.seller_id,expiryMessage])
       await client.query("INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,'order_auto_expired',$2,$3)",[order.seller_id,String(order.id),JSON.stringify({reason:cancelRequestExpired?'cancel_request_24_hour_timeout':'45_minute_timeout'})])
     }
