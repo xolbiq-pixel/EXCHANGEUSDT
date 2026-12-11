@@ -557,7 +557,7 @@ function escrowAmountPositive(order) {
 }
 function escrowCoversOrder(order) {
   if (order.escrow_provider === 'ledger_v1') {
-    return decimalToAtomic6(String(order.escrow_amount || '0')) >= decimalToAtomic6(String(order.amount || '0'))
+    return decimalToAtomic6(String(order.escrow_amount || '0')) === decimalToAtomic6(String(order.amount || '0'))
   }
   return Number(order.escrow_amount || 0) >= Number(order.amount || 0)
 }
