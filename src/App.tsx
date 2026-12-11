@@ -95,6 +95,8 @@ function App() {
   const [walletTransferUid,setWalletTransferUid]=useState('')
   const [walletTransferRequestId,setWalletTransferRequestId]=useState('')
   const [walletWithdrawalRequestId,setWalletWithdrawalRequestId]=useState('')
+  const [walletWithdrawalRequests,setWalletWithdrawalRequests]=useState<any[]>([])
+  const [walletWithdrawalLoading,setWalletWithdrawalLoading]=useState(false)
   const [walletBusy,setWalletBusy]=useState(false)
   const [walletInputFocused,setWalletInputFocused]=useState(false)
   const [walletContacts,setWalletContacts]=useState<{uid:number;first_name:string;created_at?:string}[]>([])
@@ -324,6 +326,24 @@ function App() {
     return()=>{alive=false;window.clearInterval(timer)}
   },[authStatus])
   const refreshWallet=async()=>{try{const w=await apiRequest('/api/wallet');const ledger=!!w.ledger_mode;setWalletLedgerMode(ledger);setWalletBalance(Number(w.available_balance??w.balance??0));setWalletInOrders(Number(w.in_orders||0));setWalletTotalBalance(Number(w.total_balance??w.balance??0));setWalletUid(Number(w.uid||0)||null);if(ledger){const history=await apiRequest('/api/wallet/ledger');setWalletLedgerEntries(history.entries||[]);setWalletTransactions([])}else{setWalletLedgerEntries([]);setWalletTransactions(w.transactions||[])}}catch(e:any){showNotice('Кошелёк: '+(e.message||'ошибка API'))}}
+  const loadWalletWithdrawals=async()=>{
+    if(!walletLedgerMode)return
+    setWalletWithdrawalLoading(true)
+    try{
+      const r=await apiRequest('/api/wallet/withdrawals')
+      setWalletWithdrawalRequests(r.withdrawals||[])
+    }catch(e:any){
+      const code=String(e?.message||'')
+      if(code!=='WITHDRAWAL_SCHEMA_NOT_INSTALLED'&&code!=='LEDGER_DISABLED')showNotice('Не удалось загрузить заявки: '+code)
+    }finally{setWalletWithdrawalLoading(false)}
+  }
+  const cancelWalletWithdrawal=async(id:number)=>{
+    try{
+      await apiRequest('/api/wallet/withdrawals/'+id+'/cancel','POST',{})
+      await Promise.all([loadWalletWithdrawals(),refreshWallet()])
+      showNotice('Заявка отменена, резерв возвращён на доступный баланс.')
+    }catch(e:any){showNotice('Не удалось отменить заявку: '+String(e?.message||'ошибка'))}
+  }
   const loadTronDeposit=async()=>{setTronDepositLoading(true);try{let r=await apiRequest('/api/wallet/deposit-address');let address=r.address||null;if(walletLedgerMode&&!address&&!r.legacy_address_present){const created=await apiRequest('/api/wallet/deposit-address','POST',{});address=created.address||null;r={...r,address}}setTronDepositSaved(address);setTronLegacyAddress(!!r.legacy_address_present);setTronDeposits(r.deposits||[])}catch(e:any){showNotice('TRON-депозит: '+(e.message||'ошибка загрузки'))}finally{setTronDepositLoading(false)}}
   const scanTronDeposits=async()=>{if(TEST_MODE){showNotice('Сканирование основной сети отключено в тестовом режиме.');return}setTronDepositScanning(true);try{const r=await apiRequest('/api/wallet/deposit-address/scan','POST',{});setTronDeposits(r.deposits||[]);await refreshWallet();showNotice(Number(r.identity_unresolved||0)>0?'Проверка завершена. Переводы без надёжного event ID не зачислены: '+Number(r.identity_unresolved)+'.':'Проверка завершена. Новых подтверждённых переводов: '+Number(r.detected_new||0)+'. Автоматически зачислено: '+Number(r.credited||0)+'.')}catch(e:any){const code=String(e?.message||'');showNotice(code==='SCAN_TOO_SOON'?'Подожди 15 секунд перед следующей проверкой':code==='TRONGRID_UNAVAILABLE'?'Сеть TRON временно не отвечает. Попробуй позже.':'Не удалось проверить сеть: '+code)}finally{setTronDepositScanning(false)}}
   const loadWalletContacts=async()=>{
@@ -663,6 +683,13 @@ function App() {
       <button type="submit" className="primary-button" disabled={walletBusy}>{walletBusy?'Выполняем…':walletAction==='withdraw'?(walletLedgerMode?'Создать заявку на вывод':'Проверить тестовый вывод'):'Перевести USDT'} <ArrowRight size={16}/></button>
       
       </form>}
+      {walletAction==='withdraw'&&walletLedgerMode&&<div className="wallet-instruction">
+        <b>Мои заявки на вывод</b>
+        {walletWithdrawalLoading?<span>Загружаем историю…</span>:walletWithdrawalRequests.length?walletWithdrawalRequests.map((item:any)=><span key={item.id} style={{display:'block',marginTop:8}}>
+          №{item.id} · {Number(item.amount).toFixed(6)} USDT · {({requested:'Ожидает рассмотрения',reviewing:'На проверке',approved:'Одобрена',broadcasting:'В обработке',broadcast:'Отправлена в сеть',confirming:'Ожидает подтверждений',completed:'Завершена',failed:'Ошибка транзакции',rejected:'Отклонена',cancelled:'Отменена'} as Record<string,string>)[item.status]||item.status}
+          {['requested','reviewing','approved'].includes(item.status)&&<button type="button" className="secondary-button" style={{marginTop:6}} onClick={()=>void cancelWalletWithdrawal(Number(item.id))}>Отменить заявку</button>}
+        </span>):<span>Заявок пока нет.</span>}
+      </div>}
       {walletAction!=='deposit'&&<p className="order-detail-disclaimer">{walletAction==='transfer'?'Внутренний перевод работает только с тестовым балансом ZENVEX.':walletLedgerMode?'Заявка резервирует средства и ожидает ручного рассмотрения. Отправка транзакции пока отключена.':'Списание тестового баланса выполняется без отправки транзакции в TRON.'}</p>}
     </section>
   </section>
@@ -675,7 +702,7 @@ function App() {
         {<section className="wallet-ledger-history"><div className="wallet-ledger-heading"><b>Последние операции</b><span>{walletLedgerMode?'USDT · внутренний реестр':'USDT · история баланса'}</span></div>{walletLedgerMode?(walletLedgerEntries.length?walletLedgerEntries.slice(0,5).map((entry:any)=><div className="wallet-ledger-row" key={entry.id}><div><b>{entry.kind==='deposit_credit'?'Пополнение TRC20':entry.kind==='internal_transfer_in'?'Входящий перевод UID':entry.kind==='internal_transfer_out'?'Исходящий перевод UID':entry.kind==='p2p_reserve'?'Резерв P2P-ордера':entry.kind==='p2p_refund'?'Возврат резерва':entry.kind==='p2p_fee'?'Комиссия P2P':entry.kind==='withdrawal_hold'?'Резерв вывода':entry.kind==='withdrawal_release'?'Возврат вывода':entry.kind==='withdrawal_complete'?'Вывод USDT':'Операция по балансу'}</b><small>{new Date(entry.created_at).toLocaleString('ru-RU')} · {entry.metadata?.txid?String(entry.metadata.txid).slice(0,12)+'…':entry.metadata?.order_id?'Ордер №'+entry.metadata.order_id:entry.metadata?.to_uid?'UID '+entry.metadata.to_uid:entry.metadata?.from_uid?'UID '+entry.metadata.from_uid:''}</small></div><strong className={(Number(entry.available_delta)>0?'positive':Number(entry.available_delta)<0?'negative':'')}>{Number(entry.available_delta)>0?'+':''}{Number(entry.available_delta).toFixed(6)}<small>{Number(entry.held_delta)!==0?' · резерв '+(Number(entry.held_delta)>0?'+':'')+Number(entry.held_delta).toFixed(6):''}</small></strong></div>):<p className="wallet-ledger-empty">Пока нет операций по реальному внутреннему балансу.</p>):(walletTransactions.length?walletTransactions.slice(0,5).map((entry:any)=><div className="wallet-ledger-row" key={entry.id}><div><b>{entry.kind==='p2p_fee'?'Комиссия P2P':entry.kind==='transfer_in'?'Входящий перевод UID':entry.kind==='transfer_out'?'Исходящий перевод UID':entry.kind==='test_credit'?'Тестовое пополнение':entry.kind==='test_withdraw'?'Тестовое списание':'Операция по балансу'}</b><small>{new Date(entry.created_at).toLocaleString('ru-RU')}{entry.note?' · '+entry.note:entry.destination?' · '+entry.destination:''}</small></div><strong className={(['test_withdraw','transfer_out'].includes(entry.kind)?'negative':'positive')}>{['test_withdraw','transfer_out'].includes(entry.kind)?'−':'+'}{Number(entry.amount).toFixed(6)}</strong></div>):<p className="wallet-ledger-empty">Пока нет операций по балансу.</p>)}</section>}
         <div className="home-wallet-actions">
           <button type="button" className="p2p-wallet-button deposit" onClick={()=>{setWalletAmount('');setTronDepositSaved(null);setTronDeposits([]);setWalletAction('deposit');void loadTronDeposit()}}><ArrowDownToLine size={19}/><span><b>Депозит</b><small>Пополнить USDT</small></span><ChevronRight size={17}/></button>
-          {<button type="button" className="p2p-wallet-button withdraw" onClick={()=>{setWalletAmount('');setWalletDestination('');setWalletWithdrawalRequestId('');setWalletAction('withdraw')}}><ArrowUpFromLine size={19}/><span><b>Вывод</b><small>Вывести USDT</small></span><ChevronRight size={17}/></button>}
+          {<button type="button" className="p2p-wallet-button withdraw" onClick={()=>{setWalletAmount('');setWalletDestination('');setWalletWithdrawalRequestId('');setWalletAction('withdraw');void loadWalletWithdrawals()}}><ArrowUpFromLine size={19}/><span><b>Вывод</b><small>Вывести USDT</small></span><ChevronRight size={17}/></button>}
           <button type="button" className="p2p-wallet-button transfer" style={{gridColumn:'1 / -1'}} onClick={()=>{setWalletAmount('');setWalletTransferUid('');setWalletAction('transfer')}}><ArrowDownUp size={19}/><span><b>Внутренний перевод</b><small>По уникальному UID</small></span><ChevronRight size={17}/></button>
         </div>
         <div className="home-wallet-foot"><ShieldCheck size={14}/> {walletLedgerMode?'ВНУТРЕННИЙ РЕЕСТР USDT · TRON TRC20':'ТЕСТОВЫЙ РЕЖИМ · БЕЗ РЕАЛЬНЫХ ПЕРЕВОДОВ'}</div>
