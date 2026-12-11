@@ -1,10 +1,11 @@
 import http from 'node:http'
-import { createHmac, timingSafeEqual, createHash } from 'node:crypto'
+import { createHmac, timingSafeEqual, createHash, randomUUID } from 'node:crypto'
 import pg from 'pg'
 import nodemailer from 'nodemailer'
 import { createTronDepositAccount } from './turnkey-tron.js'
 import { safeNumber } from './amount.js'
 import { resolveWalletMode } from './wallet-mode.js'
+import { reserveWithdrawal, releaseWithdrawal, transitionWithdrawalForReview } from './withdrawal-ledger.js'
 
 const { Pool } = pg
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN
@@ -766,6 +767,87 @@ async function route(req, res) {
       const available = Number(account.rows[0]?.test_balance||0)
       const inOrders = Number(escrow.rows[0]?.in_orders||0)
       return send(res,200,{ok:true,ledger_mode:false,network:'SIMULATOR',asset:'TEST USDT',uid:account.rows[0]?.uid,balance:available.toFixed(6),available_balance:available.toFixed(6),in_orders:inOrders.toFixed(6),total_balance:(available+inOrders).toFixed(6),transactions:history.rows})
+    }
+    const withdrawalSchemaReady = async () => {
+      const result = await pool.query("SELECT to_regclass('public.ex24_withdrawal_requests') IS NOT NULL AS ready")
+      return result.rows[0]?.ready === true
+    }
+    const withdrawalsPath = new URL(req.url,'http://localhost').pathname
+    if (req.method === 'GET' && req.url === '/api/wallet/withdrawals') {
+      if (!LEDGER_MODE || TEST_MODE) return send(res,503,{ok:false,code:'LEDGER_DISABLED'})
+      if (!await withdrawalSchemaReady()) return send(res,503,{ok:false,code:'WITHDRAWAL_SCHEMA_NOT_INSTALLED'})
+      const result = await pool.query(
+        'SELECT id,network,asset,address,amount::text,service_fee::text,total_debit::text,status,txid,failure_code,requested_at,reviewed_at,broadcast_at,completed_at,confirmation_count FROM ex24_withdrawal_requests WHERE telegram_id=$1 ORDER BY requested_at DESC,id DESC LIMIT 50',
+        [user.id]
+      )
+      return send(res,200,{ok:true,withdrawals:result.rows})
+    }
+    if (req.method === 'POST' && req.url === '/api/wallet/withdrawals') {
+      if (!LEDGER_MODE || TEST_MODE) return send(res,503,{ok:false,code:'LEDGER_DISABLED'})
+      if (!await withdrawalSchemaReady()) return send(res,503,{ok:false,code:'WITHDRAWAL_SCHEMA_NOT_INSTALLED'})
+      const b = await readBody(req)
+      const idempotencyKey = String(b.idempotency_key || '')
+      if (!/^[A-Za-z0-9._:-]{16,128}$/.test(idempotencyKey)) return send(res,400,{ok:false,code:'IDEMPOTENCY_KEY_INVALID'})
+      const serviceFee = process.env.EX24_WITHDRAWAL_SERVICE_FEE_USDT || '0'
+      try {
+        const result = await reserveWithdrawal(pool,{
+          telegramId:user.id,
+          network:'TRON',
+          address:String(b.address || '').trim(),
+          amount:String(b.amount ?? ''),
+          serviceFee,
+          idempotencyKey,
+          limits:{
+            minAmount:process.env.EX24_WITHDRAWAL_MIN_USDT || '1',
+            maxAmount:process.env.EX24_WITHDRAWAL_MAX_USDT || '100000'
+          }
+        })
+        return send(res,result.duplicate?200:201,{ok:true,...result})
+      } catch(error) {
+        const code=String(error?.message||'WITHDRAWAL_REQUEST_FAILED')
+        const status=code==='INSUFFICIENT_AVAILABLE_BALANCE'?409:
+          code.includes('INVALID')||code.includes('PRECISION')||code.includes('UNSUPPORTED')||code.includes('MINIMUM')||code.includes('MAXIMUM')?400:409
+        return send(res,status,{ok:false,code})
+      }
+    }
+    const cancelWithdrawalMatch=withdrawalsPath.match(/^\\/api\\/wallet\\/withdrawals\\/(\\d+)\\/cancel$/)
+    if(req.method==='POST'&&cancelWithdrawalMatch) {
+      if(!LEDGER_MODE||TEST_MODE)return send(res,503,{ok:false,code:'LEDGER_DISABLED'})
+      if(!await withdrawalSchemaReady())return send(res,503,{ok:false,code:'WITHDRAWAL_SCHEMA_NOT_INSTALLED'})
+      const owned=await pool.query('SELECT id FROM ex24_withdrawal_requests WHERE id=$1 AND telegram_id=$2',[cancelWithdrawalMatch[1],user.id])
+      if(!owned.rowCount)return send(res,404,{ok:false,code:'WITHDRAWAL_NOT_FOUND'})
+      try {
+        const result=await releaseWithdrawal(pool,{withdrawalId:cancelWithdrawalMatch[1],actorId:user.id,reason:'user_cancelled',targetStatus:'cancelled'})
+        return send(res,200,{ok:true,...result})
+      } catch(error) {
+        const code=String(error?.message||'WITHDRAWAL_CANCEL_FAILED')
+        return send(res,409,{ok:false,code})
+      }
+    }
+    if(req.method==='GET'&&req.url==='/api/admin/withdrawals') {
+      if(!['admin','superadmin'].includes(user.role))return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
+      if(!await withdrawalSchemaReady())return send(res,503,{ok:false,code:'WITHDRAWAL_SCHEMA_NOT_INSTALLED'})
+      const result=await pool.query(
+        'SELECT w.id,w.telegram_id,u.uid,u.first_name,w.network,w.asset,w.address,w.amount::text,w.service_fee::text,w.total_debit::text,w.status,w.txid,w.failure_code,w.requested_at,w.reviewed_at,w.broadcast_at,w.confirmation_count FROM ex24_withdrawal_requests w JOIN ex24_users u ON u.telegram_id=w.telegram_id ORDER BY CASE w.status WHEN \'requested\' THEN 0 WHEN \'reviewing\' THEN 1 WHEN \'approved\' THEN 2 ELSE 3 END,w.requested_at ASC LIMIT 200'
+      )
+      return send(res,200,{ok:true,withdrawals:result.rows})
+    }
+    const adminWithdrawalReviewMatch=withdrawalsPath.match(/^\\/api\\/admin\\/withdrawals\\/(\\d+)\\/(review|approve|reject)$/)
+    if(req.method==='POST'&&adminWithdrawalReviewMatch) {
+      if(!['admin','superadmin'].includes(user.role))return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
+      if(!await withdrawalSchemaReady())return send(res,503,{ok:false,code:'WITHDRAWAL_SCHEMA_NOT_INSTALLED'})
+      const [,withdrawalId,action]=adminWithdrawalReviewMatch
+      try {
+        if(action==='reject') {
+          const result=await releaseWithdrawal(pool,{withdrawalId,actorId:user.id,reason:'admin_rejected',targetStatus:'rejected'})
+          return send(res,200,{ok:true,...result})
+        }
+        const result=await transitionWithdrawalForReview(pool,{withdrawalId,actorId:user.id,targetStatus:action==='review'?'reviewing':'approved'})
+        return send(res,200,{ok:true,...result})
+      } catch(error) {
+        const code=String(error?.message||'WITHDRAWAL_REVIEW_FAILED')
+        return send(res,409,{ok:false,code})
+      }
     }
     if (req.method === 'GET' && req.url === '/api/wallet/ledger') {
       if(!LEDGER_MODE) return send(res,503,{ok:false,code:'LEDGER_DISABLED'});
