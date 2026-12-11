@@ -1,0 +1,42 @@
+name: One-time ZENVEX Turnkey wallet bootstrap
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type CREATE_ZENVEX_WALLET to authorize the one-time wallet creation"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zenvex-turnkey-wallet-bootstrap
+  cancel-in-progress: false
+
+jobs:
+  bootstrap:
+    if: ${{ github.ref == 'refs/heads/main' && inputs.confirm == 'CREATE_ZENVEX_WALLET' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/turnkey-tron-custody
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Create wallet only if organization is empty
+        env:
+          TURNKEY_API_PUBLIC_KEY: ${{ secrets.TURNKEY_API_PUBLIC_KEY }}
+          TURNKEY_API_PRIVATE_KEY: ${{ secrets.TURNKEY_API_PRIVATE_KEY }}
+          TURNKEY_ORGANIZATION_ID: ${{ secrets.TURNKEY_ORGANIZATION_ID }}
+        run: node scripts/create-turnkey-wallet-once.js
