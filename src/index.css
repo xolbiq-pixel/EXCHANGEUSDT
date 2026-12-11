@@ -3916,3 +3916,10 @@ input,textarea,select{font-size:16px!important}
 @media(prefers-reduced-motion:reduce){
   .page-section button,.page-section article{transition:none!important;animation:none!important}
 }
+
+/* Compact, balanced action row for order cards */
+.orders-page .bybit-order-row .order-card-actions{grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:stretch!important;gap:9px!important}
+.orders-page .bybit-order-row .order-card-actions .order-card-profile,
+.orders-page .bybit-order-row .order-card-actions .order-open-button{grid-column:auto!important;width:100%!important;min-height:48px!important;padding:10px 8px!important;font-size:12px!important;white-space:nowrap!important}
+.orders-page .bybit-order-row .order-card-actions .order-card-review{grid-column:1/-1!important;width:100%!important;min-height:44px!important}
+@media(max-width:390px){.orders-page .bybit-order-row .order-card-actions{gap:7px!important}.orders-page .bybit-order-row .order-card-actions button{font-size:10px!important;min-height:45px!important}}
