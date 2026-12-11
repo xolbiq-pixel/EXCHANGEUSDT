@@ -14,12 +14,8 @@ function evidence(overrides = {}) {
     expectedAmountAtomic: AMOUNT,
     transactionInfo: { id: TXID, blockNumber: 100, receipt: { result: 'SUCCESS' } },
     transferEvents: [{
-      event_name: 'Transfer',
-      contract_address: CONTRACT,
-      transaction_id: TXID,
-      event_index: 3,
-      _unconfirmed: false,
-      result: { to: ADDRESS, value: AMOUNT }
+      event_name: 'Transfer', contract_address: CONTRACT, transaction_id: TXID,
+      event_index: 3, _unconfirmed: false, result: { to: ADDRESS, value: AMOUNT }
     }],
     currentBlockNumber: 119,
     requiredConfirmations: 20,
@@ -39,7 +35,6 @@ test('does not verify a pending receipt or insufficient confirmations', () => {
   assert.equal(verifyTronWithdrawalEvidence(evidence({
     transactionInfo: { id: TXID, blockNumber: 100, receipt: {} }
   })).code, 'TRON_TRANSACTION_NOT_FINAL');
-
   const pending = verifyTronWithdrawalEvidence(evidence({ currentBlockNumber: 118 }));
   assert.equal(pending.code, 'TRON_CONFIRMATIONS_PENDING');
   assert.equal(pending.confirmations, 19);
@@ -49,7 +44,6 @@ test('rejects mismatched txid, destination, amount, and contract', () => {
   assert.equal(verifyTronWithdrawalEvidence(evidence({
     transactionInfo: { id: 'b'.repeat(64), blockNumber: 100, receipt: { result: 'SUCCESS' } }
   })).code, 'TRON_TRANSACTION_ID_MISMATCH');
-
   for (const patch of [
     { result: { to: 'TJRabPrwbZy45sbavfcjinPJC18kjpRTv9', value: AMOUNT } },
     { result: { to: ADDRESS, value: '12500001' } },
@@ -61,22 +55,25 @@ test('rejects mismatched txid, destination, amount, and contract', () => {
   }
 });
 
-test('rejects failed chain receipt and ambiguous duplicate transfer events', () => {
-  const failed = verifyTronWithdrawalEvidence(evidence({
-    transactionInfo: { id: TXID, blockNumber: 100, receipt: { result: 'REVERT' } }
+test('failed receipt is terminal only after required confirmations', () => {
+  const failedInfo = { id: TXID, blockNumber: 100, receipt: { result: 'REVERT' } };
+  const pending = verifyTronWithdrawalEvidence(evidence({
+    transactionInfo: failedInfo, currentBlockNumber: 118
   }));
+  assert.equal(pending.code, 'TRON_FAILURE_CONFIRMATIONS_PENDING');
+  assert.equal(pending.terminalFailure, undefined);
+  const failed = verifyTronWithdrawalEvidence(evidence({ transactionInfo: failedInfo }));
   assert.equal(failed.code, 'TRON_TRANSACTION_FAILED');
   assert.equal(failed.terminalFailure, true);
+});
 
+test('rejects ambiguous duplicate transfer events, unconfirmed events, and malformed inputs', () => {
   const event = evidence().transferEvents[0];
   const duplicate = verifyTronWithdrawalEvidence(evidence({ transferEvents: [event, { ...event, event_index: 4 }] }));
   assert.equal(duplicate.code, 'TRON_TRANSFER_EVENT_AMBIGUOUS');
-});
-
-test('rejects unconfirmed events and malformed expected values', () => {
-  const event = { ...evidence().transferEvents[0], _unconfirmed: true };
-  assert.equal(verifyTronWithdrawalEvidence(evidence({ transferEvents: [event] })).code,
-    'TRON_TRANSFER_EVENT_NOT_MATCHED');
+  assert.equal(verifyTronWithdrawalEvidence(evidence({
+    transferEvents: [{ ...event, _unconfirmed: true }]
+  })).code, 'TRON_TRANSFER_EVENT_NOT_MATCHED');
   assert.equal(verifyTronWithdrawalEvidence(evidence({ expectedAmountAtomic: '1.2' })).code,
     'WITHDRAWAL_EXPECTED_DATA_INVALID');
 });
