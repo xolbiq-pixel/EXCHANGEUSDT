@@ -1,5 +1,5 @@
 import http from 'node:http'
-import { createHmac, timingSafeEqual, createHash, randomUUID } from 'node:crypto'
+import { createHmac, timingSafeEqual, createHash } from 'node:crypto'
 import pg from 'pg'
 import nodemailer from 'nodemailer'
 import { createTronDepositAccount } from './turnkey-tron.js'
