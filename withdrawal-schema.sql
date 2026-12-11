@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS ex24_withdrawal_requests (
     CHECK (status IN ('requested','reviewing','approved','broadcasting','broadcast','confirming','completed','failed','rejected','cancelled')),
   idempotency_key TEXT NOT NULL CHECK (char_length(idempotency_key) BETWEEN 16 AND 128),
   txid TEXT UNIQUE CHECK (txid IS NULL OR txid ~ '^[A-Fa-f0-9]{64}$'),
-  broadcast_attempts INTEGER NOT NULL DEFAULT 0 CHECK (broadcast_attempts >= 0),
+  broadcast_attempts INTEGER NOT NULL DEFAULT 0 CHECK (broadcast_attempts BETWEEN 0 AND 1),
   failure_code TEXT,
   requested_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   reviewed_at TIMESTAMPTZ,
