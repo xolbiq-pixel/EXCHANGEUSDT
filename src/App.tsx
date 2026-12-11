@@ -18,7 +18,7 @@ type SupportConversation = {telegram_id:string;first_name:string;username?:strin
 type SupportMessage = {id:number;direction:'in'|'out';message:string;created_at:string}
 type ReviewItem = {id:number;order_id:number;score:number;comment:string;created_at:string;rater_name:string;rater_username?:string|null;is_anonymous?:boolean;rater_id?:string}
 type AdminUser = { telegram_id: string; uid:number; first_name: string; username?: string | null; role: string; level_override?: string | null; created_at: string; turnover_rub: string; turnover_usdt?: string; completed_orders: number; referrals: number; rating_average: string; rating_count: number; verified_maker_override?: boolean; effective_verified_maker?: boolean; active_referrals?: number; effective_level?: string }
-const API_URL = 'https://ex24-telegram-api.onrender.com'
+const API_URL = (import.meta.env.VITE_API_URL as string | undefined) || 'https://ex24-telegram-api.onrender.com'
 
 const navItems: { label: Tab; icon: typeof Home }[] = [
   { label: 'Обмен', icon: Home }, { label: 'Ордера', icon: ClipboardList }, { label: 'Объявления', icon: ArrowDownUp }, { label: 'Рефералы', icon: Users }, { label: 'Профиль', icon: Wallet },
