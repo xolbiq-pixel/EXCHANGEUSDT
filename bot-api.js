@@ -617,6 +617,10 @@ async function handleUpdate(update) {
       await telegram('sendMessage', { chat_id: message.chat.id, text: 'Формат: /grantadmin TELEGRAM_ID' })
       return
     }
+    if (targetId === OWNER_ID) {
+      await telegram('sendMessage', { chat_id: message.chat.id, text: 'Нельзя менять постоянную роль владельца.' })
+      return
+    }
     const changed = await pool.query("UPDATE ex24_users u SET role='admin', uid=COALESCE((SELECT n FROM generate_series(2,10) n WHERE NOT EXISTS (SELECT 1 FROM ex24_users x WHERE x.uid=n AND x.telegram_id<>u.telegram_id) ORDER BY n LIMIT 1),ex24_generate_uid()), updated_at=now() WHERE telegram_id=$1 RETURNING telegram_id, first_name, uid", [targetId])
     await telegram('sendMessage', { chat_id: message.chat.id, text: changed.rowCount ? 'Права администратора выданы: ' + changed.rows[0].first_name + ' (' + targetId + ')' : 'Пользователь не найден. Пусть сначала запустит бота командой /start.' })
     return
@@ -1326,6 +1330,7 @@ async function route(req, res) {
       if (user.role !== 'superadmin') return send(res,403,{ok:false,code:'SUPERADMIN_REQUIRED'})
       const b = await readBody(req)
       if (typeof b.verified_maker !== 'boolean') return send(res,400,{ok:false,code:'INVALID_VERIFIED_MAKER'})
+      if (verifiedMakerMatch[1] === OWNER_ID && b.verified_maker !== true) return send(res,409,{ok:false,code:'OWNER_VERIFIED_MAKER_LOCKED'})
       const changed = await pool.query('UPDATE ex24_users SET verified_maker_override=$1,updated_at=now() WHERE telegram_id=$2 RETURNING telegram_id',[b.verified_maker,verifiedMakerMatch[1]])
       if (!changed.rowCount) return send(res,404,{ok:false,code:'USER_NOT_FOUND'})
       await pool.query('INSERT INTO ex24_audit_log (actor_id,action,target_id,details) VALUES ($1,$2,$3,$4)',[user.id,'verified_maker_changed',verifiedMakerMatch[1],JSON.stringify({verified_maker:b.verified_maker})])
@@ -1664,7 +1669,9 @@ async function route(req, res) {
       if (user.role !== 'superadmin') return send(res, 403, { ok: false, code: 'SUPERADMIN_REQUIRED' })
       const b = await readBody(req)
       if (!['user','operator','admin'].includes(b.role)) return send(res, 400, { ok: false, code: 'INVALID_ROLE' })
-      await pool.query('UPDATE ex24_users SET role=$1, updated_at=now() WHERE telegram_id=$2', [b.role,roleMatch[1]])
+      if (roleMatch[1] === OWNER_ID) return send(res,409,{ok:false,code:'OWNER_ROLE_LOCKED'})
+      const changed = await pool.query('UPDATE ex24_users SET role=$1, updated_at=now() WHERE telegram_id=$2 RETURNING telegram_id', [b.role,roleMatch[1]])
+      if (!changed.rowCount) return send(res,404,{ok:false,code:'USER_NOT_FOUND'})
       await pool.query('INSERT INTO ex24_audit_log (actor_id,action,target_id,details) VALUES ($1,$2,$3,$4)', [user.id,'role_changed',roleMatch[1],JSON.stringify({role:b.role})])
       return send(res, 200, { ok: true })
     }
