@@ -1739,8 +1739,15 @@ async function expireP2POrders() {
       const expiryMessage = cancelRequestExpired ? 'Срок ответа на запрос отмены истёк. Ордер автоматически отменён через 24 часа.' : (order.escrow_provider==='ledger_v1' ? 'Время оплаты истекло. Ордер автоматически отменён, резерв USDT возвращён во внутренний реестр продавца.' : 'Время оплаты истекло. Ордер автоматически отменён, резерв тестовых USDT возвращён продавцу.')
       await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[order.id,order.seller_id,expiryMessage])
       await client.query("INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,'order_auto_expired',$2,$3)",[order.seller_id,String(order.id),JSON.stringify({reason:cancelRequestExpired?'cancel_request_24_hour_timeout':'45_minute_timeout'})])
+      await client.query("INSERT INTO ex24_notifications(telegram_id,type,title,body,reference) VALUES($1,'order_cancelled','Ордер отменён автоматически',$2,$3),($4,'order_cancelled','Ордер отменён автоматически',$5,$3)",[order.buyer_id,expiryMessage,String(order.id),order.seller_id,expiryMessage])
     }
     await client.query('COMMIT')
+    for(const order of expired.rows) {
+      for(const recipientId of [order.buyer_id,order.seller_id]) {
+        try { await telegram('sendMessage',{chat_id:recipientId,text:'⌛ ZENVEX · ОРДЕР ОТМЕНЁН АВТОМАТИЧЕСКИ\\n\\nОрдер №'+order.id+' отменён по истечении срока. Резерв обработан согласно правилам сделки.',reply_markup:{inline_keyboard:[[{text:'Открыть ордер',web_app:{url:APP_URL+'?order_id='+order.id}}]]}}) }
+        catch(error) { console.warn('ORDER_EXPIRY_NOTIFY_FAILED',recipientId,error.message) }
+      }
+    }
   } catch (error) { await client.query('ROLLBACK'); console.error('P2P_ORDER_EXPIRY_FAILED:',error.message) } finally { client.release() }
 }
 
