@@ -41,4 +41,14 @@ test('test mode takes precedence over ledger flags for mainnet deposits', () => 
     EX24_LEDGER_WALLET_ENABLED: 'true',
     EX24_P2P_LEDGER_ENABLED: 'true',
   }).mainnetDepositsEnabled, false)
+  assert.equal(resolveWalletMode({
+    EX24_TEST_MODE: 'true',
+    EX24_LEDGER_WALLET_ENABLED: 'true',
+    EX24_P2P_LEDGER_ENABLED: 'true',
+  }).ledgerMode, false)
+  assert.equal(resolveWalletMode({
+    EX24_TEST_MODE: 'true',
+    EX24_LEDGER_WALLET_ENABLED: 'true',
+    EX24_P2P_LEDGER_ENABLED: 'true',
+  }).legacyWalletEnabled, true)
 })
