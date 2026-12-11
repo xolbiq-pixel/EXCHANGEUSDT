@@ -46,7 +46,7 @@ export async function reserveWithdrawal(pool, input) {
   try {
     await client.query('BEGIN');
     const existing = await client.query(
-      'SELECT id,network,address,amount::text,service_fee::text,status,amount::numeric*1000000 AS amount_atomic,service_fee::numeric*1000000 AS fee_atomic FROM ex24_withdrawal_requests WHERE telegram_id=$1 AND idempotency_key=$2 FOR UPDATE',
+      'SELECT id,network,address,amount::text,service_fee::text,status,(amount*1000000)::bigint AS amount_atomic,(service_fee*1000000)::bigint AS fee_atomic FROM ex24_withdrawal_requests WHERE telegram_id=$1 AND idempotency_key=$2 FOR UPDATE',
       [String(input.telegramId), String(input.idempotencyKey)]
     );
     if (existing.rowCount) {
