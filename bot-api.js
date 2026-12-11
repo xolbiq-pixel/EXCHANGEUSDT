@@ -1668,7 +1668,7 @@ async function route(req, res) {
           await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[order.id,user.id,requestMessage])
           notify={to:otherId,text:paidOrder?'⚠️ ZENVEX · ЗАПРОС ОТМЕНЫ ПОСЛЕ ОПЛАТЫ\nКонтрагент запросил отмену. Автоматической отмены не будет: подтверди или отклони запрос либо откройте апелляцию. Резерв остаётся без изменений.':'⚠️ ZENVEX · Запрос отмены ордера №'+order.id+'\nКонтрагент запросил отмену сделки. Открой ордер в мини-приложении и подтверди или отклони запрос. При отсутствии ответа ордер автоматически отменится через 24 часа.'}
         } else if (action === 'cancel_approve' && [order.buyer_id,order.seller_id].includes(user.id) && user.id !== order.cancel_requested_by && ['accepted','paid'].includes(order.status) && order.cancel_requested_at) {
-          if (order.escrow_status==='held' && Number(order.escrow_amount)>0) {
+          if (order.escrow_status==='held' && escrowAmountPositive(order)) {
             if(order.escrow_provider==='ledger_v1') await refundLedgerP2POrder(client,order);
             else {
               await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[order.seller_id])
@@ -1686,7 +1686,7 @@ async function route(req, res) {
           notify={to:otherId,text:'↩️ Запрос отмены ордера №'+order.id+' отклонён. Сделка продолжается.'}
         } else if (action === 'appeal_close' && order.status === 'disputed' && order.appeal_opened_by === user.id) {
           const postCompletionAppeal=order.appeal_previous_status==='completed'
-          if (!postCompletionAppeal && (order.escrow_status !== 'held' || Number(order.escrow_amount) < Number(order.amount) || Number(order.escrow_amount) <= 0)) { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'ESCROW_NOT_HELD'}) }
+          if (!postCompletionAppeal && (order.escrow_status !== 'held' || !escrowCoversOrder(order) || !escrowAmountPositive(order))) { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'ESCROW_NOT_HELD'}) }
           const restoredStatus=postCompletionAppeal?'completed':(['created','accepted','paid'].includes(order.appeal_previous_status)?order.appeal_previous_status:'accepted')
           updated = await client.query("UPDATE ex24_orders SET status=$2,appeal_previous_status=NULL,appeal_opened_by=NULL,updated_at=now() WHERE id=$1 RETURNING *",[order.id,restoredStatus])
           const closeMessage=postCompletionAppeal?'Участник закрыл апелляцию по завершённой сделке. Статус завершения сохранён; ранее распределённые средства не изменялись.':'Участник, открывший апелляцию, закрыл её. Ордер возвращён к предыдущему этапу, резерв USDT сохранён.'
