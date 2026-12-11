@@ -170,6 +170,14 @@ CREATE TABLE IF NOT EXISTS ex24_wallet_transactions (
 ALTER TABLE ex24_wallet_transactions DROP CONSTRAINT IF EXISTS ex24_wallet_transactions_kind_check;
 ALTER TABLE ex24_wallet_transactions ADD CONSTRAINT ex24_wallet_transactions_kind_check CHECK (kind IN ('test_credit','test_withdraw','transfer_in','transfer_out'));
 CREATE INDEX IF NOT EXISTS ex24_wallet_tx_user_idx ON ex24_wallet_transactions(telegram_id,created_at DESC);
+CREATE TABLE IF NOT EXISTS ex24_wallet_transfer_requests (
+  sender_id TEXT NOT NULL REFERENCES ex24_users(telegram_id) ON DELETE CASCADE,
+  request_id TEXT NOT NULL,
+  recipient_id TEXT NOT NULL REFERENCES ex24_users(telegram_id) ON DELETE CASCADE,
+  amount NUMERIC(24,6) NOT NULL CHECK (amount > 0),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY(sender_id,request_id)
+);
 CREATE TABLE IF NOT EXISTS ex24_wallet_contacts (
   owner_id TEXT NOT NULL REFERENCES ex24_users(telegram_id) ON DELETE CASCADE,
   contact_id TEXT NOT NULL REFERENCES ex24_users(telegram_id) ON DELETE CASCADE,
@@ -927,8 +935,8 @@ async function route(req, res) {
     }
     if (req.method === 'POST' && req.url === '/api/wallet/transfer') {
       if(process.env.EX24_LEDGER_WALLET_ENABLED==='true'&&process.env.EX24_P2P_LEDGER_ENABLED==='true') return send(res,409,{ok:false,code:'LEGACY_WALLET_DISABLED'});
-      const b=await readBody(req), rawAmount=String(b.amount??'').trim().replace(/\s/g,'').replace(',','.'), amount=Number(Number(rawAmount).toFixed(6)), targetUid=Number(b.uid)
-      if(!Number.isFinite(amount)||amount<=0||amount>100000||!Number.isSafeInteger(targetUid)||targetUid<1) return send(res,400,{ok:false,code:'INVALID_TRANSFER'})
+      const b=await readBody(req), rawAmount=String(b.amount??'').trim().replace(/\s/g,'').replace(',','.'), amount=Number(Number(rawAmount).toFixed(6)), targetUid=Number(b.uid), requestId=String(b.transfer_id||'')
+      if(!Number.isFinite(amount)||amount<=0||amount>100000||!Number.isSafeInteger(targetUid)||targetUid<1||!/^[A-Za-z0-9_-]{16,80}$/.test(requestId)) return send(res,400,{ok:false,code:'INVALID_TRANSFER'})
       const client=await pool.connect()
       try {
         await client.query('BEGIN')
@@ -936,6 +944,19 @@ async function route(req, res) {
         if(!recipient.rowCount){await client.query('ROLLBACK');return send(res,404,{ok:false,code:'RECIPIENT_NOT_FOUND',message:'Пользователь с таким UID не найден'})}
         const recipientId=recipient.rows[0].telegram_id
         if(recipientId===user.id){await client.query('ROLLBACK');return send(res,400,{ok:false,code:'SELF_TRANSFER',message:'Нельзя переводить самому себе'})}
+        const request=await client.query(
+          'INSERT INTO ex24_wallet_transfer_requests(sender_id,request_id,recipient_id,amount) VALUES($1,$2,$3,$4) ON CONFLICT(sender_id,request_id) DO NOTHING RETURNING request_id',
+          [user.id,requestId,recipientId,amount]
+        )
+        if(!request.rowCount){
+          const prior=await client.query('SELECT recipient_id,amount::numeric(24,6)::text AS amount FROM ex24_wallet_transfer_requests WHERE sender_id=$1 AND request_id=$2',[user.id,requestId])
+          if(!prior.rowCount||prior.rows[0].recipient_id!==recipientId||Number(prior.rows[0].amount)!==amount){
+            await client.query('ROLLBACK');return send(res,409,{ok:false,code:'TRANSFER_IDEMPOTENCY_CONFLICT'})
+          }
+          const balance=await client.query('SELECT test_balance::text FROM ex24_wallet_accounts WHERE telegram_id=$1',[user.id])
+          await client.query('COMMIT')
+          return send(res,200,{ok:true,duplicate:true,balance:balance.rows[0]?.test_balance||'0',recipient_uid:targetUid,amount:amount.toFixed(6)})
+        }
         await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1),($2) ON CONFLICT (telegram_id) DO NOTHING',[user.id,recipientId])
         await client.query('SELECT telegram_id FROM ex24_wallet_accounts WHERE telegram_id=ANY($1::text[]) ORDER BY telegram_id FOR UPDATE',[[user.id,recipientId]])
         const debit=await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance-$2,updated_at=now() WHERE telegram_id=$1 AND test_balance >= $2 RETURNING test_balance::text',[user.id,amount])
