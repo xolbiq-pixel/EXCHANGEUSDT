@@ -109,6 +109,8 @@ ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS cancel_requested_at TIMESTAMPTZ
 ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS cancel_request_expires_at TIMESTAMPTZ;
 ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS appeal_previous_status TEXT;
 ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS appeal_opened_by TEXT;
+ALTER TABLE ex24_orders ADD COLUMN IF NOT EXISTS completed_at TIMESTAMPTZ;
+UPDATE ex24_orders SET completed_at=updated_at WHERE status='completed' AND completed_at IS NULL;
 CREATE INDEX IF NOT EXISTS ex24_orders_cancel_request_idx ON ex24_orders(status,cancel_request_expires_at);
 UPDATE ex24_orders SET expires_at=created_at + interval '45 minutes' WHERE expires_at IS NULL AND status IN ('created','accepted');
 CREATE INDEX IF NOT EXISTS ex24_orders_expiry_idx ON ex24_orders(status,expires_at);
@@ -1466,7 +1468,7 @@ async function route(req, res) {
   
           }
           await client.query("UPDATE ex24_orders SET escrow_status='released',fee_amount=$2 WHERE id=$1",[order.id,fee])
-          updated = await client.query("UPDATE ex24_orders SET status='completed',updated_at=now() WHERE id=$1 RETURNING *",[order.id])
+          updated = await client.query("UPDATE ex24_orders SET status='completed',completed_at=now(),updated_at=now() WHERE id=$1 RETURNING *",[order.id])
         } else if (action === 'cancel' && user.id === order.buyer_id && ['created','accepted'].includes(order.status) && !order.cancel_requested_at) {
           if (order.escrow_status==='held' && Number(order.escrow_amount)>0) {
             if(order.escrow_provider==='ledger_v1') await refundLedgerP2POrder(client,order);
@@ -1502,12 +1504,14 @@ async function route(req, res) {
           await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[order.id,user.id,'Запрос отмены отклонён. Ордер продолжается; после отметки оплаты 45-минутный срок не действует.'])
           notify={to:otherId,text:'↩️ Запрос отмены ордера №'+order.id+' отклонён. Сделка продолжается.'}
         } else if (action === 'appeal_close' && order.status === 'disputed' && order.appeal_opened_by === user.id) {
-          if (order.escrow_status !== 'held' || Number(order.escrow_amount) < Number(order.amount) || Number(order.escrow_amount) <= 0) { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'ESCROW_NOT_HELD'}) }
-          const restoredStatus=['created','accepted','paid'].includes(order.appeal_previous_status)?order.appeal_previous_status:'accepted'
+          const postCompletionAppeal=order.appeal_previous_status==='completed'
+          if (!postCompletionAppeal && (order.escrow_status !== 'held' || Number(order.escrow_amount) < Number(order.amount) || Number(order.escrow_amount) <= 0)) { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'ESCROW_NOT_HELD'}) }
+          const restoredStatus=postCompletionAppeal?'completed':(['created','accepted','paid'].includes(order.appeal_previous_status)?order.appeal_previous_status:'accepted')
           updated = await client.query("UPDATE ex24_orders SET status=$2,appeal_previous_status=NULL,appeal_opened_by=NULL,updated_at=now() WHERE id=$1 RETURNING *",[order.id,restoredStatus])
-          await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[order.id,user.id,'Участник, открывший апелляцию, закрыл её. Ордер возвращён к предыдущему этапу, резерв USDT сохранён.'])
-          notify={to:otherId,text:'↩️ Апелляция по ордеру №'+order.id+' закрыта инициатором. Сделка возвращена к прежнему этапу. Открой ордер, чтобы продолжить.',reply_markup:{inline_keyboard:[[{text:'Открыть ордер',web_app:{url:APP_URL+'?order_id='+order.id}}]]}}
-        } else if (action === 'appeal' && ['created','accepted','paid'].includes(order.status)) {
+          const closeMessage=postCompletionAppeal?'Участник закрыл апелляцию по завершённой сделке. Статус завершения сохранён; ранее распределённые средства не изменялись.':'Участник, открывший апелляцию, закрыл её. Ордер возвращён к предыдущему этапу, резерв USDT сохранён.'
+          await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[order.id,user.id,closeMessage])
+          notify={to:otherId,text:'↩️ Апелляция по ордеру №'+order.id+' закрыта инициатором. Открой ордер, чтобы посмотреть обновление.',reply_markup:{inline_keyboard:[[{text:'Открыть ордер',web_app:{url:APP_URL+'?order_id='+order.id}}]]}}
+        } else if (action === 'appeal' && (['created','accepted','paid'].includes(order.status) || (order.status==='completed' && order.completed_at && new Date(order.completed_at).getTime()>=Date.now()-7*24*60*60*1000))) {
           updated = await client.query("UPDATE ex24_orders SET status='disputed',appeal_previous_status=$2,appeal_opened_by=$3,cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1 RETURNING *",[order.id,order.status,user.id])
         } else {
           await client.query('ROLLBACK')
