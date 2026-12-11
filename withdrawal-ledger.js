@@ -162,3 +162,69 @@ export async function releaseWithdrawal(pool, { withdrawalId, actorId, reason, t
     client.release();
   }
 }
+
+
+/**
+ * Finalizes a withdrawal only after an external TRON watcher has verified
+ * the transaction and required confirmations. This function never broadcasts.
+ */
+export async function completeWithdrawal(pool, {
+  withdrawalId, txid, confirmations, requiredConfirmations = 20,
+  confirmationVerified = false, actorId = 'tron-confirmation-worker'
+}) {
+  if (confirmationVerified !== true ||
+      !Number.isSafeInteger(confirmations) ||
+      !Number.isSafeInteger(requiredConfirmations) ||
+      requiredConfirmations < 1 || confirmations < requiredConfirmations ||
+      typeof txid !== 'string' || !/^[a-fA-F0-9]{64}$/.test(txid)) {
+    throw new Error('WITHDRAWAL_CONFIRMATION_INVALID');
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const locked = await client.query(
+      'SELECT * FROM ex24_withdrawal_requests WHERE id=$1 FOR UPDATE',
+      [withdrawalId]
+    );
+    if (!locked.rowCount) throw new Error('WITHDRAWAL_NOT_FOUND');
+    const request = locked.rows[0];
+    if (request.status !== 'confirming') throw new Error('WITHDRAWAL_NOT_CONFIRMING');
+
+    const total = String(request.total_debit);
+    await client.query(
+      'SELECT telegram_id FROM ex24_ledger_accounts WHERE telegram_id=$1 FOR UPDATE',
+      [request.telegram_id]
+    );
+    await postLedger(client, {
+      telegramId: request.telegram_id,
+      reference: 'withdrawal:' + request.id + ':complete',
+      kind: 'withdrawal_complete',
+      availableDelta: '0',
+      heldDelta: '-' + total,
+      metadata: {
+        withdrawal_id: String(request.id),
+        txid: txid.toLowerCase(),
+        confirmations,
+        required_confirmations: requiredConfirmations
+      }
+    });
+
+    const updated = await client.query(
+      "UPDATE ex24_withdrawal_requests SET status='completed',txid=$2,completed_at=now(),updated_at=now() WHERE id=$1 AND status='confirming' RETURNING id,status,txid,completed_at",
+      [request.id, txid.toLowerCase()]
+    );
+    if (!updated.rowCount) throw new Error('WITHDRAWAL_STATUS_RACE');
+    await client.query(
+      "INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,'withdrawal_completed',$2,$3::jsonb)",
+      [String(actorId), String(request.id), JSON.stringify({ txid: txid.toLowerCase(), confirmations, required_confirmations: requiredConfirmations, total_debit: total })]
+    );
+    await client.query('COMMIT');
+    return { request: updated.rows[0], completed: true };
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
