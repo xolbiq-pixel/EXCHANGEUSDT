@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual, createHash } from 'node:crypto'
 import pg from 'pg'
 import nodemailer from 'nodemailer'
 import { createTronDepositAccount } from './turnkey-tron.js'
+import { safeNumber } from './amount.js'
 
 const { Pool } = pg
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN
@@ -518,15 +519,6 @@ async function readBody(req) {
 function send(res, status, data) {
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
   res.end(JSON.stringify(data))
-}
-function safeNumber(value) {
-  const raw = typeof value === 'number' ? String(value) : String(value ?? '').trim()
-  // All wallet, P2P and price amounts are stored as NUMERIC(...,6).
-  // Reject excess precision before PostgreSQL silently rounds the value.
-  if (!/^\\d+(?:\\.\\d{1,6})?$/.test(raw)) throw new Error('INVALID_AMOUNT_PRECISION')
-  const n = Number(raw)
-  if (!Number.isFinite(n) || n <= 0) throw new Error('INVALID_AMOUNT')
-  return n
 }
 async function assertSellOfferCapacity(client, telegramId, available, excludeOfferId = null) {
   const ledgerMode = process.env.EX24_LEDGER_WALLET_ENABLED === 'true' && process.env.EX24_P2P_LEDGER_ENABLED === 'true'
@@ -1734,7 +1726,7 @@ async function scanTronAddress(telegramId,address) {
 
 let tronAutoScanRunning=false
 async function runTronAutoScan() {
-  if(!pool||tronAutoScanRunning) return
+  if(!pool||TEST_MODE||tronAutoScanRunning) return
   tronAutoScanRunning=true
   let lockClient=null
   try {
@@ -1759,7 +1751,7 @@ async function runTronAutoScan() {
   }
 }
 function startTronAutoScanner() {
-  if(!pool) return
+  if(!pool||TEST_MODE) return
   setInterval(()=>{void runTronAutoScan()},60000).unref?.()
   setTimeout(()=>{void runTronAutoScan()},5000).unref?.()
 }
