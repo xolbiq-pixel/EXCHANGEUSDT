@@ -143,6 +143,7 @@ function App() {
   const [offerMax, setOfferMax] = useState('')
   const [offerAvailable, setOfferAvailable] = useState('')
   const [offerTerms, setOfferTerms] = useState('')
+  const [offerPaymentMethods,setOfferPaymentMethods]=useState('')
   const [editingOfferId, setEditingOfferId] = useState<number|null>(null)
   const [offerComposerOpen, setOfferComposerOpen] = useState(false)
   const [offerFormError, setOfferFormError] = useState('')
@@ -559,12 +560,13 @@ function App() {
     if (available+0.000001 < max) { fail('Объём объявления '+money(available,6)+' USDT меньше максимального лимита сделки '+money(max,6)+' USDT. Увеличь объём или уменьши максимальный лимит.'); return }
     if (offerSide==='sell' && available>walletBalance+0.000001) { fail('Недостаточно USDT для объявления. Доступно: '+money(walletBalance,6)+' USDT.'); return }
     try {
-      const payload = { side: offerSide, price, min_amount:min, max_amount:max, available_amount:available, payment_methods: [], terms: offerTerms }
+      const paymentMethods=offerPaymentMethods.split(',').map(value=>value.trim()).filter(Boolean).slice(0,8)
+      const payload = { side: offerSide, price, min_amount:min, max_amount:max, available_amount:available, payment_methods: paymentMethods, terms: offerTerms }
       if (editingOfferId) await apiRequest('/api/offers/'+editingOfferId,'PUT',payload)
       else await apiRequest('/api/offers', 'POST', payload)
       const [o,m] = await Promise.all([apiRequest('/api/offers'),apiRequest('/api/offers?mine=1')])
       setOffers(o.offers || []); setMyOffers(m.offers || [])
-      setOfferPrice(''); setOfferMin(''); setOfferMax(''); setOfferAvailable(''); setOfferTerms(''); setEditingOfferId(null);setOfferFormError('')
+      setOfferPrice(''); setOfferMin(''); setOfferMax(''); setOfferAvailable(''); setOfferTerms(''); setOfferPaymentMethods(''); setEditingOfferId(null);setOfferFormError('')
       setOfferComposerOpen(false); showNotice(editingOfferId?'Объявление обновлено':'Объявление опубликовано')
     } catch (error: any) {
       const code=String(error?.message||'API')
@@ -581,13 +583,14 @@ function App() {
     setOfferMax(String(Number(offer.max_amount)*Number(offer.price)))
     setOfferAvailable(String(offer.available_amount))
     setOfferTerms(offer.terms||'')
+    setOfferPaymentMethods((offer.payment_methods||[]).join(', '))
     setOfferComposerOpen(true)
   }
   const openNewOffer = () => {
-    setOfferFormError('');setEditingOfferId(null);setOfferSide('buy');setOfferPrice('');setOfferMin('');setOfferMax('');setOfferAvailable('');setOfferTerms('');setOfferComposerOpen(true)
+    setOfferFormError('');setEditingOfferId(null);setOfferSide('buy');setOfferPrice('');setOfferMin('');setOfferMax('');setOfferAvailable('');setOfferTerms('');setOfferPaymentMethods('');setOfferComposerOpen(true)
   }
   const cancelOfferEdit = () => {
-    setOfferFormError('');setEditingOfferId(null);setOfferPrice('');setOfferMin('');setOfferMax('');setOfferAvailable('');setOfferTerms('');setOfferComposerOpen(false)
+    setOfferFormError('');setEditingOfferId(null);setOfferPrice('');setOfferMin('');setOfferMax('');setOfferAvailable('');setOfferTerms('');setOfferPaymentMethods('');setOfferComposerOpen(false)
   }
   const deleteOffer = async (offer: Offer) => {
     try {
@@ -820,6 +823,7 @@ function App() {
         <label>Объём объявления · USDT</label><input className="market-input" value={offerAvailable} onChange={e=>setOfferAvailable(e.target.value)} inputMode="decimal" placeholder="Например, 100 USDT"/><small className="amount-convert-hint">Доступный баланс: {money(walletBalance,6)} USDT{offerSide==='sell'?' · объём продажи не может превышать баланс':''}</small>
         <div className="offer-balance-summary"><span>Доступный баланс</span><b>{money(walletBalance,6)} USDT</b></div>
         {offerFormError&&<div className="offer-validation-error" role="alert">{offerFormError}</div>}
+        <label>Способы оплаты</label><input className="market-input" value={offerPaymentMethods} onChange={e=>setOfferPaymentMethods(e.target.value)} placeholder="Например: СБП, Т-Банк, Сбербанк"/><small className="amount-convert-hint">Перечисли способы через запятую, до 8 вариантов.</small>
         <label>Условия сделки</label><textarea className="market-input" rows={3} value={offerTerms} onChange={e=>setOfferTerms(e.target.value)} placeholder="Опиши условия обмена и важные детали"/>
         <div className="offer-form-actions"><button className="primary-button" onClick={publishOffer}>{editingOfferId?'Сохранить изменения':'Опубликовать объявление'} <ArrowRight size={16}/></button>{editingOfferId&&<button className="secondary-button" onClick={cancelOfferEdit}>Отмена</button>}</div>
       </div>
