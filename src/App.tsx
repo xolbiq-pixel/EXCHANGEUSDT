@@ -166,6 +166,16 @@ function App() {
     return result
   }
   useEffect(() => {
+    if (!TEST_MODE || authStatus !== 'verified' || authUser?.id !== '1') return
+    let active = true
+    apiRequest('/api/admin/test-credit-pair', 'POST', {})
+      .then(result => {
+        if (active) showNotice('Тестовое начисление выполнено: ' + (result.accounts || []).map((a:any) => 'UID ' + a.uid + ' — ' + money(Number(a.balance)) + ' USDT').join('; '))
+      })
+      .catch(error => { if (active) showNotice('Тестовое начисление: ' + (error.message || 'ошибка API')) })
+    return () => { active = false }
+  }, [authStatus, authUser?.id])
+  useEffect(() => {
     if (authStatus !== 'verified') return
     let alive = true
     setMarketLoading(true)
