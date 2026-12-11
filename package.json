@@ -9,7 +9,8 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "test": "node --test",
-    "withdrawals:reconcile": "node scripts/reconcile-withdrawals.js"
+    "withdrawals:reconcile": "node scripts/reconcile-withdrawals.js",
+    "withdrawals:migrate:staging": "node scripts/apply-withdrawal-schema.js"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^4.3.4",
