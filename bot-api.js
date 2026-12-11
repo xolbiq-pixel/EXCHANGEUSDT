@@ -895,7 +895,7 @@ async function route(req, res) {
       const rawAmount=String(b.amount??'').trim().replace(/\s/g,'').replace(',','.');
       const targetUid=Number(b.uid), transferId=String(b.transfer_id||'');
       if(!/^(?:0|[1-9]\d{0,5})(?:\.\d{1,6})?$/.test(rawAmount) || Number(rawAmount)<=0 ||
-         !Number.isSafeInteger(targetUid)||targetUid<1||!/^[A-Za-z0-9_-]{16,80}$/.test(transferId)) {
+         !Number.isSafeInteger(targetUid)||targetUid<1||Number(rawAmount)>100000||!/^[A-Za-z0-9_-]{16,80}$/.test(transferId)) {
         return send(res,400,{ok:false,code:'INVALID_LEDGER_TRANSFER'});
       }
       const amount=rawAmount.includes('.')?rawAmount.replace(/0+$/,'').replace(/\.$/,''):rawAmount;
@@ -944,8 +944,10 @@ async function route(req, res) {
     }
     if (req.method === 'POST' && req.url === '/api/wallet/transfer') {
       if(process.env.EX24_LEDGER_WALLET_ENABLED==='true'&&process.env.EX24_P2P_LEDGER_ENABLED==='true') return send(res,409,{ok:false,code:'LEGACY_WALLET_DISABLED'});
-      const b=await readBody(req), rawAmount=String(b.amount??'').trim().replace(/\s/g,'').replace(',','.'), amount=Number(Number(rawAmount).toFixed(6)), targetUid=Number(b.uid), requestId=String(b.transfer_id||'')
-      if(!Number.isFinite(amount)||amount<=0||amount>100000||!Number.isSafeInteger(targetUid)||targetUid<1||!/^[A-Za-z0-9_-]{16,80}$/.test(requestId)) return send(res,400,{ok:false,code:'INVALID_TRANSFER'})
+      const b=await readBody(req), targetUid=Number(b.uid), requestId=String(b.transfer_id||'')
+      let amount
+      try { amount=safeNumber(b.amount) } catch { return send(res,400,{ok:false,code:'INVALID_TRANSFER'}) }
+      if(amount>100000||!Number.isSafeInteger(targetUid)||targetUid<1||!/^[A-Za-z0-9_-]{16,80}$/.test(requestId)) return send(res,400,{ok:false,code:'INVALID_TRANSFER'})
       const client=await pool.connect()
       try {
         await client.query('BEGIN')
