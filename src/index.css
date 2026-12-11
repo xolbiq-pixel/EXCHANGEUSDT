@@ -4079,3 +4079,11 @@ input,textarea,select{font-size:16px!important}
     height:142px!important;min-height:142px!important;padding:9px 7px!important;
   }
 }
+
+
+.order-appeal-deadline{
+  margin:2px 0 8px!important;padding:12px 14px!important;
+  border:1px solid #31516b!important;border-radius:12px!important;
+  background:linear-gradient(135deg,#102b43,#0c2032)!important;
+  color:#9fb8ce!important;font-size:12px!important;line-height:1.5!important;
+}
