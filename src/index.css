@@ -4060,3 +4060,22 @@ input,textarea,select{font-size:16px!important}
   .orders-page .bybit-order-row .order-card-actions{gap:7px!important}
   .orders-page .bybit-order-row .order-card-actions button{font-size:11px!important}
 }
+
+
+/* Equal-height metric tiles: long USDT quantities must not stretch only one column. */
+.orders-page .bybit-order-row .bybit-order-values{align-items:stretch!important}
+.orders-page .bybit-order-row .bybit-order-values>div{
+  box-sizing:border-box!important;height:148px!important;min-height:148px!important;
+  align-self:stretch!important;overflow:hidden!important;
+}
+.orders-page .bybit-order-row .bybit-order-values small{
+  min-height:2.5em!important;max-height:2.5em!important;overflow:hidden!important;
+}
+.orders-page .bybit-order-row .bybit-order-values b{
+  min-height:2.5em!important;display:flex!important;align-items:flex-end!important;
+}
+@media(max-width:390px){
+  .orders-page .bybit-order-row .bybit-order-values>div{
+    height:142px!important;min-height:142px!important;padding:9px 7px!important;
+  }
+}
