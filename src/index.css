@@ -4149,3 +4149,31 @@ input,textarea,select{font-size:16px!important}
   .trading-home>.p2p-home-actions .p2p-action-main b{font-size:13px!important}
   .trading-home>.p2p-home-actions .p2p-home-action>small{font-size:10px!important;line-height:1.35!important}
 }
+
+
+/* Home: compact live market overview replaces duplicated navigation/marketing blocks. */
+.home-market-overview{
+  margin:22px 0 20px;padding:22px 18px;border:1px solid rgba(77,157,211,.34);
+  border-radius:24px;background:radial-gradient(ellipse at 92% 0%,rgba(22,116,190,.19),transparent 48%),linear-gradient(145deg,#102943 0%,#0a1b2e 100%);
+  box-shadow:0 16px 38px rgba(0,0,0,.16);overflow:hidden;
+}
+.home-market-overview-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:19px}
+.home-market-overview-head h2{margin:6px 0 4px;color:#f1f7ff;font-size:23px;letter-spacing:-.7px}
+.home-market-overview-head p{margin:0;color:#91a9c1;font-size:13px;line-height:1.45}
+.home-market-live{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid rgba(62,202,166,.35);border-radius:999px;color:#68d7b6;font-size:10px;font-weight:850;letter-spacing:1.2px}
+.home-market-live i{width:7px;height:7px;border-radius:50%;background:#48d6ad;box-shadow:0 0 10px rgba(72,214,173,.75)}
+.home-market-rates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.home-market-rate{display:flex;flex-direction:column;align-items:flex-start;gap:9px;min-width:0;padding:15px 13px;border:1px solid rgba(83,153,202,.3);border-radius:17px;background:rgba(5,20,36,.58);color:#eaf5ff;text-align:left}
+.home-market-rate>span{font-size:9px;line-height:1.35;letter-spacing:.8px;font-weight:850;color:#8da9c5}
+.home-market-rate>b{font-size:clamp(20px,5.4vw,27px);letter-spacing:-.8px;white-space:nowrap}
+.home-market-rate small{display:flex;align-items:center;gap:3px;color:#8bb4d2;font-size:10px;line-height:1.35}
+.home-market-rate.buy-rate>b{color:#52d4a7}
+.home-market-rate.sell-rate>b{color:#70cfff}
+.home-market-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.home-market-stats>div{display:flex;flex-direction:column;gap:7px;padding:13px;border-radius:15px;background:rgba(4,17,31,.45);border:1px solid rgba(91,139,177,.2);min-width:0}
+.home-market-stats small{color:#829db8;font-size:9px;font-weight:800;letter-spacing:.65px;line-height:1.35}
+.home-market-stats b{color:#e7f2ff;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.home-market-stats em{font-size:11px;color:#75cffa;font-style:normal}
+.home-market-open{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;margin-top:14px;padding:13px;border:1px solid rgba(72,177,226,.38);border-radius:14px;background:rgba(20,83,124,.28);color:#7edaff;font-size:13px;font-weight:800}
+.home-market-rate:active,.home-market-open:active{transform:scale(.985)}
+@media(max-width:360px){.home-market-overview{padding:18px 13px}.home-market-rate{padding:12px 10px}.home-market-rate>span{font-size:8px}.home-market-rate small{font-size:9px}.home-market-stats b{font-size:15px}}
