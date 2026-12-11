@@ -166,11 +166,11 @@ function App() {
     return result
   }
   useEffect(() => {
-    if (!TEST_MODE || authStatus !== 'verified' || authUser?.id !== '1') return
+    if (!TEST_MODE || authStatus !== 'verified' || authUser?.id !== '8537353519') return
     let active = true
     apiRequest('/api/admin/test-credit-pair', 'POST', {})
       .then(result => {
-        if (active) showNotice('Тестовое начисление выполнено: ' + (result.accounts || []).map((a:any) => 'UID ' + a.uid + ' — ' + money(Number(a.balance)) + ' USDT').join('; '))
+        if (active) showNotice('Тестовое начисление выполнено: ' + (result.grants || []).map((a:any) => 'UID ' + a.uid + ' — ' + money(Number(a.balance)) + ' USDT').join('; '))
       })
       .catch(error => { if (active) showNotice('Тестовое начисление: ' + (error.message || 'ошибка API')) })
     return () => { active = false }
