@@ -68,6 +68,25 @@ export async function reserveWithdrawal(pool, input) {
     );
     if (!account.rowCount) throw new Error('LEDGER_ACCOUNT_NOT_FOUND');
 
+    // Re-check the idempotency key after taking the per-account row lock.
+    // Concurrent identical requests serialize here instead of racing into a
+    // unique-key error after one of them has already reserved funds.
+    const raced = await client.query(
+      'SELECT id,network,address,amount::text,service_fee::text,status,(amount*1000000)::bigint AS amount_atomic,(service_fee*1000000)::bigint AS fee_atomic FROM ex24_withdrawal_requests WHERE telegram_id=$1 AND idempotency_key=$2 FOR UPDATE',
+      [String(input.telegramId), String(input.idempotencyKey)]
+    );
+    if (raced.rowCount) {
+      const row = raced.rows[0];
+      const retryValidation = validateWithdrawalRequest({
+        network: input.network, address: input.address, amount: input.amount,
+        networkFee: input.serviceFee ?? '0', availableBalance: '999999999999.999999',
+        idempotencyKey: input.idempotencyKey
+      }, input.limits);
+      if (!sameRequest(row, retryValidation)) throw new Error('WITHDRAWAL_IDEMPOTENCY_CONFLICT');
+      await client.query('COMMIT');
+      return { request: row, duplicate: true };
+    }
+
     const validated = validateWithdrawalRequest({
       network: input.network, address: input.address, amount: input.amount,
       networkFee: input.serviceFee ?? '0', availableBalance: account.rows[0].available,
