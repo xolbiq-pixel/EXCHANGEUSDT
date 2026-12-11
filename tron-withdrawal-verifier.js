@@ -6,7 +6,7 @@ function safePositiveInteger(value) {
 }
 
 /**
- * Validates read-only evidence collected from a trusted, confirmed TRON provider.
+ * Validates read-only evidence collected from a trusted TRON provider.
  * This module performs no network calls, signing, broadcasting, or ledger writes.
  */
 export function verifyTronWithdrawalEvidence({
@@ -34,18 +34,36 @@ export function verifyTronWithdrawalEvidence({
     return { verified: false, code: 'TRON_TRANSACTION_ID_MISMATCH' };
   }
 
-  const receiptResult = transactionInfo.receipt?.result;
-  if (receiptResult && receiptResult !== 'SUCCESS') {
-    return { verified: false, code: 'TRON_TRANSACTION_FAILED', terminalFailure: true };
-  }
-  if (receiptResult !== 'SUCCESS') {
-    return { verified: false, code: 'TRON_TRANSACTION_NOT_FINAL' };
-  }
-
   const blockNumber = safePositiveInteger(transactionInfo.blockNumber);
   const head = safePositiveInteger(currentBlockNumber);
   if (!blockNumber || !head || head < blockNumber) {
     return { verified: false, code: 'TRON_BLOCK_DATA_INVALID' };
+  }
+  const confirmations = head - blockNumber + 1;
+  const receiptResult = transactionInfo.receipt?.result;
+
+  if (receiptResult && receiptResult !== 'SUCCESS') {
+    if (confirmations < requiredConfirmations) {
+      return {
+        verified: false,
+        code: 'TRON_FAILURE_CONFIRMATIONS_PENDING',
+        confirmations,
+        requiredConfirmations,
+        txid
+      };
+    }
+    return {
+      verified: false,
+      code: 'TRON_TRANSACTION_FAILED',
+      terminalFailure: true,
+      confirmations,
+      requiredConfirmations,
+      txid,
+      blockNumber
+    };
+  }
+  if (receiptResult !== 'SUCCESS') {
+    return { verified: false, code: 'TRON_TRANSACTION_NOT_FINAL', confirmations };
   }
 
   const events = Array.isArray(transferEvents) ? transferEvents : [];
@@ -70,7 +88,6 @@ export function verifyTronWithdrawalEvidence({
     };
   }
 
-  const confirmations = head - blockNumber + 1;
   if (confirmations < requiredConfirmations) {
     return {
       verified: false,
