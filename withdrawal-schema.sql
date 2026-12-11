@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS ex24_withdrawal_requests (
   status TEXT NOT NULL DEFAULT 'requested'
     CHECK (status IN ('requested','reviewing','approved','broadcasting','broadcast','confirming','completed','failed','rejected','cancelled')),
   idempotency_key TEXT NOT NULL CHECK (char_length(idempotency_key) BETWEEN 16 AND 128),
-  txid TEXT UNIQUE,
+  txid TEXT UNIQUE CHECK (txid IS NULL OR txid ~ '^[A-Fa-f0-9]{64}$'),
   broadcast_attempts INTEGER NOT NULL DEFAULT 0 CHECK (broadcast_attempts >= 0),
   failure_code TEXT,
   requested_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -31,6 +31,3 @@ CREATE INDEX IF NOT EXISTS ex24_withdrawal_user_history_idx
 CREATE INDEX IF NOT EXISTS ex24_withdrawal_review_queue_idx
   ON ex24_withdrawal_requests(status, requested_at, id)
   WHERE status IN ('requested','reviewing');
-
-CREATE UNIQUE INDEX IF NOT EXISTS ex24_withdrawal_txid_unique_idx
-  ON ex24_withdrawal_requests(txid) WHERE txid IS NOT NULL;
