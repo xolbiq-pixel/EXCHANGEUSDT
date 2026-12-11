@@ -506,6 +506,34 @@ function safeNumber(value) {
   if (!Number.isFinite(n) || n <= 0) throw new Error('INVALID_AMOUNT')
   return n
 }
+async function assertSellOfferCapacity(client, telegramId, available, excludeOfferId = null) {
+  const ledgerMode = process.env.EX24_LEDGER_WALLET_ENABLED === 'true' && process.env.EX24_P2P_LEDGER_ENABLED === 'true'
+  let balance = 0
+  if (ledgerMode) {
+    await client.query('INSERT INTO ex24_ledger_accounts(telegram_id) VALUES($1) ON CONFLICT(telegram_id) DO NOTHING',[telegramId])
+    const account = await client.query('SELECT available FROM ex24_ledger_accounts WHERE telegram_id=$1 FOR UPDATE',[telegramId])
+    balance = Number(account.rows[0]?.available || 0)
+  } else {
+    await client.query('INSERT INTO ex24_wallet_accounts(telegram_id) VALUES($1) ON CONFLICT(telegram_id) DO NOTHING',[telegramId])
+    const account = await client.query('SELECT test_balance FROM ex24_wallet_accounts WHERE telegram_id=$1 FOR UPDATE',[telegramId])
+    balance = Number(account.rows[0]?.test_balance || 0)
+  }
+  const params = [telegramId]
+  let exclusion = ''
+  if (excludeOfferId !== null) { params.push(excludeOfferId); exclusion = ' AND id<>$2' }
+  const commitments = await client.query(
+    `SELECT COALESCE(SUM(available_amount),0)::text AS amount FROM ex24_offers
+     WHERE owner_id=$1 AND side='sell' AND status='active' AND deleted_at IS NULL${exclusion}`, params
+  )
+  const alreadyAdvertised = Number(commitments.rows[0]?.amount || 0)
+  if (available > Math.max(0, balance - alreadyAdvertised) + 0.000001) {
+    const error = new Error('INSUFFICIENT_OFFER_BALANCE')
+    error.availableBalance = balance
+    error.alreadyAdvertised = alreadyAdvertised
+    error.maxOffer = Math.max(0, balance - alreadyAdvertised)
+    throw error
+  }
+}
 async function authenticate(req) {
   const initData = req.headers['x-telegram-init-data']
   const user = validateTelegramInitData(initData)
@@ -1242,14 +1270,25 @@ async function route(req, res) {
       const side = b.side === 'buy' ? 'buy' : b.side === 'sell' ? 'sell' : null
       const price = safeNumber(b.price), min = safeNumber(b.min_amount), max = safeNumber(b.max_amount), available = safeNumber(b.available_amount)
       if (!side || price <= 0 || min <= 0 || max < min || available < min || available > 100000000) return send(res,400,{ok:false,code:'INVALID_OFFER_DATA'})
-      const methods = Array.isArray(b.payment_methods) ? b.payment_methods.filter(x => typeof x === 'string').slice(0,8) : []
-      const updated = await pool.query(
-        "UPDATE ex24_offers SET side=$1,price=$2,min_amount=$3,max_amount=$4,available_amount=$5,payment_methods=$6,terms=$7,updated_at=now() WHERE id=$8 AND owner_id=$9 AND deleted_at IS NULL AND status<>'closed' RETURNING *",
-        [side,price,min,max,available,methods,String(b.terms||'').slice(0,1000),offerUpdateMatch[1],user.id]
-      )
-      if (!updated.rows.length) return send(res,404,{ok:false,code:'OFFER_NOT_FOUND_OR_NOT_EDITABLE'})
-      await pool.query('INSERT INTO ex24_audit_log (actor_id,action,target_id,details) VALUES ($1,$2,$3,$4)',[user.id,'offer_updated',offerUpdateMatch[1],JSON.stringify({side,price,min,max,available})])
-      return send(res,200,{ok:true,offer:updated.rows[0]})
+      const client = await pool.connect()
+      try {
+        await client.query('BEGIN')
+        const current = await client.query("SELECT id FROM ex24_offers WHERE id=$1 AND owner_id=$2 AND deleted_at IS NULL AND status<>'closed' FOR UPDATE",[offerUpdateMatch[1],user.id])
+        if (!current.rowCount) { await client.query('ROLLBACK'); return send(res,404,{ok:false,code:'OFFER_NOT_FOUND_OR_NOT_EDITABLE'}) }
+        if (side === 'sell') await assertSellOfferCapacity(client,user.id,available,offerUpdateMatch[1])
+        const methods = Array.isArray(b.payment_methods) ? b.payment_methods.filter(x => typeof x === 'string').slice(0,8) : []
+        const updated = await client.query(
+          "UPDATE ex24_offers SET side=$1,price=$2,min_amount=$3,max_amount=$4,available_amount=$5,payment_methods=$6,terms=$7,updated_at=now() WHERE id=$8 AND owner_id=$9 AND deleted_at IS NULL AND status<>'closed' RETURNING *",
+          [side,price,min,max,available,methods,String(b.terms||'').slice(0,1000),offerUpdateMatch[1],user.id]
+        )
+        await client.query('INSERT INTO ex24_audit_log (actor_id,action,target_id,details) VALUES ($1,$2,$3,$4)',[user.id,'offer_updated',offerUpdateMatch[1],JSON.stringify({side,price,min,max,available})])
+        await client.query('COMMIT')
+        return send(res,200,{ok:true,offer:updated.rows[0]})
+      } catch(error) {
+        await client.query('ROLLBACK')
+        if (error.message === 'INSUFFICIENT_OFFER_BALANCE') return send(res,409,{ok:false,code:error.message,message:'Объём объявления превышает доступный баланс USDT с учётом других активных объявлений.',available_balance:error.availableBalance,already_advertised:error.alreadyAdvertised,max_offer:error.maxOffer})
+        throw error
+      } finally { client.release() }
     }
     const offerDeleteMatch = req.url.match(/^\/api\/offers\/(\d+)$/)
     if (req.method === 'DELETE' && offerDeleteMatch) {
@@ -1271,14 +1310,24 @@ async function route(req, res) {
       const side = b.side === 'buy' ? 'buy' : b.side === 'sell' ? 'sell' : null
       if (!side) return send(res, 400, { ok: false, code: 'INVALID_SIDE' })
       const price = safeNumber(b.price), min = safeNumber(b.min_amount), max = safeNumber(b.max_amount), available = safeNumber(b.available_amount)
-      if (max < min || available < min || available > 100000000) return send(res, 400, { ok: false, code: 'INVALID_LIMITS' })
-      const methods = Array.isArray(b.payment_methods) ? b.payment_methods.filter(x => typeof x === 'string').slice(0,8) : []
-      const result = await pool.query(
-        `INSERT INTO ex24_offers (owner_id,side,price,min_amount,max_amount,available_amount,payment_methods,terms)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
-        [user.id,side,price,min,max,available,methods,String(b.terms || '').slice(0,1000)]
-      )
-      return send(res, 201, { ok: true, offer: result.rows[0] })
+      if (max < min || available < min || available > max || available > 100000000) return send(res, 400, { ok: false, code: 'INVALID_LIMITS' })
+      const client = await pool.connect()
+      try {
+        await client.query('BEGIN')
+        if (side === 'sell') await assertSellOfferCapacity(client,user.id,available)
+        const methods = Array.isArray(b.payment_methods) ? b.payment_methods.filter(x => typeof x === 'string').slice(0,8) : []
+        const result = await client.query(
+          `INSERT INTO ex24_offers (owner_id,side,price,min_amount,max_amount,available_amount,payment_methods,terms)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
+          [user.id,side,price,min,max,available,methods,String(b.terms || '').slice(0,1000)]
+        )
+        await client.query('COMMIT')
+        return send(res, 201, { ok: true, offer: result.rows[0] })
+      } catch(error) {
+        await client.query('ROLLBACK')
+        if (error.message === 'INSUFFICIENT_OFFER_BALANCE') return send(res,409,{ok:false,code:error.message,message:'Объём объявления превышает доступный баланс USDT с учётом других активных объявлений.',available_balance:error.availableBalance,already_advertised:error.alreadyAdvertised,max_offer:error.maxOffer})
+        throw error
+      } finally { client.release() }
     }
     if (req.method === 'POST' && req.url === '/api/orders') {
       const b = await readBody(req), offerId = Number(b.offer_id), amount = safeNumber(b.amount)
