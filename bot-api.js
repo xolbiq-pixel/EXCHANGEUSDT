@@ -387,18 +387,25 @@ async function creditConfirmedTronDeposits(telegramId=null,limit=100) {
 
 async function settleLedgerP2POrder(client,order) {
   const amount=String(order.escrow_amount||order.amount);
-  const feeResult=await client.query('SELECT round($1::numeric*$2::numeric,6)::text AS fee',[String(order.amount),String(order.fee_rate||'0.001')]);
+  const feeResult=await client.query(
+    'SELECT round($1::numeric*$2::numeric,6)::text AS fee,round($1::numeric*$2::numeric,6)>0 AS fee_positive,($1::numeric>0 AND $2::numeric>=0 AND round($1::numeric*$2::numeric,6)<=$1::numeric) AS is_valid',
+    [String(order.amount),String(order.fee_rate||'0.001')]
+  );
+  if(!feeResult.rows[0]?.is_valid) throw new Error('INVALID_P2P_FEE');
   const fee=feeResult.rows[0].fee;
-  const buyerCreditResult=await client.query('SELECT ($1::numeric-$2::numeric)::text AS credit',[amount,fee]);
+  const buyerCreditResult=await client.query(
+    'SELECT ($1::numeric-$2::numeric)::text AS credit,($1::numeric-$2::numeric)>=0 AS is_valid',
+    [amount,fee]
+  );
+  if(!buyerCreditResult.rows[0]?.is_valid) throw new Error('INVALID_P2P_FEE');
   const buyerCredit=buyerCreditResult.rows[0].credit;
-  if(Number(buyerCredit)<0) throw new Error('INVALID_P2P_FEE');
   await client.query("INSERT INTO ex24_users(telegram_id,first_name,role) VALUES($1,'Владелец ZENVEX','superadmin') ON CONFLICT(telegram_id) DO UPDATE SET role='superadmin'",[OWNER_ID]);
   await client.query('INSERT INTO ex24_ledger_accounts(telegram_id) VALUES($1),($2) ON CONFLICT(telegram_id) DO NOTHING',[order.buyer_id,OWNER_ID]);
   const feeRecord=await client.query('INSERT INTO ex24_p2p_fees(order_id,amount) VALUES($1,$2) ON CONFLICT(order_id) DO NOTHING RETURNING id',[order.id,fee]);
   if(!feeRecord.rowCount) throw new Error('ORDER_FEE_ALREADY_POSTED');
   await postLedgerEntry(client,{telegramId:order.seller_id,reference:'p2p:'+order.id+':settle-seller',kind:'p2p_release',heldDelta:'-'+amount,metadata:{order_id:String(order.id),role:'seller_release'}});
   await postLedgerEntry(client,{telegramId:order.buyer_id,reference:'p2p:'+order.id+':settle-buyer',kind:'p2p_release',availableDelta:buyerCredit,metadata:{order_id:String(order.id),role:'buyer_credit'}});
-  if(Number(fee)>0) await postLedgerEntry(client,{telegramId:OWNER_ID,reference:'p2p:'+order.id+':fee',kind:'p2p_fee',availableDelta:fee,metadata:{order_id:String(order.id),role:'platform_fee'}});
+  if(feeResult.rows[0].fee_positive) await postLedgerEntry(client,{telegramId:OWNER_ID,reference:'p2p:'+order.id+':fee',kind:'p2p_fee',availableDelta:fee,metadata:{order_id:String(order.id),role:'platform_fee'}});
   return fee;
 }
 async function refundLedgerP2POrder(client,order) {
