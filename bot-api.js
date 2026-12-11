@@ -1484,7 +1484,7 @@ async function route(req, res) {
         let updated
         if (action === 'accept' && user.id === order.seller_id && order.status === 'created') {
           updated = await client.query("UPDATE ex24_orders SET status='accepted',updated_at=now() WHERE id=$1 RETURNING *",[order.id])
-        } else if (action === 'mark_paid' && user.id === order.buyer_id && order.status === 'accepted') {
+        } else if (action === 'mark_paid' && user.id === order.buyer_id && order.status === 'accepted' && !order.cancel_requested_at) {
           updated = await client.query("UPDATE ex24_orders SET status='paid',updated_at=now() WHERE id=$1 RETURNING *",[order.id])
         } else if (action === 'complete' && user.id === order.seller_id && order.status === 'paid' && !order.cancel_requested_at) {
           if (order.escrow_status !== 'held' || Number(order.escrow_amount) < Number(order.amount)) { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'ESCROW_NOT_HELD'}) }
@@ -1518,14 +1518,14 @@ async function route(req, res) {
           await client.query("UPDATE ex24_orders SET escrow_status=CASE WHEN escrow_status='held' THEN 'refunded' ELSE escrow_status END WHERE id=$1",[order.id])
           updated = await client.query("UPDATE ex24_orders SET status='cancelled',cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1 RETURNING *",[order.id])
           await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[order.id,user.id,'Ордер отменён участником до отметки об оплате.'])
-        } else if (action === 'cancel_request' && [order.buyer_id,order.seller_id].includes(user.id) && order.status==='accepted' && !order.cancel_requested_at) {
+        } else if (action === 'cancel_request' && [order.buyer_id,order.seller_id].includes(user.id) && ['accepted','paid'].includes(order.status) && !order.cancel_requested_at) {
           const paidOrder=order.status==='paid'
           updated = await client.query("UPDATE ex24_orders SET cancel_requested_by=$2,cancel_requested_at=now(),cancel_request_expires_at=CASE WHEN $3 THEN NULL ELSE now()+interval '24 hours' END,updated_at=now() WHERE id=$1 RETURNING *",[order.id,user.id,paidOrder])
           const who = user.username ? '@'+user.username : user.first_name
           const requestMessage=paidOrder?'Участник '+who+' запросил отмену после отметки оплаты. Автоматическая отмена отключена: продавец должен подтвердить или отклонить запрос, либо участники могут открыть апелляцию. До решения резерв не перемещается.':'Участник '+who+' запросил отмену ордера. Подтверди или отклони запрос в карточке сделки. Если ответа не будет, ордер автоматически отменится через 24 часа.'
           await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[order.id,user.id,requestMessage])
           notify={to:otherId,text:paidOrder?'⚠️ ZENVEX · ЗАПРОС ОТМЕНЫ ПОСЛЕ ОПЛАТЫ\nКонтрагент запросил отмену. Автоматической отмены не будет: подтверди или отклони запрос либо откройте апелляцию. Резерв остаётся без изменений.':'⚠️ ZENVEX · Запрос отмены ордера №'+order.id+'\nКонтрагент запросил отмену сделки. Открой ордер в мини-приложении и подтверди или отклони запрос. При отсутствии ответа ордер автоматически отменится через 24 часа.'}
-        } else if (action === 'cancel_approve' && [order.buyer_id,order.seller_id].includes(user.id) && user.id !== order.cancel_requested_by && order.status==='accepted' && order.cancel_requested_at) {
+        } else if (action === 'cancel_approve' && [order.buyer_id,order.seller_id].includes(user.id) && user.id !== order.cancel_requested_by && ['accepted','paid'].includes(order.status) && order.cancel_requested_at) {
           if (order.escrow_status==='held' && Number(order.escrow_amount)>0) {
             if(order.escrow_provider==='ledger_v1') await refundLedgerP2POrder(client,order);
             else {
@@ -1538,7 +1538,7 @@ async function route(req, res) {
           updated = await client.query("UPDATE ex24_orders SET status='cancelled',cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1 RETURNING *",[order.id])
           await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[order.id,user.id,'Запрос отмены подтверждён. Ордер отменён, резерв возвращён в объявление.'])
           notify={to:otherId,text:'✅ Запрос отмены ордера №'+order.id+' подтверждён. Сделка отменена.'}
-        } else if (action === 'cancel_reject' && [order.buyer_id,order.seller_id].includes(user.id) && user.id !== order.cancel_requested_by && order.status==='accepted' && order.cancel_requested_at) {
+        } else if (action === 'cancel_reject' && [order.buyer_id,order.seller_id].includes(user.id) && user.id !== order.cancel_requested_by && ['accepted','paid'].includes(order.status) && order.cancel_requested_at) {
           updated = await client.query("UPDATE ex24_orders SET cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1 RETURNING *",[order.id])
           await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[order.id,user.id,'Запрос отмены отклонён. Ордер продолжается; после отметки оплаты 45-минутный срок не действует.'])
           notify={to:otherId,text:'↩️ Запрос отмены ордера №'+order.id+' отклонён. Сделка продолжается.'}
