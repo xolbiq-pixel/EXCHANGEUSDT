@@ -23,6 +23,7 @@ jobs:
           npm audit --json > npm-audit.json || true
           npm ls @turnkey/sdk-server @turnkey/wallet-stamper viem ws nodemailer --all || true
           node -e "const a=require('./npm-audit.json'); console.log(JSON.stringify({metadata:a.metadata?.vulnerabilities, vulnerabilities:Object.entries(a.vulnerabilities||{}).map(([name,v])=>({name,severity:v.severity,range:v.range,fixAvailable:v.fixAvailable,via:v.via.map(x=>typeof x==='string'?x:{title:x.title,url:x.url})}))},null,2))"
+          npm audit --audit-level=moderate
       - name: Run unit tests
         run: npm test
       - name: Build frontend
