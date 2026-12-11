@@ -666,45 +666,29 @@ function App() {
         </div>
         <div className="home-wallet-foot"><ShieldCheck size={14}/> {walletLedgerMode?'ВНУТРЕННИЙ РЕЕСТР USDT · TRON TRC20':'ТЕСТОВЫЙ РЕЖИМ · БЕЗ РЕАЛЬНЫХ ПЕРЕВОДОВ'}</div>
       </section>
-      <div className="p2p-home-actions">
-        <button className="p2p-home-action p2p-home-buy" onClick={()=>{setMarketSide('sell');setTab('Объявления')}}><span className="p2p-action-index">01 / BUY</span><span className="p2p-action-main"><b>Купить USDT</b><ArrowRight size={20}/></span><small>Выбрать объявление продавца</small></button>
-        <button className="p2p-home-action p2p-home-sell" onClick={()=>{setMarketSide('buy');setTab('Объявления')}}><span className="p2p-action-index">02 / SELL</span><span className="p2p-action-main"><b>Продать USDT</b><ArrowRight size={20}/></span><small>Найти покупателя и условия</small></button>
-      </div>
-      <div className="p2p-home-hero p2p-home-hero-clean">
-        <div className="p2p-clean-kicker"><span className="p2p-live-dot"/> P2P MARKET <span className="p2p-clean-line"/></div>
-        <div className="p2p-clean-title">
-          <span className="p2p-clean-overline">ОБМЕН КРИПТОВАЛЮТЫ</span>
-          <h1>ТВОИ УСЛОВИЯ.<br/><em>ТВОЯ СДЕЛКА.</em></h1>
-          <p>Покупай и продавай USDT напрямую — выбирай курс и подходящее объявление.</p>
+      <section className="home-market-overview">
+        <div className="home-market-overview-head">
+          <div><span className="section-kicker">ZENVEX · MARKET PULSE</span><h2>Рынок сейчас</h2><p>Актуальная картина предложений на ZENVEX.</p></div>
+          <span className="home-market-live"><i/> LIVE</span>
         </div>
-        <div className="p2p-clean-pair">
-          <span className="p2p-clean-currency"><b>₽</b><span>RUB</span></span>
-          <span className="p2p-clean-swap" aria-label="обмен"><ArrowDownUp size={20}/></span>
-          <span className="p2p-clean-currency"><b>₮</b><span>USDT</span></span>
-          <span className="p2p-clean-network">TRON NETWORK · TRC20</span>
+        <div className="home-market-rates">
+          <button type="button" className="home-market-rate buy-rate" onClick={()=>{setMarketSide('sell');setTab('Объявления')}}>
+            <span>ЛУЧШИЙ КУРС ПОКУПКИ</span>
+            <b>{offers.some(o=>o.side==='sell')?money(Math.min(...offers.filter(o=>o.side==='sell').map(o=>Number(o.price))))+' ₽':'—'}</b>
+            <small>Покупка USDT · открыть рынок <ChevronRight size={14}/></small>
+          </button>
+          <button type="button" className="home-market-rate sell-rate" onClick={()=>{setMarketSide('buy');setTab('Объявления')}}>
+            <span>ЛУЧШИЙ КУРС ПРОДАЖИ</span>
+            <b>{offers.some(o=>o.side==='buy')?money(Math.max(...offers.filter(o=>o.side==='buy').map(o=>Number(o.price))))+' ₽':'—'}</b>
+            <small>Продажа USDT · открыть рынок <ChevronRight size={14}/></small>
+          </button>
         </div>
-        <div className="p2p-clean-bottom"><span>ПРЯМЫЕ СДЕЛКИ</span><span>ПРОЗРАЧНЫЕ УСЛОВИЯ</span><span>КОНТРОЛЬ ОРДЕРА</span></div>
-      </div>
-      <section className="p2p-trust-panel p2p-benefits-panel">
-        <div className="p2p-trust-heading"><span className="section-kicker">ZENVEX P2P</span><b>Торговля без лишнего шума</b><small>Всё важное для работы с объявлениями и сделками — в одном пространстве.</small></div>
-        <div className="p2p-trust-grid">
-          <article><span className="p2p-trust-icon"><ArrowDownUp size={19}/></span><b>Прямой обмен</b><small>Общайся и заключай сделки напрямую с другими участниками</small></article>
-          <article><span className="p2p-trust-icon"><ShieldCheck size={19}/></span><b>Контроль сделки</b><small>Сам выбирай курс, сумму и условия каждого объявления</small></article>
-          <article><span className="p2p-trust-icon"><Headphones size={19}/></span><b>Поддержка</b><small>Поддержка рядом, когда нужна помощь с работой платформы</small></article>
+        <div className="home-market-stats">
+          <div><small>АКТИВНЫЕ ОБЪЯВЛЕНИЯ</small><b>{offers.length}</b></div>
+          <div><small>ДОСТУПНО НА РЫНКЕ</small><b>{money(offers.reduce((sum,o)=>sum+Number(o.available_amount||0),0),2)} <em>USDT</em></b></div>
         </div>
-        <div className="p2p-trust-note"><ShieldCheck size={13}/> Не передавай коды Telegram и проверяй поступление средств перед подтверждением сделки.</div>
+        <button type="button" className="home-market-open" onClick={()=>setTab('Объявления')}>Перейти к P2P-рынку <ArrowRight size={17}/></button>
       </section>
-      <div className="p2p-home-section-head"><div><span className="section-kicker">ОБМЕН МЕЖДУ УЧАСТНИКАМИ</span><h2>P2P-объявления</h2></div><button className="text-link" onClick={()=>setTab('Объявления')}>Все P2P <ArrowRight size={15}/></button></div>
-      <div className="p2p-home-offers">
-        {offers.slice(0,4).map((offer,i)=><article className="p2p-home-offer" key={offer.id} style={{animationDelay:(i*80)+'ms'}}>
-          <div className="p2p-home-offer-user"><span className="p2p-home-avatar">{(offer.owner_name||'Z').slice(0,1).toUpperCase()}</span><div><button className="profile-name-link" onClick={()=>openPublicProfile(offer.owner_id)}>{offer.owner_name||'Участник ZENVEX'}</button><small>{offer.owner_role==='superadmin'&&<button className="staff-badge staff-admin badge-trigger" onClick={()=>setBadgeInfo('admin')}><AdminIcon/> ADMIN</button>}{(offer.owner_role==='admin'||offer.owner_role==='operator')&&<button className="staff-badge staff-operator badge-trigger" onClick={()=>setBadgeInfo('team')}>◆ TEAM</button>}{offer.verified_maker&&<button className="verified-maker-icon badge-trigger" title="Проверенный мейкер" aria-label="Проверенный мейкер" onClick={()=>setBadgeInfo('verified')}><VerifiedIcon size={18}/></button>}{offer.owner_role==='user'&&!offer.verified_maker?'P2P участник':null}</small></div></div>
-          <div className="p2p-home-rate"><b>{money(Number(offer.price))} ₽</b><small>за 1 USDT</small></div>
-          <div className="p2p-home-limits"><span>Лимит сделки <b>{money(Number(offer.min_amount)*Number(offer.price),0)}–{money(Number(offer.max_amount)*Number(offer.price),0)} RUB</b></span><span>Доступно <b>{money(Number(offer.available_amount),4)} USDT</b></span></div>
-          {offer.terms&&<div className="offer-terms-visible"><small>ОПИСАНИЕ</small><p>{offer.terms}</p></div>}
-          <button onClick={()=>createServerOrder(offer)}>{offer.side==='sell'?'Купить USDT':'Продать USDT'} <ArrowRight size={15}/></button>
-        </article>)}
-      </div>
-      <div className="p2p-home-shortcuts"><button onClick={()=>setTab('Ордера')}><ClipboardList size={18}/><span><b>Мои ордера</b><small>{serverOrders.length} сделок и заявок</small></span><ChevronRight size={17}/></button><button onClick={()=>setTab('Рефералы')}><Users size={18}/><span><b>Партнёрская программа</b><small>{referralCount} приглашённых</small></span><ChevronRight size={17}/></button></div>
       <section className="zenvex-home-faq">
         <div className="zenvex-section-label"><span>HELP CENTER / 04</span><i>ANSWERS</i></div>
         <h2>Частые вопросы</h2>
