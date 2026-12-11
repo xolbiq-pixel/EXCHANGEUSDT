@@ -3034,3 +3034,55 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .wallet-ledger-row>strong.negative{color:#f07878}
 .wallet-ledger-row>strong small{display:block;margin-top:3px;font-size:9px;font-weight:500;color:var(--text-muted,#8992a4)}
 .wallet-ledger-empty{margin:8px 0 0;font-size:11px;color:var(--text-muted,#8992a4)}
+
+
+/* ZENVEX staging visual system refresh */
+:root{--bg:#070b12;--panel:#0d1522;--panel2:#111d2d;--line:#22354b;--purple:#8d9fff;--violet:#536dfe;--cyan:#54d7ef;--text:#f4f7fb;--muted:#91a1b5;--green:#42d6a4;--accent:#5b8cff;--danger:#ff647c}
+.app-shell{background:radial-gradient(ellipse at 85% 2%,#365f9a22,transparent 34%),radial-gradient(ellipse at 0% 40%,#1d91a012,transparent 34%),linear-gradient(180deg,#0b1422 0%,#080e18 56%,#070b12 100%)}
+.ambient-one{background:#3978c9}.ambient-two{background:#16a9b5}
+button,.primary-button,.secondary-button,.order-action-primary,.order-action-danger,.order-action-quiet,.order-open-button,.order-card-profile,.order-card-review,.offer-create-button,.delete-offer-button,.buy-ad,.sell-ad{transition:transform .18s ease,border-color .18s ease,background .18s ease,box-shadow .18s ease}
+button:active,.primary-button:active,.secondary-button:active{transform:scale(.985)}
+.bybit-order,.offer-detail-card,.maker-card,.home-wallet-card,.p2p-trust-panel,.order-detail-card,.offer-composer-modal{border-radius:20px}
+.bybit-order{padding:18px;gap:14px;background:linear-gradient(145deg,#111e2e,#0d1623);border:1px solid #263d55;box-shadow:0 12px 30px #0003}
+.bybit-order-title{align-items:center;gap:12px;flex-wrap:wrap}
+.bybit-order-values{gap:9px}
+.bybit-order-values>div{min-width:0;padding:12px;border:1px solid #27394d;border-radius:14px;background:#0a1320}
+.bybit-order-values b{font-size:clamp(12px,3.2vw,15px);overflow-wrap:anywhere}
+.bybit-order-meta{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.order-card-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.order-card-actions button{min-width:0;min-height:44px;border-radius:13px}
+.order-card-actions .order-open-button{grid-column:1/-1}
+.rating-sent{display:flex;align-items:center;gap:11px;padding:13px 15px;margin:12px 0;border:1px solid #245e58;border-radius:14px;background:linear-gradient(120deg,#102c2b,#10202a);color:#72e3c2;font-size:14px}
+.rating-sent span{display:flex;flex-direction:column;gap:3px}
+.rating-sent small{color:#9ab7ba;font-size:12px}
+.offer-detail-card{padding:17px!important;background:linear-gradient(145deg,#111e2e,#0d1623)!important;border:1px solid #263d55!important;box-shadow:0 12px 28px #0003}
+.offer-detail-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:14px 0}
+.offer-detail-rows>div{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;min-width:0;padding:12px;border:1px solid #27394d;border-radius:13px;background:#0a1320}
+.offer-detail-rows>div span{font-size:11px;color:#91a1b5}
+.offer-detail-rows>div b{font-size:13px;overflow-wrap:anywhere}
+.offer-detail-rows .offer-detail-id{display:grid;grid-template-columns:1fr auto auto;align-items:center}
+.offer-detail-payments{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:12px 2px}
+.offer-detail-payments span{color:#91a1b5;font-size:12px}
+.offer-detail-payments b{text-align:right;font-size:13px;max-width:65%;overflow-wrap:anywhere}
+.offer-terms-visible{margin:10px 0;padding:14px;border:1px solid #24516b;border-left:3px solid #54d7ef;border-radius:14px;background:#0b1b2b}
+.offer-terms-visible small{color:#54d7ef;font-weight:800;letter-spacing:.12em}
+.offer-terms-visible p{margin:8px 0 0;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.offer-management-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px!important;align-items:stretch}
+.offer-management-actions>*{width:100%;min-width:0;min-height:44px}
+.offer-management-actions .delete-offer-button{grid-column:1/-1}
+.offer-composer-modal{max-height:88dvh;overflow:auto;background:linear-gradient(160deg,#102137,#0b1422)!important;border:1px solid #31516d!important}
+.offer-composer-modal .order-detail-header{position:sticky;top:0;z-index:3;background:#102137ee;backdrop-filter:blur(16px)}
+.p2p-create-panel{gap:13px}
+.p2p-create-panel .market-input{border-radius:14px;background:#091523;border-color:#294766}
+.p2p-create-panel label{margin-top:8px;color:#c5d5e6;font-weight:700}
+.p2p-side-switch{padding:5px;border-radius:15px;background:#091523;border:1px solid #294766}
+.p2p-side-switch button{min-height:46px;border-radius:11px}
+.offer-form-actions{display:grid;grid-template-columns:1fr;gap:9px}
+.offer-form-actions button{width:100%;min-height:50px}
+.order-detail-timeline,.order-detail-participants,.order-detail-chat{border-radius:17px}
+.order-detail-actions{gap:9px}
+.order-detail-actions button{min-height:46px;border-radius:13px}
+.order-chat-messages{padding:14px;gap:12px}
+.order-chat-message{max-width:88%;padding:12px 14px;border-radius:15px}
+@media(max-width:480px){.app-shell{padding-inline:14px}.bybit-order{padding:14px}.bybit-order-values{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.bybit-order-values>div{padding:9px 7px}.offer-detail-rows{gap:7px}.offer-detail-rows>div{padding:10px}.offer-management-actions{grid-template-columns:1fr 1fr}.order-card-actions{gap:7px}}
+@media(prefers-reduced-motion:no-preference){.bybit-order,.offer-detail-card,.maker-card{animation:zenvexRise .35s ease both}@keyframes zenvexRise{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}}
