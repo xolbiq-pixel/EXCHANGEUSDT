@@ -5,7 +5,7 @@ import { fetchTronWithdrawalEvidence, verifyTronWithdrawalWithProvider } from '.
 const TXID = 'a'.repeat(64);
 const ADDRESS = 'TJRabPrwbZy45sbavfcjinPJC18kjpRTv8';
 const RECIPIENT_HEX = '5cbdd86a2fa8dc4bddd8a8f69dba48572eec07fb';
-const CONTRACT_HEX = 'eca9bc828a3005b9a3b909f2cc5c2a54794de05f';
+const CONTRACT_HEX = 'a614f803b6fd780986a42c78ec9c7f77e6ded13c';
 const AMOUNT = '12500000';
 const TOPIC = 'ddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
 
