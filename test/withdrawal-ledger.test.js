@@ -165,7 +165,7 @@ test('withdrawal review transitions are explicit and audited', async () => {
     withdrawalId: 7, actorId: 'admin-1', targetStatus: 'reviewing'
   });
   assert.equal(reviewing.request.status, 'reviewing');
-  assert.ok(review.calls.some(x => x.sql.includes('withdrawal_review_started')));
+  assert.ok(review.calls.some(x => x.sql.includes('INSERT INTO ex24_audit_log') && x.params[1] === 'withdrawal_review_started'));
   assert.ok(review.calls.some(x => x.sql === 'COMMIT'));
 
   const approval = fakePool(withdrawal({ status: 'reviewing' }));
@@ -173,7 +173,7 @@ test('withdrawal review transitions are explicit and audited', async () => {
     withdrawalId: 7, actorId: 'admin-1', targetStatus: 'approved'
   });
   assert.equal(approved.request.status, 'approved');
-  assert.ok(approval.calls.some(x => x.sql.includes('withdrawal_approved')));
+  assert.ok(approval.calls.some(x => x.sql.includes('INSERT INTO ex24_audit_log') && x.params[1] === 'withdrawal_approved'));
 });
 
 test('withdrawal approval cannot skip the review queue', async () => {
