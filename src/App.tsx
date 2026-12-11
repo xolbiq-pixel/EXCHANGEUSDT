@@ -358,10 +358,10 @@ function App() {
     setWalletBusy(true)
     showNotice(action==='transfer'?'Проверяем UID и отправляем перевод…':'Выполняем операцию…')
     try{
-      const transferId=action==='transfer'&&walletLedgerMode?(walletTransferRequestId||crypto.randomUUID().replace(/-/g,'')):''
-      if(action==='transfer'&&walletLedgerMode&&!walletTransferRequestId)setWalletTransferRequestId(transferId)
+      const transferId=action==='transfer'?(walletTransferRequestId||crypto.randomUUID().replace(/-/g,'')):''
+      if(action==='transfer'&&!walletTransferRequestId)setWalletTransferRequestId(transferId)
       const endpoint=action==='deposit'?'/api/wallet/test-credit':action==='withdraw'?'/api/wallet/test-withdraw':walletLedgerMode?'/api/wallet/ledger/transfer':'/api/wallet/transfer'
-      const body=action==='deposit'?{amount}:action==='withdraw'?{amount,destination:walletDestination.trim()}:walletLedgerMode?{amount:String(walletAmount).trim().replace(',','.'),uid:targetUid,transfer_id:transferId}:{amount,uid:targetUid}
+      const body=action==='deposit'?{amount}:action==='withdraw'?{amount,destination:walletDestination.trim()}:walletLedgerMode?{amount:String(walletAmount).trim().replace(',','.'),uid:targetUid,transfer_id:transferId}:{amount,uid:targetUid,transfer_id:transferId}
       const r=await apiRequest(endpoint,'POST',body)
       if(typeof r.balance!=='undefined')setWalletBalance(Number(r.balance))
       setWalletAmount('');setWalletDestination('');setWalletTransferUid('');setWalletTransferRequestId('')
