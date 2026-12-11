@@ -205,13 +205,21 @@ function App() {
     return result
   }
   const loadNotifications=async()=>{
-    try{const r=await apiRequest('/api/notifications?limit=60');setNotifications(r.notifications||[]);setNotificationsUnread(Number(r.unread_count||0))}
-    catch(error){console.warn('Notifications refresh failed',error)}
+    try{
+      const r=await apiRequest('/api/notifications?limit=60')
+      setNotifications(r.notifications||[])
+      setNotificationsUnread(Number(r.unread_count||0))
+      return true
+    }catch(error){
+      console.warn('Notifications refresh failed',error)
+      return false
+    }
   }
   const openNotifications=async()=>{
     setNotificationsOpen(true);setNotificationsLoading(true)
     try{
-      await loadNotifications()
+      // Do not mark notifications as read unless the fresh list was loaded successfully.
+      if(!await loadNotifications()) throw new Error('Не удалось загрузить список уведомлений')
       const r=await apiRequest('/api/notifications/read','POST',{})
       setNotifications(items=>items.map(n=>({...n,read_at:n.read_at||new Date().toISOString()})))
       setNotificationsUnread(Number(r.unread_count||0))
