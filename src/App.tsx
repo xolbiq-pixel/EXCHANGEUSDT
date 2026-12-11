@@ -6,7 +6,7 @@ declare global {
   }
 }
 import { createPortal } from 'react-dom'
-import { ArrowDownToLine, ArrowUpFromLine, ArrowDownUp, ArrowRight, Bell, Pencil, BookUser, Check, ChevronRight, CircleHelp, ClipboardList, Copy, Headphones, Home, LogOut, Plus, ShieldCheck, Users, Wallet, X } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpFromLine, ArrowDownUp, ArrowRight, Bell, Pencil, BookUser, Check, ChevronRight, CircleHelp, ClipboardList, Copy, Headphones, Home, LogOut, Plus, ShieldCheck, Trash2, Users, Wallet, X } from 'lucide-react'
 
 declare global {
   interface Window {
@@ -111,6 +111,8 @@ function App() {
   const [offerTerms, setOfferTerms] = useState('')
   const [editingOfferId, setEditingOfferId] = useState<number|null>(null)
   const [offerComposerOpen, setOfferComposerOpen] = useState(false)
+  const [offerFormError, setOfferFormError] = useState('')
+  const [deleteOfferTarget, setDeleteOfferTarget] = useState<Offer|null>(null)
   const [offerManagerTab, setOfferManagerTab] = useState<'market'|'open'>('market')
   const [orderOffer,setOrderOffer] = useState<Offer|null>(null)
   const [selectedOrder,setSelectedOrder] = useState<ServerOrder|null>(null)
@@ -484,22 +486,29 @@ function App() {
   }
   const publishOffer = async () => {
     const price=Number(offerPrice.replace(',','.')), minRub=Number(offerMin.replace(',','.')), maxRub=Number(offerMax.replace(',','.')), available=Number(offerAvailable.replace(',','.'))
-    if (![price,minRub,maxRub,available].every(n=>Number.isFinite(n)&&n>0) || maxRub<minRub) { showNotice('Проверь курс, RUB-лимиты и объём USDT'); return }
+    const fail=(message:string)=>{setOfferFormError(message);showNotice(message)}
+    setOfferFormError('')
+    if (![price,minRub,maxRub,available].every(n=>Number.isFinite(n)&&n>0) || maxRub<minRub) { fail('Проверь курс, RUB-лимиты и объём USDT. Все значения должны быть больше нуля.'); return }
     const min=Number((minRub/price).toFixed(6)), max=Number((maxRub/price).toFixed(6))
-    if (available < min || available > max) { showNotice('Объём USDT должен быть не меньше минимального и не больше максимального лимита'); return }
-    if (offerSide==='sell' && available>walletBalance+0.000001) { showNotice('Недостаточно USDT для объявления. Доступно: '+money(walletBalance,6)+' USDT'); return }
-    if(min<=0||max<min||available<min){showNotice('После пересчёта по курсу лимиты должны быть не меньше 0,01 USDT');return}
+    if (min<=0||max<min) { fail('После пересчёта по курсу проверь минимальный и максимальный лимиты.'); return }
+    if (available+0.000001 < max) { fail('Объём объявления '+money(available,6)+' USDT меньше максимального лимита сделки '+money(max,6)+' USDT. Увеличь объём или уменьши максимальный лимит.'); return }
+    if (offerSide==='sell' && available>walletBalance+0.000001) { fail('Недостаточно USDT для объявления. Доступно: '+money(walletBalance,6)+' USDT.'); return }
     try {
       const payload = { side: offerSide, price, min_amount:min, max_amount:max, available_amount:available, payment_methods: [], terms: offerTerms }
       if (editingOfferId) await apiRequest('/api/offers/'+editingOfferId,'PUT',payload)
       else await apiRequest('/api/offers', 'POST', payload)
       const [o,m] = await Promise.all([apiRequest('/api/offers'),apiRequest('/api/offers?mine=1')])
       setOffers(o.offers || []); setMyOffers(m.offers || [])
-      setOfferPrice(''); setOfferMin(''); setOfferMax(''); setOfferAvailable(''); setOfferTerms(''); setEditingOfferId(null)
+      setOfferPrice(''); setOfferMin(''); setOfferMax(''); setOfferAvailable(''); setOfferTerms(''); setEditingOfferId(null);setOfferFormError('')
       setOfferComposerOpen(false); showNotice(editingOfferId?'Объявление обновлено':'Объявление опубликовано')
-    } catch (error: any) { showNotice('Не удалось опубликовать: ' + (error.message || 'API')) }
+    } catch (error: any) {
+      const code=String(error?.message||'API')
+      const message=code==='INSUFFICIENT_OFFER_BALANCE'?'Недостаточно доступных USDT с учётом уже опубликованных объявлений. Уменьши объём или пополни баланс.':code==='INVALID_LIMITS'?'Максимальный лимит сделки не может превышать общий объём объявления.':code
+      setOfferFormError(message);showNotice('Не удалось опубликовать: '+message)
+    }
   }
   const editOffer = (offer: Offer) => {
+    setOfferFormError('')
     setEditingOfferId(offer.id)
     setOfferSide(offer.side)
     setOfferPrice(String(offer.price))
@@ -510,17 +519,17 @@ function App() {
     setOfferComposerOpen(true)
   }
   const openNewOffer = () => {
-    setEditingOfferId(null);setOfferSide('buy');setOfferPrice('');setOfferMin('');setOfferMax('');setOfferAvailable('');setOfferTerms('');setOfferComposerOpen(true)
+    setOfferFormError('');setEditingOfferId(null);setOfferSide('buy');setOfferPrice('');setOfferMin('');setOfferMax('');setOfferAvailable('');setOfferTerms('');setOfferComposerOpen(true)
   }
   const cancelOfferEdit = () => {
-    setEditingOfferId(null);setOfferPrice('');setOfferMin('');setOfferMax('');setOfferAvailable('');setOfferTerms('');setOfferComposerOpen(false)
+    setOfferFormError('');setEditingOfferId(null);setOfferPrice('');setOfferMin('');setOfferMax('');setOfferAvailable('');setOfferTerms('');setOfferComposerOpen(false)
   }
   const deleteOffer = async (offer: Offer) => {
-    if (!window.confirm('Удалить объявление №'+offer.id+'? Оно исчезнет с рынка.')) return
     try {
       await apiRequest('/api/offers/'+offer.id,'DELETE')
       const [m,f] = await Promise.all([apiRequest('/api/offers?mine=1'),apiRequest('/api/offers')])
       setMyOffers(m.offers||[]); setOffers(f.offers||[])
+      setDeleteOfferTarget(null)
       showNotice('Объявление удалено с рынка')
     } catch (error:any) { showNotice('Не удалось удалить: '+(error.message||'ошибка API')) }
   }
@@ -723,7 +732,7 @@ function App() {
     {offerManagerTab!=='market'&&<section className="order-ads-management market-own-ads">
       <div className="list-heading offer-management-heading"><b>Мои объявления</b><div><span>{myOffers.length}</span><button className="offer-create-button" onClick={openNewOffer} aria-label="Создать объявление"><Plus size={18}/></button></div></div>
       <div className="offer-management-list">{myOffers.map(o=><article className="offer-management-card offer-detail-card" key={o.id}>
-        <div className="offer-detail-head"><b className={o.side==='buy'?'order-buy-label':'order-sell-label'}>{o.side==='buy'?'Покупка':'Продажа'} USDT</b><span className={'order-state '+(o.status==='active'?'state-active':o.status==='paused'?'state-cancelled':'state-completed')}>{o.status==='active'?'Активно':o.status==='paused'?'Пауза':'Закрыто'}</span></div>
+        <div className="offer-detail-head"><b className={o.side==='buy'?'order-buy-label':'order-sell-label'}>{o.side==='buy'?'Покупка':'Продажа'} USDT</b><div className="offer-head-tools"><span className={'order-state '+(o.status==='active'?'state-active':o.status==='paused'?'state-cancelled':'state-completed')}>{o.status==='active'?'Активно':o.status==='paused'?'Пауза':'Закрыто'}</span><button type="button" className="offer-icon-action offer-edit-icon" title="Редактировать объявление" aria-label="Редактировать объявление" disabled={o.status==="closed"} onClick={()=>editOffer(o)}><Pencil size={17}/></button></div></div>
         <div className="offer-detail-date">{o.created_at?dateTime(new Date(o.created_at).getTime()):'Объявление ZENVEX'}</div>
         <div className="offer-detail-rows">
           <div><span>Цена</span><b>{money(Number(o.price),2)} RUB/USDT</b></div>
@@ -734,7 +743,7 @@ function App() {
         </div>
         <div className="offer-detail-payments"><span>Способ оплаты</span><b>{(o.payment_methods||[]).length?(o.payment_methods||[]).join(' · '):'По договорённости'}</b></div>
         {o.terms&&<div className="offer-terms-visible"><small>УСЛОВИЯ ОБЪЯВЛЕНИЯ</small><p>{o.terms}</p></div>}
-        <div className="offer-management-actions"><button className="offer-edit-icon" title="Редактировать объявление" aria-label="Редактировать объявление" disabled={o.status==="closed"} onClick={()=>editOffer(o)}><Pencil size={17}/></button><select aria-label="Статус объявления" value={o.status||'active'} onChange={e=>apiRequest('/api/offers/'+o.id+'/status','POST',{status:e.target.value}).then(async()=>{const [m,f]=await Promise.all([apiRequest('/api/offers?mine=1'),apiRequest('/api/offers')]);setMyOffers(m.offers||[]);setOffers(f.offers||[]);showNotice('Статус объявления обновлён')}).catch(err=>showNotice('Не удалось изменить объявление: '+err.message))}><option value="active">Активно</option><option value="paused">Пауза</option><option value="closed">Закрыть</option></select><button className="delete-offer-button" onClick={()=>deleteOffer(o)}><LogOut size={14}/> Удалить</button></div>
+        <div className="offer-management-actions"><label className="offer-status-control"><span>Статус объявления</span><select aria-label="Статус объявления" value={o.status||'active'} onChange={e=>apiRequest('/api/offers/'+o.id+'/status','POST',{status:e.target.value}).then(async()=>{const [m,f]=await Promise.all([apiRequest('/api/offers?mine=1'),apiRequest('/api/offers')]);setMyOffers(m.offers||[]);setOffers(f.offers||[]);showNotice('Статус объявления обновлён')}).catch(err=>showNotice('Не удалось изменить объявление: '+err.message))}><option value="active">Активно</option><option value="paused">Пауза</option><option value="closed">Закрыть</option></select></label><button type="button" className="offer-icon-action offer-delete-icon" title="Удалить объявление" aria-label="Удалить объявление" onClick={()=>setDeleteOfferTarget(o)}><Trash2 size={18}/></button></div>
       </article>)}</div>
     </section>}
     {offerComposerOpen&&createPortal(<div className="zenvex-modal-backdrop offer-composer-backdrop" onClick={()=>setOfferComposerOpen(false)}><section className="zenvex-order-detail offer-composer-modal" onClick={e=>e.stopPropagation()}>
@@ -744,10 +753,13 @@ function App() {
         <label>Цена за 1 USDT · RUB</label><input className="market-input" value={offerPrice} onChange={e=>setOfferPrice(e.target.value)} inputMode="decimal" placeholder="Укажи свой курс"/>
         <div className="offer-form-grid"><div><label>Мин. сумма · RUB</label><input className="market-input" value={offerMin} onChange={e=>setOfferMin(e.target.value)} inputMode="decimal" placeholder="Минимум ₽"/><small className="amount-convert-hint">≈ {Number(offerPrice)>0&&Number(offerMin)>0?money(Number(offerMin.replace(',','.'))/Number(offerPrice))+' USDT':'— USDT'}</small></div><div><label>Макс. сумма · RUB</label><input className="market-input" value={offerMax} onChange={e=>setOfferMax(e.target.value)} inputMode="decimal" placeholder="Максимум ₽"/><small className="amount-convert-hint">≈ {Number(offerPrice)>0&&Number(offerMax)>0?money(Number(offerMax.replace(',','.'))/Number(offerPrice))+' USDT':'— USDT'}</small></div></div>
         <label>Объём объявления · USDT</label><input className="market-input" value={offerAvailable} onChange={e=>setOfferAvailable(e.target.value)} inputMode="decimal" placeholder="Например, 100 USDT"/><small className="amount-convert-hint">Доступный баланс: {money(walletBalance,6)} USDT{offerSide==='sell'?' · объём продажи не может превышать баланс':''}</small>
+        <div className="offer-balance-summary"><span>Доступный баланс</span><b>{money(walletBalance,6)} USDT</b></div>
+        {offerFormError&&<div className="offer-validation-error" role="alert">{offerFormError}</div>}
         <label>Условия сделки</label><textarea className="market-input" rows={3} value={offerTerms} onChange={e=>setOfferTerms(e.target.value)} placeholder="Опиши условия обмена и важные детали"/>
         <div className="offer-form-actions"><button className="primary-button" onClick={publishOffer}>{editingOfferId?'Сохранить изменения':'Опубликовать объявление'} <ArrowRight size={16}/></button>{editingOfferId&&<button className="secondary-button" onClick={cancelOfferEdit}>Отмена</button>}</div>
       </div>
     </section></div>,document.body)}
+    {deleteOfferTarget&&createPortal(<div className="zenvex-modal-backdrop offer-delete-backdrop" onClick={()=>setDeleteOfferTarget(null)}><section className="offer-delete-dialog" role="dialog" aria-modal="true" aria-labelledby="offer-delete-title" onClick={e=>e.stopPropagation()}><div className="offer-delete-symbol"><Trash2 size={24}/></div><h2 id="offer-delete-title">Удалить объявление?</h2><p>Объявление №{deleteOfferTarget.id} исчезнет с рынка. Это действие нельзя отменить.</p><div className="offer-delete-actions"><button type="button" className="secondary-button" onClick={()=>setDeleteOfferTarget(null)}>Нет, оставить</button><button type="button" className="offer-delete-confirm" onClick={()=>void deleteOffer(deleteOfferTarget)}>Да, удалить</button></div></section></div>,document.body)}
   
   </section>
 
