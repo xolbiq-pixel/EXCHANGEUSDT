@@ -33,6 +33,6 @@ jobs:
       - name: Check Turnkey module syntax
         run: node --check turnkey-tron.js
       - name: Check withdrawal module syntax
-        run: node --check withdrawal-policy.js && node --check withdrawal-ledger.js
+        run: node --check withdrawal-policy.js && node --check withdrawal-ledger.js && node --check withdrawal-reconciliation.js && node --check tron-withdrawal-verifier.js
       - name: Check bootstrap script syntax
         run: node --check scripts/create-turnkey-wallet.js && node --check scripts/create-turnkey-wallet-once.js
