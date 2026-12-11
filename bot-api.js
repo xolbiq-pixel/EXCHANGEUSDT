@@ -1392,8 +1392,9 @@ async function route(req, res) {
         await client.query("UPDATE ex24_offers SET available_amount=available_amount-$1, status=CASE WHEN available_amount-$1=0 THEN 'closed' ELSE status END WHERE id=$2", [amount,offerId])
         await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[created.rows[0].id,user.id,useLedgerEscrow?'Ордер автоматически открыт. USDT зарезервированы в защищённом внутреннем реестре до завершения или отмены сделки.':'Ордер автоматически открыт. USDT списаны с доступного тестового баланса и зарезервированы до завершения или отмены ордера.'])
         const sellerWallet = seller===user.id ? (useLedgerEscrow ? await client.query('SELECT available::text AS available_balance,held::text AS in_orders FROM ex24_ledger_accounts WHERE telegram_id=$1',[seller]) : await client.query(`SELECT w.test_balance::text AS available_balance,COALESCE((SELECT SUM(escrow_amount) FROM ex24_orders WHERE seller_id=$1 AND escrow_status='held' AND escrow_provider='legacy_test'),0)::text AS in_orders FROM ex24_wallet_accounts w WHERE w.telegram_id=$1`,[seller])) : null
-        await client.query('COMMIT')
         const orderId=created.rows[0].id
+        await client.query("INSERT INTO ex24_notifications(telegram_id,type,title,body,reference) VALUES($1,'order_new','Новый ордер по объявлению',$2,$3),($4,'order_created','Ордер создан',$5,$3)",[seller,'По вашему объявлению открыт ордер №'+orderId+'.',String(orderId),buyer,'Ваш ордер №'+orderId+' открыт.'])
+        await client.query('COMMIT')
         const noticeMarkup={inline_keyboard:[[{text:'Перейти к ордеру',web_app:{url:APP_URL+'?order_id='+orderId}}]]}
         for (const recipient of [{id:seller,text:'🟦 ZENVEX · НОВЫЙ ОРДЕР\n\nПо вашему объявлению создан ордер №'+orderId+'. USDT зарезервированы на время сделки.'},{id:buyer,text:'🟦 ZENVEX · ОРДЕР СОЗДАН\n\nВаш ордер №'+orderId+' открыт. Перейдите в чат сделки для продолжения.'}]) {
           try { await telegram('sendMessage',{chat_id:recipient.id,text:recipient.text,reply_markup:noticeMarkup}) }
