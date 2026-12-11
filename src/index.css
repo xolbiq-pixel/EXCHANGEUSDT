@@ -3249,3 +3249,47 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .notification-copy b{font-size:13px}.notification-copy>span{color:#b1a9bc;font-size:12px;line-height:1.5;overflow-wrap:anywhere}.notification-copy time{color:#81798e;font-size:10px}
 .notification-item-button>svg:last-child{flex:0 0 16px;margin-top:3px;color:#8e829f}
 .notification-panel>footer button:first-child{border-color:#73549b;background:#282036;color:#e3c9ff}
+
+/* Bybit-inspired P2P order conversation layout */
+.order-detail-backdrop .zenvex-order-detail.order-chat-first{gap:0!important;padding:0 14px 12px!important;background:#090a0f!important}
+.order-chat-first .order-chat-topbar{margin:0 -14px!important;padding:14px 18px 12px!important;background:#090d18!important;border-bottom:1px solid rgba(255,255,255,.08)!important}
+.order-chat-order-heading small{font-size:10px!important;letter-spacing:.13em!important}
+.order-chat-order-heading b{font-size:21px!important}
+.order-chat-order-heading em{font-size:12px!important;font-style:normal!important}
+.order-detail-scroll.order-bybit-summary{flex:0 0 auto!important;max-height:34dvh!important;overflow-y:auto!important;padding:10px 0 8px!important}
+.order-bybit-card{padding:14px!important;border:1px solid #343943!important;border-radius:15px!important;background:#101115!important;color:#f4f4f5!important}
+.order-bybit-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.order-bybit-card-head>div{display:flex;min-width:0;flex-direction:column;gap:5px}
+.order-bybit-card-head b{font-size:16px!important;line-height:1.3}
+.order-bybit-card-head small{color:#858891;font-size:12px}
+.order-bybit-card-head button{display:flex;align-items:center;gap:3px;flex-shrink:0;padding:4px 0;border:0;background:transparent;color:#e5a13a;font-size:12px;font-weight:750}
+.order-bybit-card-head button svg{transition:transform .2s}
+.order-bybit-side{margin:12px 0 10px;color:#27c58b;font-size:13px;font-weight:800}
+.order-bybit-values{display:grid;grid-template-columns:1fr;gap:7px}
+.order-bybit-values>div{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+.order-bybit-values small{color:#858891;font-size:12px}
+.order-bybit-values b{color:#f3f4f6;font-size:13px;text-align:right;overflow-wrap:anywhere}
+.order-bybit-expanded{display:flex;flex-direction:column;gap:10px;margin-top:13px;padding-top:12px;border-top:1px solid #ffffff12}
+.order-bybit-expanded .order-detail-participants,.order-bybit-expanded .order-detail-timeline{border-radius:10px!important;background:#17191f!important;border-color:#292d35!important}
+.order-bybit-expanded .order-detail-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+.order-bybit-expanded .order-detail-actions button{min-width:0!important;font-size:11px!important}
+.order-chat-first .order-detail-chat{flex:1 1 0!important;min-height:180px!important;margin:6px 0 0!important;border:1px solid #292d35!important;border-radius:15px!important;background:#08090d!important}
+.order-chat-first .order-chat-heading{padding:13px 15px!important;background:#111319!important;border-bottom:1px solid #262a32!important}
+.order-chat-first .order-chat-heading b{font-size:14px!important}
+.order-chat-first .order-chat-heading span{font-size:10px!important}
+.order-chat-first .order-chat-messages{gap:12px!important;padding:14px!important}
+.order-system-message{display:flex;align-items:flex-start;gap:9px;padding:12px 13px;border:1px solid #202329;border-radius:12px;background:#17191d;color:#d4d5d8}
+.order-system-message>span{flex:0 0 auto;color:#d99a37;font-size:14px}
+.order-system-message p{margin:0!important;font-size:12px!important;line-height:1.5!important;white-space:normal!important}
+.order-chat-first .order-chat-compose{gap:9px!important;padding:12px!important;border-top:1px solid #242832!important;background:#0d0f14!important}
+.order-chat-first .order-chat-compose input{min-height:48px!important;padding:0 14px!important;border:1px solid #343943!important;border-radius:12px!important;background:#1a1c22!important;color:#f3f4f6!important;font-size:14px!important}
+.order-chat-first .order-chat-compose button{width:48px!important;height:48px!important;flex:0 0 48px!important;border-radius:50%!important;background:#242833!important;color:#f5f5f5!important}
+.order-chat-first .order-detail-disclaimer{margin:8px 0 0!important;font-size:10px!important;line-height:1.4!important;color:#747984!important}
+@media(max-width:600px){
+ .order-detail-backdrop .zenvex-order-detail.order-chat-first{padding:0 12px calc(env(safe-area-inset-bottom) + 10px)!important}
+ .order-chat-first .order-chat-topbar{margin:0 -12px!important}
+ .order-detail-scroll.order-bybit-summary{max-height:32dvh!important}
+ .order-bybit-card{padding:12px!important}
+ .order-chat-first .order-chat-heading{padding:11px 12px!important}
+ .order-chat-first .order-chat-messages{padding:11px!important}
+}
