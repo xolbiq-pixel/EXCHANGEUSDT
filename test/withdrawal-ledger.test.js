@@ -13,6 +13,9 @@ function fakePool({ request, account = { telegram_id: '1001' } }) {
       if (q.includes('SELECT telegram_id FROM ex24_ledger_accounts')) return { rowCount: 1, rows: [account] };
       if (q.includes('INSERT INTO ex24_ledger_entries')) return { rowCount: 1, rows: [{ id: 1 }] };
       if (q.includes('UPDATE ex24_ledger_accounts')) return { rowCount: 1, rows: [{ available: '10.000000', held: '0.000000' }] };
+      if (q.includes("SET status='broadcasting'")) {
+        return { rowCount: 1, rows: [{ id: request.id, status: 'broadcasting', broadcast_attempts: 1, broadcast_at: '2026-12-12T00:00:00Z' }] };
+      }
       if (q.includes('UPDATE ex24_withdrawal_requests')) {
         return { rowCount: 1, rows: [{ id: request.id, status: 'completed', txid: params[1], completed_at: '2026-12-12T00:00:00Z' }] };
       }
@@ -71,7 +74,6 @@ test('pre-broadcast release rejects requests already in broadcasting state', asy
   assert.ok(pool.calls.some(x => x.sql === 'ROLLBACK'));
   assert.equal(pool.calls.some(x => x.sql.includes('INSERT INTO ex24_ledger_entries')), false);
 });
-
 
 test('broadcast claim increments the attempt before any external broadcast', async () => {
   const pool = fakePool({
