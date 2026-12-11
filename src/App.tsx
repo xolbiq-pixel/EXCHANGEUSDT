@@ -6,7 +6,7 @@ declare global {
   }
 }
 import { createPortal } from 'react-dom'
-import { ArrowDownToLine, ArrowUpFromLine, ArrowDownUp, ArrowRight, Bell, BookUser, Check, ChevronRight, CircleHelp, ClipboardList, Copy, Headphones, Home, LogOut, Plus, ShieldCheck, Users, Wallet, X } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpFromLine, ArrowDownUp, ArrowRight, Bell, Pencil, BookUser, Check, ChevronRight, CircleHelp, ClipboardList, Copy, Headphones, Home, LogOut, Plus, ShieldCheck, Users, Wallet, X } from 'lucide-react'
 
 declare global {
   interface Window {
@@ -130,6 +130,7 @@ function App() {
   const [marketAmountFilter,setMarketAmountFilter] = useState('')
   const [marketSort,setMarketSort] = useState<'price'|'orders'>('price')
   const [orderRubAmount,setOrderRubAmount] = useState('')
+  const [orderFormError,setOrderFormError] = useState('')
   const [orderSubmitting,setOrderSubmitting] = useState(false)
   const [marketLoading, setMarketLoading] = useState(false)
   const [supportOpen, setSupportOpen] = useState(false)
@@ -162,7 +163,7 @@ function App() {
     try { response = await fetch(API_URL + path, { method, headers: { 'content-type': 'application/json', 'X-Telegram-Init-Data': initDataValue() }, ...(body ? { body: JSON.stringify(body) } : {}) }) }
     catch (error) { const detail = error instanceof Error ? error.message : String(error); throw new Error('Сетевая ошибка при запросе ' + path + ': ' + detail) }
     const result = await response.json().catch(() => ({} as any))
-    if (!response.ok || !result.ok) throw new Error((result.code || result.error || 'HTTP_'+response.status))
+    if (!response.ok || !result.ok) throw new Error((result.message || result.code || result.error || 'HTTP_'+response.status))
     return result
   }
   useEffect(() => {
@@ -447,7 +448,7 @@ function App() {
 
 
   const showNotice = (message: string) => { setNotice(message); if(noticeTimer.current!==null)window.clearTimeout(noticeTimer.current); noticeTimer.current=window.setTimeout(() => {setNotice('');noticeTimer.current=null}, 2800) }
-  const createServerOrder = (offer: Offer) => { setOrderOffer(offer); setOrderRubAmount('') }
+  const createServerOrder = (offer: Offer) => { setOrderOffer(offer); setOrderRubAmount(''); setOrderFormError(''); void refreshWallet() }
   const submitServerOrder = async () => {
     if(!orderOffer || orderSubmitting) return
     const rub=Number(orderRubAmount.replace(',','.')),price=Number(orderOffer.price)
@@ -455,8 +456,10 @@ function App() {
     const maxRub=Math.min(Number(orderOffer.max_amount),Number(orderOffer.available_amount))*price
     const usdt=Number((rub/price).toFixed(6))
     const epsilon=0.000001
-    if(!Number.isFinite(rub)||rub<=0||rub<minRub-0.01||rub>maxRub+0.01||!Number.isFinite(usdt)||usdt<=0||usdt>Number(orderOffer.available_amount)+epsilon){showNotice('Сумма должна быть в пределах '+money(minRub)+'–'+money(maxRub)+' ₽');return}
-    if(orderOffer.side==='buy' && usdt>walletBalance+epsilon){showNotice('Недостаточно USDT. Доступно: '+money(walletBalance,6)+' USDT');return}
+    if(!Number.isFinite(rub)||rub<=0||rub<minRub-0.01||rub>maxRub+0.01||!Number.isFinite(usdt)||usdt<=0||usdt>Number(orderOffer.available_amount)+epsilon){setOrderFormError('Сумма должна быть в пределах '+money(minRub)+'–'+money(maxRub)+' ₽.');return}
+    setOrderFormError('')
+    await refreshWallet()
+    if(orderOffer.side==='buy' && usdt>walletBalance+epsilon){const message='Недостаточно USDT для резерва. Доступно: '+money(walletBalance,6)+' USDT, требуется: '+money(usdt,6)+' USDT.';setOrderFormError(message);return}
     setOrderSubmitting(true)
     try {
       const createdResult=await apiRequest('/api/orders','POST',{offer_id:orderOffer.id,amount:usdt})
@@ -478,7 +481,7 @@ function App() {
       }catch(messageError:any){
         showNotice('Ордер создан. Чат пока недоступен: '+(messageError?.message||'ошибка'))
       }
-    } catch(error:any){showNotice('Ошибка заявки: '+(error.message||'API'))}
+    } catch(error:any){const message=String(error.message||'Ошибка API');setOrderFormError(message.includes('INSUFFICIENT_SELLER_BALANCE')?'Недостаточно доступных USDT для этой сделки. У продавца нет нужного баланса для резерва.':message);showNotice('Не удалось создать ордер: '+message)}
     finally{setOrderSubmitting(false)}
   }
   const publishOffer = async () => {
@@ -733,7 +736,7 @@ function App() {
         </div>
         <div className="offer-detail-payments"><span>Способ оплаты</span><b>{(o.payment_methods||[]).length?(o.payment_methods||[]).join(' · '):'По договорённости'}</b></div>
         {o.terms&&<div className="offer-terms-visible"><small>УСЛОВИЯ ОБЪЯВЛЕНИЯ</small><p>{o.terms}</p></div>}
-        <div className="offer-management-actions"><button className="secondary-button" disabled={o.status==="closed"} onClick={()=>editOffer(o)}>Редактировать</button><select aria-label="Статус объявления" value={o.status||'active'} onChange={e=>apiRequest('/api/offers/'+o.id+'/status','POST',{status:e.target.value}).then(async()=>{const [m,f]=await Promise.all([apiRequest('/api/offers?mine=1'),apiRequest('/api/offers')]);setMyOffers(m.offers||[]);setOffers(f.offers||[]);showNotice('Статус объявления обновлён')}).catch(err=>showNotice('Не удалось изменить объявление: '+err.message))}><option value="active">Активно</option><option value="paused">Пауза</option><option value="closed">Закрыть</option></select><button className="delete-offer-button" onClick={()=>deleteOffer(o)}><LogOut size={14}/> Удалить</button></div>
+        <div className="offer-management-actions"><button className="offer-edit-icon" title="Редактировать объявление" aria-label="Редактировать объявление" disabled={o.status==="closed"} onClick={()=>editOffer(o)}><Pencil size={17}/></button><select aria-label="Статус объявления" value={o.status||'active'} onChange={e=>apiRequest('/api/offers/'+o.id+'/status','POST',{status:e.target.value}).then(async()=>{const [m,f]=await Promise.all([apiRequest('/api/offers?mine=1'),apiRequest('/api/offers')]);setMyOffers(m.offers||[]);setOffers(f.offers||[]);showNotice('Статус объявления обновлён')}).catch(err=>showNotice('Не удалось изменить объявление: '+err.message))}><option value="active">Активно</option><option value="paused">Пауза</option><option value="closed">Закрыть</option></select><button className="delete-offer-button" onClick={()=>deleteOffer(o)}><LogOut size={14}/> Удалить</button></div>
       </article>)}</div>
     </section>}
     {offerComposerOpen&&createPortal(<div className="zenvex-modal-backdrop offer-composer-backdrop" onClick={()=>setOfferComposerOpen(false)}><section className="zenvex-order-detail offer-composer-modal" onClick={e=>e.stopPropagation()}>
@@ -822,7 +825,7 @@ function App() {
       <label className="order-amount-label">Сумма в RUB</label><input className="market-input order-rub-input" value={orderRubAmount} onChange={e=>setOrderRubAmount(e.target.value)} inputMode="decimal" placeholder="Введи сумму в рублях"/>
       <div className="order-amount-conversion"><span>Ты получишь / передашь</span><b>{Number(orderRubAmount.replace(',','.'))>0?money(Number((Number(orderRubAmount.replace(',','.'))/Number(orderOffer.price)).toFixed(6)),4)+' USDT':'— USDT'}</b></div>
       <p className="order-amount-limits">Лимиты: {money(Number(orderOffer.min_amount)*Number(orderOffer.price),0)} – {money(Math.min(Number(orderOffer.max_amount),Number(orderOffer.available_amount))*Number(orderOffer.price),0)} RUB · доступно {money(Number(orderOffer.available_amount),4)} USDT</p>
-      <button className="primary-button" disabled={orderSubmitting||!orderRubAmount.trim()} onClick={submitServerOrder}>{orderSubmitting?'Создаём ордер…':'Создать ордер'} <ArrowRight size={16}/></button>
+      {orderFormError&&<div className="order-form-error" role="alert"><b>Не удалось продолжить</b><span>{orderFormError}</span></div>}<button className="primary-button" disabled={orderSubmitting||!orderRubAmount.trim()} onClick={submitServerOrder}>{orderSubmitting?'Создаём ордер…':'Создать ордер'} <ArrowRight size={16}/></button>
       <p className="order-detail-disclaimer">Создание ордера не означает оплату. Сумма и статус будут видны в карточке сделки.</p>
     </section></div>,document.body)}
     {selectedOrder&&<div className="zenvex-modal-backdrop order-detail-backdrop" onClick={()=>setSelectedOrder(null)}><section className="zenvex-order-detail order-chat-first" onClick={e=>e.stopPropagation()}>
