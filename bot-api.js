@@ -6,6 +6,7 @@ import { createTronDepositAccount } from './turnkey-tron.js'
 import { safeNumber } from './amount.js'
 import { resolveWalletMode } from './wallet-mode.js'
 import { reserveWithdrawal, releaseWithdrawal, transitionWithdrawalForReview } from './withdrawal-ledger.js'
+import { escrowAmountPositive, escrowCoversOrder, assertLedgerEscrowMatchesOrder } from './p2p-escrow-policy.js'
 
 const { Pool } = pg
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN
@@ -387,7 +388,8 @@ async function creditConfirmedTronDeposits(telegramId=null,limit=100) {
 
 
 async function settleLedgerP2POrder(client,order) {
-  const amount=String(order.escrow_amount||order.amount);
+  assertLedgerEscrowMatchesOrder(order);
+  const amount=String(order.escrow_amount);
   const feeResult=await client.query(
     'SELECT round($1::numeric*$2::numeric,6)::text AS fee,round($1::numeric*$2::numeric,6)>0 AS fee_positive,($1::numeric>0 AND $2::numeric>=0 AND round($1::numeric*$2::numeric,6)<=$1::numeric) AS is_valid',
     [String(order.amount),String(order.fee_rate||'0.001')]
@@ -550,16 +552,6 @@ function decimalToAtomic6(value, field = 'AMOUNT') {
   if (!/^\d+(?:\.\d{1,6})?$/.test(raw)) throw new Error(field + '_INVALID_PRECISION')
   const [whole, fraction = ''] = raw.split('.')
   return BigInt(whole) * 1000000n + BigInt((fraction + '000000').slice(0, 6))
-}
-function escrowAmountPositive(order) {
-  if (order.escrow_provider === 'ledger_v1') return decimalToAtomic6(String(order.escrow_amount || '0')) > 0n
-  return Number(order.escrow_amount || 0) > 0
-}
-function escrowCoversOrder(order) {
-  if (order.escrow_provider === 'ledger_v1') {
-    return decimalToAtomic6(String(order.escrow_amount || '0')) === decimalToAtomic6(String(order.amount || '0'))
-  }
-  return Number(order.escrow_amount || 0) >= Number(order.amount || 0)
 }
 function atomic6ToNumber(value) {
   const atomic = BigInt(value)
