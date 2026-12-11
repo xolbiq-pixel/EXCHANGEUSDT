@@ -32,5 +32,7 @@ jobs:
         run: node --check bot-api.js
       - name: Check Turnkey module syntax
         run: node --check turnkey-tron.js
+      - name: Check withdrawal module syntax
+        run: node --check withdrawal-policy.js && node --check withdrawal-ledger.js
       - name: Check bootstrap script syntax
         run: node --check scripts/create-turnkey-wallet.js && node --check scripts/create-turnkey-wallet-once.js
