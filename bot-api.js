@@ -810,7 +810,7 @@ async function route(req, res) {
         return send(res,status,{ok:false,code})
       }
     }
-    const cancelWithdrawalMatch=withdrawalsPath.match(/^\\/api\\/wallet\\/withdrawals\\/(\\d+)\\/cancel$/)
+    const cancelWithdrawalMatch=withdrawalsPath.match(new RegExp('^/api/wallet/withdrawals/(\\d+)/cancel$'))
     if(req.method==='POST'&&cancelWithdrawalMatch) {
       if(!LEDGER_MODE||TEST_MODE)return send(res,503,{ok:false,code:'LEDGER_DISABLED'})
       if(!await withdrawalSchemaReady())return send(res,503,{ok:false,code:'WITHDRAWAL_SCHEMA_NOT_INSTALLED'})
@@ -832,7 +832,7 @@ async function route(req, res) {
       )
       return send(res,200,{ok:true,withdrawals:result.rows})
     }
-    const adminWithdrawalReviewMatch=withdrawalsPath.match(/^\\/api\\/admin\\/withdrawals\\/(\\d+)\\/(review|approve|reject)$/)
+    const adminWithdrawalReviewMatch=withdrawalsPath.match(new RegExp('^/api/admin/withdrawals/(\\d+)/(review|approve|reject)$'))
     if(req.method==='POST'&&adminWithdrawalReviewMatch) {
       if(!['admin','superadmin'].includes(user.role))return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
       if(!await withdrawalSchemaReady())return send(res,503,{ok:false,code:'WITHDRAWAL_SCHEMA_NOT_INSTALLED'})
