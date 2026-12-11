@@ -48,3 +48,12 @@ test('broadcast is allowed once only after approval with an idempotency key', ()
   assert.equal(canBroadcastWithdrawal({ status: 'approved', broadcastAttempts: 1, idempotencyKey: 'withdrawal-test-0003' }), false);
   assert.equal(canBroadcastWithdrawal({ status: 'broadcast', broadcastAttempts: 0, idempotencyKey: 'withdrawal-test-0003' }), false);
 });
+
+test('requires explicit TRON network and validates all broadcast fields', () => {
+  const valid = { status: 'approved', broadcastAttempts: 0, idempotencyKey: 'withdrawal-test-0004', address: VALID, amount: '1.000000', networkFee: '0.100000' };
+  assert.equal(canBroadcastWithdrawal(valid), true);
+  assert.equal(canBroadcastWithdrawal({ ...valid, address: 'T123' }), false);
+  assert.equal(canBroadcastWithdrawal({ ...valid, amount: '-1' }), false);
+  assert.equal(canBroadcastWithdrawal({ ...valid, networkFee: '1.0000001' }), false);
+  assert.throws(() => validateWithdrawalRequest({ address: VALID, amount: '1', networkFee: '0', availableBalance: '2', idempotencyKey: 'withdrawal-test-0004' }), /WITHDRAWAL_NETWORK_UNSUPPORTED/);
+});
