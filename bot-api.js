@@ -4,6 +4,7 @@ import pg from 'pg'
 import nodemailer from 'nodemailer'
 import { createTronDepositAccount } from './turnkey-tron.js'
 import { safeNumber } from './amount.js'
+import { resolveWalletMode } from './wallet-mode.js'
 
 const { Pool } = pg
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN
@@ -18,7 +19,9 @@ let bybitP2PCache = { at: 0, value: null }
 const OWNER_ID = process.env.EX24_OWNER_TELEGRAM_ID || '8537353519'
 const OWNER_ONLY = process.env.EX24_OWNER_ONLY === 'true'
 const ALLOWED_TELEGRAM_IDS = new Set([OWNER_ID, ...(process.env.EX24_ALLOWED_TELEGRAM_IDS || '').split(',').map(id => id.trim()).filter(Boolean)])
-const TEST_MODE = process.env.EX24_TEST_MODE === 'true'
+const WALLET_MODE = resolveWalletMode()
+const TEST_MODE = WALLET_MODE.testMode
+const LEDGER_MODE = WALLET_MODE.ledgerMode
 const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL || 'support@zenvex.exchange'
 const SMTP_HOST = process.env.SMTP_HOST || 'smtp.hostinger.com'
 const SMTP_PORT = Number(process.env.SMTP_PORT || 465)
@@ -316,7 +319,7 @@ async function postLedgerEntry(client,{telegramId,reference,kind,availableDelta=
 
 
 async function creditConfirmedTronDeposits(telegramId=null,limit=100) {
-  if(process.env.EX24_LEDGER_WALLET_ENABLED!=='true'||process.env.EX24_P2P_LEDGER_ENABLED!=='true') return {credited:0,skipped:0,checked:0,disabled:true};
+  if(!LEDGER_MODE) return {credited:0,skipped:0,checked:0,disabled:true};
   const candidates=await pool.query(
     `SELECT d.id FROM ex24_tron_deposits d
      JOIN ex24_tron_deposit_addresses a ON a.telegram_id=d.telegram_id AND a.address=d.address
@@ -535,7 +538,7 @@ function send(res, status, data) {
   res.end(JSON.stringify(data))
 }
 async function assertSellOfferCapacity(client, telegramId, available, excludeOfferId = null) {
-  const ledgerMode = process.env.EX24_LEDGER_WALLET_ENABLED === 'true' && process.env.EX24_P2P_LEDGER_ENABLED === 'true'
+  const ledgerMode = LEDGER_MODE
   let balance = 0
   if (ledgerMode) {
     await client.query('INSERT INTO ex24_ledger_accounts(telegram_id) VALUES($1) ON CONFLICT(telegram_id) DO NOTHING',[telegramId])
@@ -716,7 +719,8 @@ async function route(req, res) {
     }
 
     if (req.method === 'GET' && req.url === '/api/wallet') {
-      const ledgerMode=process.env.EX24_LEDGER_WALLET_ENABLED==='true' && process.env.EX24_P2P_LEDGER_ENABLED==='true';
+      const ledgerMode=LEDGER_MODE;
+      if(!WALLET_MODE.operationsEnabled) return send(res,503,{ok:false,code:'WALLET_LEDGER_REQUIRED',message:'Кошелёк временно недоступен: защищённый реестр ещё не включён.'});
       if(ledgerMode) {
         const [account,escrow,profile]=await Promise.all([
           pool.query('SELECT available::text,held::text FROM ex24_ledger_accounts WHERE telegram_id=$1',[user.id]),
@@ -739,6 +743,7 @@ async function route(req, res) {
       return send(res,200,{ok:true,ledger_mode:false,network:'SIMULATOR',asset:'TEST USDT',uid:account.rows[0]?.uid,balance:available.toFixed(6),available_balance:available.toFixed(6),in_orders:inOrders.toFixed(6),total_balance:(available+inOrders).toFixed(6),transactions:history.rows})
     }
     if (req.method === 'GET' && req.url === '/api/wallet/ledger') {
+      if(!LEDGER_MODE) return send(res,503,{ok:false,code:'LEDGER_DISABLED'});
       const [account,entries]=await Promise.all([
         pool.query('SELECT available::text,held::text,updated_at FROM ex24_ledger_accounts WHERE telegram_id=$1',[user.id]),
         pool.query('SELECT id,reference,kind,available_delta::text AS available_delta,held_delta::text AS held_delta,metadata,created_at FROM ex24_ledger_entries WHERE telegram_id=$1 ORDER BY id DESC LIMIT 100',[user.id])
@@ -754,10 +759,11 @@ async function route(req, res) {
     if (req.method === 'GET' && req.url === '/api/wallet/deposit-address') {
       const address = await pool.query('SELECT address,network,created_at,custody_provider,derivation_index FROM ex24_tron_deposit_addresses WHERE telegram_id=$1',[user.id])
       const deposits = await pool.query("SELECT txid,from_address,amount::text AS amount,block_timestamp,status,detected_at FROM ex24_tron_deposits WHERE telegram_id=$1 ORDER BY detected_at DESC LIMIT 50",[user.id])
-      return send(res,200,{ok:true,network:TEST_MODE?'SIMULATOR':'TRON_MAINNET',asset:TEST_MODE?'TEST USDT':'USDT TRC20',address:!TEST_MODE&&address.rows[0]?.custody_provider==='turnkey'?address.rows[0]:null,legacy_address_present:!!address.rows[0]&&address.rows[0].custody_provider!=='turnkey',deposits:TEST_MODE?[]:deposits.rows,automatic_credit:!TEST_MODE&&process.env.EX24_LEDGER_WALLET_ENABLED==='true' && process.env.EX24_P2P_LEDGER_ENABLED==='true'})
+      return send(res,200,{ok:true,network:TEST_MODE?'SIMULATOR':LEDGER_MODE?'TRON_MAINNET':'UNAVAILABLE',asset:TEST_MODE?'TEST USDT':'USDT',address:WALLET_MODE.mainnetDepositsEnabled&&address.rows[0]?.custody_provider==='turnkey'?address.rows[0]:null,legacy_address_present:!!address.rows[0]&&address.rows[0].custody_provider!=='turnkey',deposits:TEST_MODE?[]:deposits.rows,automatic_credit:!TEST_MODE&&LEDGER_MODE})
     }
     if (req.method === 'POST' && req.url === '/api/wallet/deposit-address') {
       if (TEST_MODE) return send(res, 409, { ok:false, code:'TESTNET_DEPOSIT_DISABLED', message:'Создание блокчейн-адресов отключено в тестовом режиме. Сначала подключается отдельная тестовая инфраструктура TRON.' })
+      if (!LEDGER_MODE) return send(res,503,{ok:false,code:'LEDGER_DISABLED',message:'Пополнение будет доступно после включения защищённого реестра.'});
       const client=await pool.connect()
       let lockAcquired=false
       try {
@@ -771,7 +777,7 @@ async function route(req, res) {
           if(saved.custody_provider!=='turnkey'||saved.derivation_index===null) {
             return send(res,409,{ok:false,code:'LEGACY_DEPOSIT_ADDRESS',message:'Для этого UID уже сохранён старый адрес. Нельзя автоматически заменить его: сначала нужна безопасная миграция.'})
           }
-          return send(res,200,{ok:true,address:saved,unchanged:true,automatic_credit:process.env.EX24_LEDGER_WALLET_ENABLED==='true' && process.env.EX24_P2P_LEDGER_ENABLED==='true'})
+          return send(res,200,{ok:true,address:saved,unchanged:true,automatic_credit:LEDGER_MODE})
         }
 
         // PostgreSQL sequences are atomic; gaps after failed Turnkey requests are safe.
@@ -785,9 +791,9 @@ async function route(req, res) {
         if(!saved.rowCount) {
           const raced=await client.query('SELECT address,network,created_at,custody_provider,derivation_index FROM ex24_tron_deposit_addresses WHERE telegram_id=$1',[user.id])
           if(!raced.rowCount) throw new Error('DEPOSIT_ADDRESS_SAVE_FAILED')
-          return send(res,200,{ok:true,address:raced.rows[0],unchanged:true,automatic_credit:process.env.EX24_LEDGER_WALLET_ENABLED==='true' && process.env.EX24_P2P_LEDGER_ENABLED==='true'})
+          return send(res,200,{ok:true,address:raced.rows[0],unchanged:true,automatic_credit:LEDGER_MODE})
         }
-        return send(res,201,{ok:true,address:saved.rows[0],automatic_credit:process.env.EX24_LEDGER_WALLET_ENABLED==='true' && process.env.EX24_P2P_LEDGER_ENABLED==='true'})
+        return send(res,201,{ok:true,address:saved.rows[0],automatic_credit:LEDGER_MODE})
       } catch(error) {
         if(error.message==='TURNKEY_NOT_CONFIGURED'||error.message==='TURNKEY_WALLET_ID_NOT_CONFIGURED') {
           console.error('TURNKEY_NOT_CONFIGURED',error.missing||['TURNKEY_WALLET_ID'])
@@ -804,6 +810,7 @@ async function route(req, res) {
     }
     if (req.method === 'POST' && req.url === '/api/wallet/deposit-address/scan') {
       if (TEST_MODE) return send(res, 409, { ok:false, code:'TESTNET_SCAN_DISABLED', message:'Сканирование mainnet отключено в тестовом режиме.' })
+      if (!LEDGER_MODE) return send(res,503,{ok:false,code:'LEDGER_DISABLED',message:'Проверка депозитов будет доступна после включения защищённого реестра.'});
       const saved=await pool.query('SELECT address,last_scanned_at,custody_provider FROM ex24_tron_deposit_addresses WHERE telegram_id=$1',[user.id])
       if(!saved.rowCount) return send(res,404,{ok:false,code:'DEPOSIT_ADDRESS_NOT_SET'})
       if(saved.rows[0].custody_provider!=='turnkey') return send(res,409,{ok:false,code:'LEGACY_DEPOSIT_ADDRESS',message:'Сканирование старого адреса отключено до безопасной миграции.'})
@@ -811,7 +818,7 @@ async function route(req, res) {
       const scanResult=await scanTronAddress(user.id,saved.rows[0].address)
       if(!scanResult.ok) return send(res,502,{ok:false,code:'TRONGRID_UNAVAILABLE',message:'Не удалось получить историю TRON. Попробуйте позже.'})
       const deposits=await pool.query("SELECT txid,from_address,amount::text AS amount,block_timestamp,status,detected_at FROM ex24_tron_deposits WHERE telegram_id=$1 ORDER BY detected_at DESC LIMIT 50",[user.id])
-      return send(res,200,{ok:true,network:'TRON_MAINNET',confirmed_only:true,detected_new:scanResult.inserted,identity_unresolved:scanResult.identityUnresolved||0,pages_scanned:scanResult.pagesScanned,pagination_truncated:scanResult.paginationTruncated,automatic_credit:process.env.EX24_LEDGER_WALLET_ENABLED==='true' && process.env.EX24_P2P_LEDGER_ENABLED==='true',credited:scanResult.credited||0,deposits:deposits.rows})
+      return send(res,200,{ok:true,network:'TRON_MAINNET',confirmed_only:true,detected_new:scanResult.inserted,identity_unresolved:scanResult.identityUnresolved||0,pages_scanned:scanResult.pagesScanned,pagination_truncated:scanResult.paginationTruncated,automatic_credit:LEDGER_MODE,credited:scanResult.credited||0,deposits:deposits.rows})
     }
     if (req.method === 'GET' && req.url === '/api/wallet/contacts') {
       const contacts = await pool.query('SELECT u.uid,u.first_name,c.created_at FROM ex24_wallet_contacts c JOIN ex24_users u ON u.telegram_id=c.contact_id WHERE c.owner_id=$1 ORDER BY lower(u.first_name),u.uid',[user.id])
@@ -834,7 +841,7 @@ async function route(req, res) {
     }
     if (req.method === 'POST' && req.url === '/api/admin/test-credit-pair') {
       if (!TEST_MODE || user.id !== OWNER_ID) return send(res,403,{ok:false,code:'TEST_OWNER_ONLY'});
-      if (process.env.EX24_LEDGER_WALLET_ENABLED==='true' && process.env.EX24_P2P_LEDGER_ENABLED==='true') return send(res,409,{ok:false,code:'LEGACY_WALLET_DISABLED'});
+      if (LEDGER_MODE) return send(res,409,{ok:false,code:'LEGACY_WALLET_DISABLED'});
       const client=await pool.connect();
       const grants=[1,340096025].map(uid=>Number(uid));
       try {
@@ -858,7 +865,7 @@ async function route(req, res) {
     }
     if (req.method === 'POST' && req.url === '/api/wallet/test-credit') {
       if(!TEST_MODE) return send(res,404,{ok:false,code:'TEST_MODE_ONLY'});
-      if(process.env.EX24_LEDGER_WALLET_ENABLED==='true'&&process.env.EX24_P2P_LEDGER_ENABLED==='true') return send(res,409,{ok:false,code:'LEGACY_WALLET_DISABLED'});
+      if(LEDGER_MODE) return send(res,409,{ok:false,code:'LEGACY_WALLET_DISABLED'});
       const b=await readBody(req), amount=safeNumber(b.amount)
       if(amount>1000) return send(res,400,{ok:false,code:'TEST_CREDIT_LIMIT',message:'Максимум 1000 тестовых USDT за операцию'})
       const client=await pool.connect()
@@ -876,7 +883,7 @@ async function route(req, res) {
     }
     if (req.method === 'POST' && req.url === '/api/wallet/test-withdraw') {
       if(!TEST_MODE) return send(res,404,{ok:false,code:'TEST_MODE_ONLY'});
-      if(process.env.EX24_LEDGER_WALLET_ENABLED==='true'&&process.env.EX24_P2P_LEDGER_ENABLED==='true') return send(res,409,{ok:false,code:'LEGACY_WALLET_DISABLED'});
+      if(LEDGER_MODE) return send(res,409,{ok:false,code:'LEGACY_WALLET_DISABLED'});
       const b=await readBody(req), amount=safeNumber(b.amount), destination=String(b.destination||'').trim()
       if(amount>100000 || destination.length<8 || destination.length>128) return send(res,400,{ok:false,code:'INVALID_TEST_WITHDRAWAL'})
       const client=await pool.connect()
@@ -893,7 +900,7 @@ async function route(req, res) {
       } catch(error) { await client.query('ROLLBACK'); throw error } finally { client.release() }
     }
     if (req.method === 'POST' && req.url === '/api/wallet/ledger/transfer') {
-      if(process.env.EX24_LEDGER_WALLET_ENABLED!=='true'||process.env.EX24_P2P_LEDGER_ENABLED!=='true') return send(res,503,{ok:false,code:'LEDGER_DISABLED'});
+      if(!LEDGER_MODE) return send(res,503,{ok:false,code:'LEDGER_DISABLED'});
       const b=await readBody(req);
       const rawAmount=String(b.amount??'').trim().replace(/\s/g,'').replace(',','.');
       const targetUid=Number(b.uid), transferId=String(b.transfer_id||'');
@@ -946,7 +953,8 @@ async function route(req, res) {
       } finally { client.release(); }
     }
     if (req.method === 'POST' && req.url === '/api/wallet/transfer') {
-      if(process.env.EX24_LEDGER_WALLET_ENABLED==='true'&&process.env.EX24_P2P_LEDGER_ENABLED==='true') return send(res,409,{ok:false,code:'LEGACY_WALLET_DISABLED'});
+      if(LEDGER_MODE) return send(res,409,{ok:false,code:'LEGACY_WALLET_DISABLED'});
+      if(!TEST_MODE) return send(res,503,{ok:false,code:'WALLET_LEDGER_REQUIRED'});
       const b=await readBody(req), targetUid=Number(b.uid), requestId=String(b.transfer_id||'')
       let amount
       try { amount=safeNumber(b.amount) } catch { return send(res,400,{ok:false,code:'INVALID_TRANSFER'}) }
@@ -1225,6 +1233,7 @@ async function route(req, res) {
         const found = await client.query('SELECT * FROM ex24_orders WHERE id=$1 FOR UPDATE',[appealResolveMatch[1]])
         if (!found.rowCount) { await client.query('ROLLBACK'); return send(res,404,{ok:false,code:'ORDER_NOT_FOUND'}) }
         const order = found.rows[0]
+        if(order.escrow_provider==='legacy_test'&&!TEST_MODE){await client.query('ROLLBACK');return send(res,409,{ok:false,code:'LEGACY_TEST_ESCROW_DISABLED'});}
         if (order.status !== 'disputed') { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'ORDER_NOT_ON_APPEAL'}) }
         const postCompletionAppeal=order.appeal_previous_status==='completed'
         if (!postCompletionAppeal && (order.escrow_status !== 'held' || Number(order.escrow_amount) < Number(order.amount) || Number(order.escrow_amount) <= 0)) {
@@ -1346,6 +1355,7 @@ async function route(req, res) {
     }
     const offerUpdateMatch = req.url.match(/^\/api\/offers\/(\d+)$/)
     if (req.method === 'PUT' && offerUpdateMatch) {
+      if(!WALLET_MODE.operationsEnabled) return send(res,503,{ok:false,code:'WALLET_LEDGER_REQUIRED'});
       const b = await readBody(req)
       const side = b.side === 'buy' ? 'buy' : b.side === 'sell' ? 'sell' : null
       const price = safeNumber(b.price), min = safeNumber(b.min_amount), max = safeNumber(b.max_amount), available = safeNumber(b.available_amount)
@@ -1379,6 +1389,7 @@ async function route(req, res) {
     }
     const offerStatusMatch = req.url.match(/^\/api\/offers\/(\d+)\/status$/)
     if (req.method === 'POST' && offerStatusMatch) {
+      if(!WALLET_MODE.operationsEnabled) return send(res,503,{ok:false,code:'WALLET_LEDGER_REQUIRED'});
       const b = await readBody(req)
       if (!['active','paused','closed'].includes(b.status)) return send(res,400,{ok:false,code:'INVALID_STATUS'})
       const client = await pool.connect()
@@ -1397,6 +1408,7 @@ async function route(req, res) {
       } finally { client.release() }
     }
     if (req.method === 'POST' && req.url === '/api/offers') {
+      if(!WALLET_MODE.operationsEnabled) return send(res,503,{ok:false,code:'WALLET_LEDGER_REQUIRED'});
       const b = await readBody(req)
       const side = b.side === 'buy' ? 'buy' : b.side === 'sell' ? 'sell' : null
       if (!side) return send(res, 400, { ok: false, code: 'INVALID_SIDE' })
@@ -1422,6 +1434,7 @@ async function route(req, res) {
       } finally { client.release() }
     }
     if (req.method === 'POST' && req.url === '/api/orders') {
+      if(!WALLET_MODE.operationsEnabled) return send(res,503,{ok:false,code:'WALLET_LEDGER_REQUIRED'});
       const b = await readBody(req), offerId = Number(b.offer_id), amount = safeNumber(b.amount)
       if (!Number.isSafeInteger(offerId) || amount <= 0) return send(res, 400, { ok: false, code: 'INVALID_ORDER' })
       const client = await pool.connect()
@@ -1434,7 +1447,7 @@ async function route(req, res) {
         if (amount < Number(offer.min_amount) || amount > Number(offer.max_amount) || amount > Number(offer.available_amount)) { await client.query('ROLLBACK'); return send(res, 400, { ok: false, code: 'AMOUNT_OUT_OF_RANGE' }) }
         const buyer = offer.side === 'sell' ? user.id : offer.owner_id
         const seller = offer.side === 'sell' ? offer.owner_id : user.id
-        const useLedgerEscrow=process.env.EX24_LEDGER_WALLET_ENABLED==='true' && process.env.EX24_P2P_LEDGER_ENABLED==='true';
+        const useLedgerEscrow=LEDGER_MODE;
         let created;
         if(useLedgerEscrow) {
           created=await client.query("INSERT INTO ex24_orders (offer_id,buyer_id,seller_id,amount,price,status,expires_at,fee_rate,escrow_amount,escrow_status,escrow_provider) VALUES ($1,$2,$3,$4,$5,'accepted',now()+interval '45 minutes',0.001,$4,'held','ledger_v1') RETURNING *",[offerId,buyer,seller,amount,offer.price]);
@@ -1490,6 +1503,7 @@ async function route(req, res) {
         if (!found.rows.length) { await client.query('ROLLBACK'); return send(res,404,{ok:false,code:'ORDER_NOT_FOUND'}) }
         const order = found.rows[0]
         if (![order.buyer_id,order.seller_id].includes(user.id)) { await client.query('ROLLBACK'); return send(res,403,{ok:false,code:'NOT_ORDER_PARTICIPANT'}) }
+        if(order.escrow_provider==='legacy_test'&&!TEST_MODE){await client.query('ROLLBACK');return send(res,409,{ok:false,code:'LEGACY_TEST_ESCROW_DISABLED'});}
         const otherId = user.id===order.buyer_id ? order.seller_id : order.buyer_id
         let updated
         if (action === 'accept' && user.id === order.seller_id && order.status === 'created') {
@@ -1744,7 +1758,7 @@ async function scanTronAddress(telegramId,address) {
 
 let tronAutoScanRunning=false
 async function runTronAutoScan() {
-  if(!pool||TEST_MODE||tronAutoScanRunning) return
+  if(!pool||!WALLET_MODE.mainnetDepositsEnabled||tronAutoScanRunning) return
   tronAutoScanRunning=true
   let lockClient=null
   try {
@@ -1769,7 +1783,7 @@ async function runTronAutoScan() {
   }
 }
 function startTronAutoScanner() {
-  if(!pool||TEST_MODE) return
+  if(!pool||!WALLET_MODE.mainnetDepositsEnabled) return
   setInterval(()=>{void runTronAutoScan()},60000).unref?.()
   setTimeout(()=>{void runTronAutoScan()},5000).unref?.()
 }
@@ -1779,7 +1793,7 @@ async function expireP2POrders() {
   const client = await pool.connect()
   try {
     await client.query('BEGIN')
-    const expired = await client.query("SELECT * FROM ex24_orders WHERE ((status IN ('created','accepted') AND cancel_requested_at IS NULL AND expires_at IS NOT NULL AND expires_at<=now()) OR (status='accepted' AND cancel_requested_at IS NOT NULL AND cancel_request_expires_at IS NOT NULL AND cancel_request_expires_at<=now())) LIMIT 50 FOR UPDATE SKIP LOCKED")
+    const expired = await client.query("SELECT * FROM ex24_orders WHERE ((status IN ('created','accepted') AND cancel_requested_at IS NULL AND expires_at IS NOT NULL AND expires_at<=now()) OR (status='accepted' AND cancel_requested_at IS NOT NULL AND cancel_request_expires_at IS NOT NULL AND cancel_request_expires_at<=now())) AND (escrow_provider <> 'legacy_test' OR $1::boolean) LIMIT 50 FOR UPDATE SKIP LOCKED",[TEST_MODE])
     for (const order of expired.rows) {
       if (order.escrow_status === 'held' && Number(order.escrow_amount)>0) {
         if(order.escrow_provider==='ledger_v1') await refundLedgerP2POrder(client,order);
