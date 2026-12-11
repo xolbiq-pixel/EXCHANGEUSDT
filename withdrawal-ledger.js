@@ -166,6 +166,49 @@ export async function releaseWithdrawal(pool, { withdrawalId, actorId, reason, t
 
 
 /**
+ * Moves a customer request into the manual review queue or approves it.
+ * Approval does not sign, broadcast, or release funds.
+ */
+export async function transitionWithdrawalForReview(pool, {
+  withdrawalId, actorId, targetStatus
+}) {
+  if (!['reviewing', 'approved'].includes(targetStatus)) {
+    throw new Error('WITHDRAWAL_REVIEW_STATUS_INVALID');
+  }
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const locked = await client.query(
+      'SELECT id,telegram_id,status,amount::text,service_fee::text,total_debit::text FROM ex24_withdrawal_requests WHERE id=$1 FOR UPDATE',
+      [withdrawalId]
+    );
+    if (!locked.rowCount) throw new Error('WITHDRAWAL_NOT_FOUND');
+    const request = locked.rows[0];
+    const expectedFrom = targetStatus === 'reviewing' ? 'requested' : 'reviewing';
+    if (request.status !== expectedFrom || !canTransitionWithdrawal(request.status, targetStatus)) {
+      throw new Error('WITHDRAWAL_REVIEW_TRANSITION_NOT_ALLOWED');
+    }
+    const updated = await client.query(
+      'UPDATE ex24_withdrawal_requests SET status=$2,reviewed_at=CASE WHEN $2=\'approved\' THEN now() ELSE reviewed_at END,updated_at=now() WHERE id=$1 AND status=$3 RETURNING id,telegram_id,status,amount::text,service_fee::text,total_debit::text,reviewed_at',
+      [request.id, targetStatus, expectedFrom]
+    );
+    if (!updated.rowCount) throw new Error('WITHDRAWAL_REVIEW_RACE');
+    await client.query(
+      'INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,$2,$3,$4::jsonb)',
+      [String(actorId), targetStatus === 'reviewing' ? 'withdrawal_review_started' : 'withdrawal_approved',
+       String(request.id), JSON.stringify({ previous_status: expectedFrom, status: targetStatus, total_debit: request.total_debit })]
+    );
+    await client.query('COMMIT');
+    return { request: updated.rows[0] };
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+/**
  * Finalizes a withdrawal only after an external TRON watcher has verified
  * the transaction and required confirmations. This function never broadcasts.
  */
