@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { completeWithdrawal, releaseWithdrawal } from '../withdrawal-ledger.js';
+import { beginWithdrawalBroadcast, completeWithdrawal, releaseWithdrawal } from '../withdrawal-ledger.js';
 
 function fakePool({ request, account = { telegram_id: '1001' } }) {
   const calls = [];
@@ -70,4 +70,35 @@ test('pre-broadcast release rejects requests already in broadcasting state', asy
   }), /WITHDRAWAL_RELEASE_NOT_ALLOWED/);
   assert.ok(pool.calls.some(x => x.sql === 'ROLLBACK'));
   assert.equal(pool.calls.some(x => x.sql.includes('INSERT INTO ex24_ledger_entries')), false);
+});
+
+
+test('broadcast claim increments the attempt before any external broadcast', async () => {
+  const pool = fakePool({
+    request: {
+      id: 9, telegram_id: '1001', network: 'TRON', status: 'approved',
+      broadcast_attempts: 0, idempotency_key: 'withdrawal-test-0009',
+      address: 'TJRabPrwbZy45sbavfcjinPJC18kjpRTv8',
+      amount: '2.000000', service_fee: '0.100000'
+    }
+  });
+  const result = await beginWithdrawalBroadcast(pool, { withdrawalId: 9 });
+  assert.equal(result.claimed, true);
+  assert.equal(result.request.status, 'broadcasting');
+  assert.equal(result.request.broadcast_attempts, 1);
+  assert.ok(pool.calls.some(x => x.sql.includes("SET status='broadcasting'") && x.sql.includes('broadcast_attempts=0')));
+  assert.ok(pool.calls.some(x => x.sql === 'COMMIT'));
+});
+
+test('broadcast claim rejects a second attempt or invalid TRON destination', async () => {
+  const pool = fakePool({
+    request: {
+      id: 10, telegram_id: '1001', network: 'TRON', status: 'approved',
+      broadcast_attempts: 1, idempotency_key: 'withdrawal-test-0010',
+      address: 'TJRabPrwbZy45sbavfcjinPJC18kjpRTv8',
+      amount: '2.000000', service_fee: '0.100000'
+    }
+  });
+  await assert.rejects(() => beginWithdrawalBroadcast(pool, { withdrawalId: 10 }), /WITHDRAWAL_BROADCAST_NOT_ALLOWED/);
+  assert.equal(pool.calls.some(x => x.sql.includes("SET status='broadcasting'")), false);
 });
