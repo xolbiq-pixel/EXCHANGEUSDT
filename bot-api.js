@@ -412,7 +412,8 @@ async function settleLedgerP2POrder(client,order) {
   return fee;
 }
 async function refundLedgerP2POrder(client,order) {
-  const amount=String(order.escrow_amount||order.amount);
+  assertLedgerEscrowMatchesOrder(order);
+  const amount=String(order.escrow_amount);
   await postLedgerEntry(client,{telegramId:order.seller_id,reference:'p2p:'+order.id+':refund',kind:'p2p_refund',availableDelta:amount,heldDelta:'-'+amount,metadata:{order_id:String(order.id),reason:'order_cancelled'}});
 }
 async function getBybitP2PAds(side) {
