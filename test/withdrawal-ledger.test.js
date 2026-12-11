@@ -37,13 +37,13 @@ function fakePool(request) {
   const calls = [];
   const pool = {
     async query(sql, params = []) {
-      calls.push({ sql: sql.replace(/\\s+/g, ' ').trim(), params, scope: 'pool' });
+      calls.push({ sql: sql.replace(/\s+/g, ' ').trim(), params, scope: 'pool' });
       return { rowCount: 1, rows: [{ ...request }] };
     },
     async connect() {
       const client = {
         async query(sql, params = []) {
-          const q = sql.replace(/\\s+/g, ' ').trim();
+          const q = sql.replace(/\s+/g, ' ').trim();
           calls.push({ sql: q, params, scope: 'client' });
           if (q === 'BEGIN' || q === 'COMMIT' || q === 'ROLLBACK') return { rowCount: 0, rows: [] };
           if (q.includes('SELECT * FROM ex24_withdrawal_requests')) return { rowCount: 1, rows: [{ ...request }] };
