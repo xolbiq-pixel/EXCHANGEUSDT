@@ -15,6 +15,8 @@ const BYBIT_API_BASE_URL = (process.env.BYBIT_API_BASE_URL || 'https://api.bybit
 const BYBIT_RECV_WINDOW = '5000'
 let bybitP2PCache = { at: 0, value: null }
 const OWNER_ID = process.env.EX24_OWNER_TELEGRAM_ID || '8537353519'
+const OWNER_ONLY = process.env.EX24_OWNER_ONLY === 'true'
+const TEST_MODE = process.env.EX24_TEST_MODE === 'true'
 const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL || 'support@zenvex.exchange'
 const SMTP_HOST = process.env.SMTP_HOST || 'smtp.hostinger.com'
 const SMTP_PORT = Number(process.env.SMTP_PORT || 465)
@@ -506,6 +508,7 @@ function safeNumber(value) {
 async function authenticate(req) {
   const initData = req.headers['x-telegram-init-data']
   const user = validateTelegramInitData(initData)
+  if (OWNER_ONLY && user.id !== OWNER_ID) throw new Error('OWNER_ONLY_ACCESS')
   if (!pool) return { ...user, role: user.id === OWNER_ID ? 'superadmin' : 'user', phone: null, databaseReady: false }
   const result = await pool.query(
     `INSERT INTO ex24_users (telegram_id, first_name, username, role, referral_code, uid)
@@ -529,6 +532,10 @@ async function handleUpdate(update) {
   // EX24 does not collect or require phone numbers. Ignore shared contacts.
   if (!message.text) return
   const text = message.text.trim()
+  if (OWNER_ONLY && String(message.from?.id) !== OWNER_ID) {
+    await telegram('sendMessage', { chat_id: message.chat.id, text: 'Тестовый бот ZENVEX доступен только владельцу.' })
+    return
+  }
   if (text === '/id') {
     await telegram('sendMessage', { chat_id: message.chat.id, text: 'Твой Telegram ID: ' + String(message.from.id) + '\nОн нужен для настройки прав владельца.' })
     return
@@ -677,6 +684,7 @@ async function route(req, res) {
       return send(res,200,{ok:true,network:'TRON_MAINNET',asset:'USDT TRC20',address:address.rows[0]?.custody_provider==='turnkey'?address.rows[0]:null,legacy_address_present:!!address.rows[0]&&address.rows[0].custody_provider!=='turnkey',deposits:deposits.rows,automatic_credit:process.env.EX24_LEDGER_WALLET_ENABLED==='true' && process.env.EX24_P2P_LEDGER_ENABLED==='true'})
     }
     if (req.method === 'POST' && req.url === '/api/wallet/deposit-address') {
+      if (TEST_MODE) return send(res, 409, { ok:false, code:'TESTNET_DEPOSIT_DISABLED', message:'Создание блокчейн-адресов отключено в тестовом режиме. Сначала подключается отдельная тестовая инфраструктура TRON.' })
       const client=await pool.connect()
       let lockAcquired=false
       try {
@@ -722,6 +730,7 @@ async function route(req, res) {
       }
     }
     if (req.method === 'POST' && req.url === '/api/wallet/deposit-address/scan') {
+      if (TEST_MODE) return send(res, 409, { ok:false, code:'TESTNET_SCAN_DISABLED', message:'Сканирование mainnet отключено в тестовом режиме.' })
       const saved=await pool.query('SELECT address,last_scanned_at,custody_provider FROM ex24_tron_deposit_addresses WHERE telegram_id=$1',[user.id])
       if(!saved.rowCount) return send(res,404,{ok:false,code:'DEPOSIT_ADDRESS_NOT_SET'})
       if(saved.rows[0].custody_provider!=='turnkey') return send(res,409,{ok:false,code:'LEGACY_DEPOSIT_ADDRESS',message:'Сканирование старого адреса отключено до безопасной миграции.'})
