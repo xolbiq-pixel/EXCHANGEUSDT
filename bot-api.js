@@ -760,6 +760,30 @@ async function route(req, res) {
       const removed=await pool.query('DELETE FROM ex24_wallet_contacts c USING ex24_users u WHERE c.contact_id=u.telegram_id AND c.owner_id=$1 AND u.uid=$2 RETURNING u.uid',[user.id,targetUid])
       return send(res,200,{ok:true,deleted:!!removed.rowCount})
     }
+    if (req.method === 'POST' && req.url === '/api/admin/test-credit-pair') {
+      if (!TEST_MODE || user.id !== OWNER_ID) return send(res,403,{ok:false,code:'TEST_OWNER_ONLY'});
+      if (process.env.EX24_LEDGER_WALLET_ENABLED==='true' && process.env.EX24_P2P_LEDGER_ENABLED==='true') return send(res,409,{ok:false,code:'LEGACY_WALLET_DISABLED'});
+      const client=await pool.connect();
+      const grants=[1,340096025].map(uid=>Number(uid));
+      try {
+        await client.query('BEGIN');
+        const targets=await client.query('SELECT telegram_id,uid FROM ex24_users WHERE uid=ANY($1::bigint[]) ORDER BY uid FOR UPDATE',[grants]);
+        if(targets.rowCount!==2){await client.query('ROLLBACK');return send(res,404,{ok:false,code:'TEST_USERS_NOT_FOUND',found:targets.rows.map(x=>Number(x.uid))});}
+        const results=[];
+        for(const target of targets.rows){
+          const note='TEST_ADMIN_GRANT_2026_12_PAIR_100_UID_'+String(target.uid);
+          const prior=await client.query("SELECT id FROM ex24_wallet_transactions WHERE telegram_id=$1 AND kind='test_credit' AND note=$2 LIMIT 1",[target.telegram_id,note]);
+          if(prior.rowCount){await client.query('ROLLBACK');return send(res,409,{ok:false,code:'TEST_GRANT_ALREADY_APPLIED',uid:Number(target.uid)});}
+          await client.query('INSERT INTO ex24_wallet_accounts(telegram_id) VALUES($1) ON CONFLICT(telegram_id) DO NOTHING',[target.telegram_id]);
+          await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+100,updated_at=now() WHERE telegram_id=$1',[target.telegram_id]);
+          const tx=await client.query("INSERT INTO ex24_wallet_transactions(telegram_id,kind,amount,note) VALUES($1,'test_credit',100,$2) RETURNING id",[target.telegram_id,note]);
+          const balance=await client.query('SELECT test_balance::text AS balance FROM ex24_wallet_accounts WHERE telegram_id=$1',[target.telegram_id]);
+          results.push({uid:Number(target.uid),balance:balance.rows[0].balance,transaction_id:tx.rows[0].id});
+        }
+        await client.query('COMMIT');
+        return send(res,200,{ok:true,test_mode:true,grants:results});
+      } catch(error) { await client.query('ROLLBACK'); throw error; } finally { client.release(); }
+    }
     if (req.method === 'POST' && req.url === '/api/wallet/test-credit') {
       if(process.env.EX24_LEDGER_WALLET_ENABLED==='true'&&process.env.EX24_P2P_LEDGER_ENABLED==='true') return send(res,409,{ok:false,code:'LEGACY_WALLET_DISABLED'});
       const b=await readBody(req), amount=safeNumber(b.amount)
