@@ -342,6 +342,11 @@ async function creditConfirmedTronDeposits(telegramId=null,limit=100) {
       await client.query("INSERT INTO ex24_notifications(telegram_id,type,title,body,reference) VALUES($1,'deposit','Депозит зачислен',$2,$3)",[deposit.telegram_id,Number(deposit.amount).toFixed(6)+' USDT зачислено после подтверждения TRC20.',deposit.txid]);
       await client.query('COMMIT');
       credited++;
+      try {
+        await telegram('sendMessage',{chat_id:deposit.telegram_id,
+          text:'✅ ZENVEX · ДЕПОЗИТ ЗАЧИСЛЕН\\n\\n+'+Number(deposit.amount).toFixed(6)+' USDT\\nСеть: TRON · TRC20\\nТранзакция: '+deposit.txid.slice(0,12)+'…',
+          reply_markup:{inline_keyboard:[[{text:'Открыть кошелёк',web_app:{url:APP_URL}}]]}});
+      } catch(error) { console.warn('DEPOSIT_TELEGRAM_NOTIFY_FAILED',deposit.telegram_id,error.message); }
       if(posted.duplicate) console.warn('TRON_DEPOSIT_LEDGER_DUPLICATE_RECONCILED',reference);
     } catch(error) {
       await client.query('ROLLBACK').catch(()=>{});
@@ -844,6 +849,7 @@ async function route(req, res) {
         const bal=await client.query('SELECT test_balance::text FROM ex24_wallet_accounts WHERE telegram_id=$1',[user.id])
         await client.query("INSERT INTO ex24_notifications(telegram_id,type,title,body,reference) VALUES($1,'deposit','Тестовый баланс пополнен',$2,$3)",[user.id,Number(amount).toFixed(2)+' USDT зачислено в тестовом режиме. Реального блокчейн-перевода не было.',String(tx.rows[0].id)])
         await client.query('COMMIT')
+        try { await telegram('sendMessage',{chat_id:user.id,text:'✅ ZENVEX · ДЕПОЗИТ\\n\\n+'+Number(amount).toFixed(2)+' USDT зачислено на баланс.\\nТестовый режим.',reply_markup:{inline_keyboard:[[{text:'Открыть кошелёк',web_app:{url:APP_URL}}]]}}) } catch(error) { console.warn('DEPOSIT_TELEGRAM_NOTIFY_FAILED',user.id,error.message) }
         return send(res,200,{ok:true,balance:bal.rows[0].test_balance,transaction:tx.rows[0]})
       } catch(error) { await client.query('ROLLBACK'); throw error } finally { client.release() }
     }
@@ -860,6 +866,7 @@ async function route(req, res) {
         const tx=await client.query("INSERT INTO ex24_wallet_transactions (telegram_id,kind,amount,destination,note) VALUES ($1,'test_withdraw',$2,$3,'Тестовый вывод симулятора — без блокчейн-перевода') RETURNING id,created_at",[user.id,amount,destination])
         await client.query("INSERT INTO ex24_notifications(telegram_id,type,title,body,reference) VALUES($1,'withdrawal','Тестовый вывод выполнен',$2,$3)",[user.id,Number(amount).toFixed(2)+' USDT списано в симуляторе. Реального блокчейн-перевода не было.',String(tx.rows[0].id)])
         await client.query('COMMIT')
+        try { await telegram('sendMessage',{chat_id:user.id,text:'↗️ ZENVEX · ВЫВОД\\n\\n−'+Number(amount).toFixed(2)+' USDT\\nСтатус: тестовая операция, без блокчейн-перевода.',reply_markup:{inline_keyboard:[[{text:'Открыть кошелёк',web_app:{url:APP_URL}}]]}}) } catch(error) { console.warn('WITHDRAW_TELEGRAM_NOTIFY_FAILED',user.id,error.message) }
         return send(res,200,{ok:true,balance:debit.rows[0].test_balance,transaction:tx.rows[0]})
       } catch(error) { await client.query('ROLLBACK'); throw error } finally { client.release() }
     }
@@ -1425,6 +1432,7 @@ async function route(req, res) {
       const b = await readBody(req), action = String(b.action || '')
       const client = await pool.connect()
       let notify = null
+      let botEvent = null
       try {
         await client.query('BEGIN')
         const found = await client.query('SELECT * FROM ex24_orders WHERE id=$1 FOR UPDATE',[orderActionMatch[1]])
@@ -1504,10 +1512,34 @@ async function route(req, res) {
           return send(res,409,{ok:false,code:'ACTION_NOT_ALLOWED'})
         }
         await client.query('INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,$2,$3,$4)',[user.id,'order_action',String(order.id),JSON.stringify({action,from:order.status,to:updated.rows[0].status})])
-        if(updated.rows[0].status==='completed') await client.query("INSERT INTO ex24_notifications(telegram_id,type,title,body,reference) VALUES($1,'order_completed','Ордер завершён',$2,$3),($4,'order_completed','Ордер завершён',$5,$3)",[order.buyer_id,'Сделка №'+order.id+' успешно завершена. USDT зачислены на баланс.',String(order.id),order.seller_id,'Сделка №'+order.id+' успешно завершена.'])
-        else if(updated.rows[0].status==='cancelled') await client.query("INSERT INTO ex24_notifications(telegram_id,type,title,body,reference) VALUES($1,'order_cancelled','Ордер отменён',$2,$3),($4,'order_cancelled','Ордер отменён',$5,$3)",[order.buyer_id,'Сделка №'+order.id+' отменена.',String(order.id),order.seller_id,'Сделка №'+order.id+' отменена.'])
+        if(updated.rows[0].status==='completed') {
+          await client.query("INSERT INTO ex24_notifications(telegram_id,type,title,body,reference) VALUES($1,'order_completed','Ордер завершён',$2,$3),($4,'order_completed','Ордер завершён',$5,$3)",[order.buyer_id,'Сделка №'+order.id+' успешно завершена. USDT зачислены на баланс.',String(order.id),order.seller_id,'Сделка №'+order.id+' успешно завершена.'])
+          botEvent={text:'✅ ZENVEX · СДЕЛКА ЗАВЕРШЕНА\\n\\nОрдер №'+order.id+' успешно завершён. Средства распределены согласно условиям сделки.'}
+        } else if(updated.rows[0].status==='cancelled') {
+          await client.query("INSERT INTO ex24_notifications(telegram_id,type,title,body,reference) VALUES($1,'order_cancelled','Ордер отменён',$2,$3),($4,'order_cancelled','Ордер отменён',$5,$3)",[order.buyer_id,'Сделка №'+order.id+' отменена.',String(order.id),order.seller_id,'Сделка №'+order.id+' отменена.'])
+          botEvent={text:'❌ ZENVEX · ОРДЕР ОТМЕНЁН\\n\\nОрдер №'+order.id+' отменён. Резерв по сделке обработан.'}
+        } else if(updated.rows[0].status==='paid') {
+          await client.query("INSERT INTO ex24_notifications(telegram_id,type,title,body,reference) VALUES($1,'order_paid','Покупатель отметил оплату',$2,$3),($4,'order_paid','Оплата отмечена',$5,$3)",[order.seller_id,'Покупатель отметил отправку оплаты по ордеру №'+order.id+'.',String(order.id),order.buyer_id,'Вы отметили отправку оплаты по ордеру №'+order.id+'.'])
+          botEvent={text:'💳 ZENVEX · ОПЛАТА ОТМЕЧЕНА\\n\\nПокупатель отметил отправку оплаты по ордеру №'+order.id+'. Проверьте статус сделки в Mini App.'}
+        } else if(updated.rows[0].status==='disputed') {
+          await client.query("INSERT INTO ex24_notifications(telegram_id,type,title,body,reference) VALUES($1,'order_appeal','Открыта апелляция',$2,$3),($4,'order_appeal','Открыта апелляция',$5,$3)",[order.buyer_id,'По ордеру №'+order.id+' открыта апелляция.',String(order.id),order.seller_id,'По ордеру №'+order.id+' открыта апелляция.'])
+          botEvent={text:'⚠️ ZENVEX · ОТКРЫТА АПЕЛЛЯЦИЯ\\n\\nПо ордеру №'+order.id+' открыта апелляция. Ожидайте решения поддержки.'}
+        } else if(action==='accept') {
+          botEvent={text:'🟦 ZENVEX · ОРДЕР ПРИНЯТ\\n\\nПродавец принял ордер №'+order.id+'. Покупатель может перейти к оплате.'}
+        } else if(action==='appeal_close') {
+          botEvent={text:'↩️ ZENVEX · АПЕЛЛЯЦИЯ ЗАКРЫТА\\n\\nАпелляция по ордеру №'+order.id+' закрыта. Сделка возвращена к прежнему этапу.'}
+        }
         await client.query('COMMIT')
-        if (notify) { try { await telegram('sendMessage',{chat_id:notify.to,text:notify.text,...(notify.reply_markup?{reply_markup:notify.reply_markup}:{})}) } catch(error) { console.warn('ORDER_CANCEL_NOTIFY_FAILED',error.message) } }
+        const orderMarkup={inline_keyboard:[[{text:'Открыть ордер',web_app:{url:APP_URL+'?order_id='+order.id}}]]}
+        if(botEvent) {
+          for(const recipientId of [order.buyer_id,order.seller_id]) {
+            try { await telegram('sendMessage',{chat_id:recipientId,text:botEvent.text,reply_markup:orderMarkup}) }
+            catch(error) { console.warn('ORDER_STATUS_NOTIFY_FAILED',recipientId,error.message) }
+          }
+        } else if(notify) {
+          try { await telegram('sendMessage',{chat_id:notify.to,text:notify.text,...(notify.reply_markup?{reply_markup:notify.reply_markup}:{reply_markup:orderMarkup})}) }
+          catch(error) { console.warn('ORDER_CANCEL_NOTIFY_FAILED',error.message) }
+        }
         return send(res,200,{ok:true,order:updated.rows[0]})
       } catch(error) {
         await client.query('ROLLBACK')
