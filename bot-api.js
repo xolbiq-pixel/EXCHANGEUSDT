@@ -215,6 +215,8 @@ UPDATE ex24_tron_deposits SET transfer_key='legacy:'||txid WHERE transfer_key IS
 ALTER TABLE ex24_tron_deposits ALTER COLUMN transfer_key SET NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS ex24_tron_deposits_transfer_key_idx ON ex24_tron_deposits(transfer_key);
 CREATE INDEX IF NOT EXISTS ex24_tron_deposits_user_idx ON ex24_tron_deposits(telegram_id,detected_at DESC);
+CREATE TABLE IF NOT EXISTS ex24_notifications (id BIGSERIAL PRIMARY KEY, telegram_id TEXT NOT NULL REFERENCES ex24_users(telegram_id) ON DELETE CASCADE, type TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL DEFAULT '', reference TEXT, read_at TIMESTAMPTZ, created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS ex24_notifications_user_idx ON ex24_notifications(telegram_id,id DESC);
 CREATE TABLE IF NOT EXISTS ex24_audit_log (
   id BIGSERIAL PRIMARY KEY, actor_id TEXT NOT NULL, action TEXT NOT NULL,
   target_id TEXT, details JSONB NOT NULL DEFAULT '{}', created_at TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -671,6 +673,22 @@ async function route(req, res) {
   try {
     const user = await authenticate(req)
     if (req.method === 'GET' && req.url === '/api/me') return send(res, 200, { ok: true, user })
+    if (req.method === 'GET' && req.url.startsWith('/api/notifications')) {
+      const url=new URL(req.url,'http://localhost'), limit=Math.min(100,Math.max(1,Number(url.searchParams.get('limit')||60)));
+      const [items,unread]=await Promise.all([
+        pool.query('SELECT id,type,title,body,reference,read_at,created_at FROM ex24_notifications WHERE telegram_id=$1 ORDER BY id DESC LIMIT $2',[user.id,limit]),
+        pool.query('SELECT COUNT(*)::int AS count FROM ex24_notifications WHERE telegram_id=$1 AND read_at IS NULL',[user.id])
+      ]);
+      return send(res,200,{ok:true,notifications:items.rows,unread_count:unread.rows[0].count});
+    }
+    if (req.method === 'POST' && req.url === '/api/notifications/read') {
+      const body=await readBody(req), ids=Array.isArray(body.ids)?body.ids.map(Number).filter(x=>Number.isSafeInteger(x)&&x>0):[];
+      if(ids.length) await pool.query('UPDATE ex24_notifications SET read_at=COALESCE(read_at,now()) WHERE telegram_id=$1 AND id=ANY($2::bigint[])',[user.id,ids]);
+      else await pool.query('UPDATE ex24_notifications SET read_at=COALESCE(read_at,now()) WHERE telegram_id=$1',[user.id]);
+      const unread=await pool.query('SELECT COUNT(*)::int AS count FROM ex24_notifications WHERE telegram_id=$1 AND read_at IS NULL',[user.id]);
+      return send(res,200,{ok:true,unread_count:unread.rows[0].count});
+    }
+
     if (req.method === 'GET' && req.url === '/api/wallet') {
       const ledgerMode=process.env.EX24_LEDGER_WALLET_ENABLED==='true' && process.env.EX24_P2P_LEDGER_ENABLED==='true';
       if(ledgerMode) {
