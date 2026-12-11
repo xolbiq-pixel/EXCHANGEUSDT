@@ -191,7 +191,7 @@ function App() {
     if(!n.read_at)await markNotificationRead(Number(n.id))
     setNotificationsOpen(false)
     if(n.reference&&/^order_(created|new|completed|cancelled)$/.test(n.type)){
-      try{const r=await apiRequest('/api/orders/'+encodeURIComponent(n.reference));if(!r.order)throw new Error('Ордер не найден или нет доступа');setOrderFilter('all');await openOrder(r.order as ServerOrder)}
+      try{const r=await apiRequest('/api/orders');const order=(r.orders||[]).find((o:ServerOrder)=>String(o.id)===String(n.reference));if(!order)throw new Error('Ордер не найден или нет доступа');setOrderFilter('open');await openOrder(order as ServerOrder)}
       catch(e:any){showNotice('Не удалось открыть ордер: '+(e.message||'ошибка'))}
       return
     }
