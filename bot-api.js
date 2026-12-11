@@ -734,7 +734,7 @@ async function route(req, res) {
     if (req.method === 'GET' && req.url === '/api/wallet/deposit-address') {
       const address = await pool.query('SELECT address,network,created_at,custody_provider,derivation_index FROM ex24_tron_deposit_addresses WHERE telegram_id=$1',[user.id])
       const deposits = await pool.query("SELECT txid,from_address,amount::text AS amount,block_timestamp,status,detected_at FROM ex24_tron_deposits WHERE telegram_id=$1 ORDER BY detected_at DESC LIMIT 50",[user.id])
-      return send(res,200,{ok:true,network:'TRON_MAINNET',asset:'USDT TRC20',address:address.rows[0]?.custody_provider==='turnkey'?address.rows[0]:null,legacy_address_present:!!address.rows[0]&&address.rows[0].custody_provider!=='turnkey',deposits:deposits.rows,automatic_credit:process.env.EX24_LEDGER_WALLET_ENABLED==='true' && process.env.EX24_P2P_LEDGER_ENABLED==='true'})
+      return send(res,200,{ok:true,network:TEST_MODE?'SIMULATOR':'TRON_MAINNET',asset:TEST_MODE?'TEST USDT':'USDT TRC20',address:!TEST_MODE&&address.rows[0]?.custody_provider==='turnkey'?address.rows[0]:null,legacy_address_present:!!address.rows[0]&&address.rows[0].custody_provider!=='turnkey',deposits:TEST_MODE?[]:deposits.rows,automatic_credit:!TEST_MODE&&process.env.EX24_LEDGER_WALLET_ENABLED==='true' && process.env.EX24_P2P_LEDGER_ENABLED==='true'})
     }
     if (req.method === 'POST' && req.url === '/api/wallet/deposit-address') {
       if (TEST_MODE) return send(res, 409, { ok:false, code:'TESTNET_DEPOSIT_DISABLED', message:'Создание блокчейн-адресов отключено в тестовом режиме. Сначала подключается отдельная тестовая инфраструктура TRON.' })
