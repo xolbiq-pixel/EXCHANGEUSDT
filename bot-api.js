@@ -985,9 +985,13 @@ async function route(req, res) {
       const b = await readBody(req), message = String(b.message || '').trim()
       if (message.length < 5 || message.length > 3000) return send(res,400,{ok:false,code:'INVALID_MESSAGE'})
       const saved = await pool.query('INSERT INTO ex24_support_messages (telegram_id,direction,message) VALUES ($1,\'in\',$2) RETURNING id',[user.id,message])
-      await notifySupportEmail({ id: saved.rows[0].id, user: { id: user.id, first_name: user.first_name, username: user.username }, message, source: 'ZENVEX Mini App' })
+      try {
+        await notifySupportEmail({ id: saved.rows[0].id, user: { id: user.id, first_name: user.first_name, username: user.username }, message, source: 'ZENVEX Mini App' })
+      } catch(error) { console.warn('SUPPORT_EMAIL_NOTIFY_FAILED',saved.rows[0].id,error.message) }
       const username = user.username ? '@'+user.username : 'нет username'
-      await telegram('sendMessage',{chat_id:OWNER_ID,text:'Новое обращение ZENVEX #'+saved.rows[0].id+'\nОт: '+user.first_name+' ('+username+')\nTelegram ID: '+user.id+'\n\n'+message+'\n\nОтвет: /reply '+user.id+' текст ответа'})
+      try {
+        await telegram('sendMessage',{chat_id:OWNER_ID,text:'Новое обращение ZENVEX #'+saved.rows[0].id+'\nОт: '+user.first_name+' ('+username+')\nTelegram ID: '+user.id+'\n\n'+message+'\n\nОтвет: /reply '+user.id+' текст ответа'})
+      } catch(error) { console.warn('SUPPORT_TELEGRAM_NOTIFY_FAILED',saved.rows[0].id,error.message) }
       return send(res,200,{ok:true,message_id:saved.rows[0].id})
     }
     if (req.method === 'GET' && req.url.startsWith('/api/admin/support')) {
