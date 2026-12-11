@@ -587,10 +587,10 @@ function App() {
     setOfferComposerOpen(true)
   }
   const openNewOffer = () => {
-    setOfferFormError('');setEditingOfferId(null);setOfferSide('buy');setOfferPrice('');setOfferMin('');setOfferMax('');setOfferAvailable('');setOfferTerms('');setOfferPaymentMethods('');setOfferComposerOpen(true)
+    setOfferFormError('');setEditingOfferId(null);setOfferSide('buy');setOfferPrice('');setOfferMin('');setOfferMax('');setOfferAvailable('');setOfferTerms('');setOfferPaymentMethods(['Любой банк']);setOfferComposerOpen(true)
   }
   const cancelOfferEdit = () => {
-    setOfferFormError('');setEditingOfferId(null);setOfferPrice('');setOfferMin('');setOfferMax('');setOfferAvailable('');setOfferTerms('');setOfferPaymentMethods('');setOfferComposerOpen(false)
+    setOfferFormError('');setEditingOfferId(null);setOfferPrice('');setOfferMin('');setOfferMax('');setOfferAvailable('');setOfferTerms('');setOfferPaymentMethods(['Любой банк']);setOfferComposerOpen(false)
   }
   const deleteOffer = async (offer: Offer) => {
     try {
