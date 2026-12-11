@@ -171,7 +171,7 @@ export async function releaseWithdrawal(pool, { withdrawalId, actorId, reason, t
  */
 function amountToAtomic(value) {
   const raw = String(value ?? '').trim();
-  if (!/^\\d+(?:\\.\\d{1,6})?$/.test(raw)) throw new Error('WITHDRAWAL_AMOUNT_INVALID');
+  if (!/^\d+(?:\.\d{1,6})?$/.test(raw)) throw new Error('WITHDRAWAL_AMOUNT_INVALID');
   const [whole, fraction = ''] = raw.split('.');
   return (BigInt(whole) * 1000000n + BigInt((fraction + '000000').slice(0, 6))).toString();
 }
