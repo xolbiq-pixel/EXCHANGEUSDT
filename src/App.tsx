@@ -910,11 +910,11 @@ function App() {
         <div className="order-bybit-card">
           <div className="order-bybit-card-head"><div><b>{selectedOrder.status==='completed'?'Сделка завершена':selectedOrder.status==='cancelled'?'Ордер отменён':selectedOrder.status==='disputed'?'Открыта апелляция':'Ордер активен'}</b><small>Ордер №{selectedOrder.id}</small></div><button type="button" onClick={()=>setOrderDetailsExpanded(v=>!v)}>{orderDetailsExpanded?'Свернуть':'Подробнее'} <ChevronRight size={16}/></button></div>
           <div className="order-bybit-side">{selectedOrder.buyer_id===authUser?.id?'Покупка':'Продажа'} USDT/RUB</div>
-          <div className="order-bybit-values">
+          {!orderDetailsExpanded&&<div className="order-bybit-values">
             <div><small>Общее количество</small><b>{money(Number(selectedOrder.amount),4)} USDT</b></div>
             <div><small>Сумма</small><b>{money(Number(selectedOrder.amount)*Number(selectedOrder.price))} RUB</b></div>
             <div><small>Курс</small><b>{money(Number(selectedOrder.price))} RUB</b></div>
-          </div>
+          </div>}
           {orderDetailsExpanded&&<div className="order-bybit-expanded">
             <div className="order-detail-participants"><span>Контрагент</span><b>{selectedOrder.counterparty_name||'Контрагент'}</b></div>
             <div className="order-detail-timeline"><b>Статус сделки</b><p>{selectedOrder.status==='created'?'Ордер создан. Продавец должен принять заявку.':selectedOrder.status==='accepted'?'Ордер принят. Покупатель может отметить отправку оплаты.':selectedOrder.status==='paid'?'Покупатель отметил отправку оплаты. Ожидается перевод RUB и подтверждение получения продавцом.':selectedOrder.status==='completed'?'Сделка отмечена завершённой обеими сторонами.':selectedOrder.status==='cancelled'?'Ордер отменён.':'Открыта апелляция. Дождись ответа команды поддержки.'}</p></div>
