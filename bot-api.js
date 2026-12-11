@@ -532,12 +532,12 @@ async function handleUpdate(update) {
   // EX24 does not collect or require phone numbers. Ignore shared contacts.
   if (!message.text) return
   const text = message.text.trim()
-  if (OWNER_ONLY && String(message.from?.id) !== OWNER_ID) {
-    await telegram('sendMessage', { chat_id: message.chat.id, text: 'Тестовый бот ZENVEX доступен только владельцу.' })
+  if (text === '/id') {
+    await telegram('sendMessage', { chat_id: message.chat.id, text: 'Твой Telegram ID: ' + String(message.from.id) + '\nПередай его владельцу для добавления в тестовый доступ.' })
     return
   }
-  if (text === '/id') {
-    await telegram('sendMessage', { chat_id: message.chat.id, text: 'Твой Telegram ID: ' + String(message.from.id) + '\nОн нужен для настройки прав владельца.' })
+  if (OWNER_ONLY && String(message.from?.id) !== OWNER_ID) {
+    await telegram('sendMessage', { chat_id: message.chat.id, text: 'Тестовый бот ZENVEX доступен только разрешённым тестовым аккаунтам.' })
     return
   }
   if (text.startsWith('/grantadmin')) {
