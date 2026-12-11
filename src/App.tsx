@@ -1,4 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
+
+declare global {
+  interface ImportMeta {
+    readonly env: { readonly VITE_API_URL?: string }
+  }
+}
 import { createPortal } from 'react-dom'
 import { ArrowDownToLine, ArrowUpFromLine, ArrowDownUp, ArrowRight, Bell, BookUser, Check, ChevronRight, CircleHelp, ClipboardList, Copy, Headphones, Home, LogOut, Plus, ShieldCheck, Users, Wallet, X } from 'lucide-react'
 
