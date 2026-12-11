@@ -857,6 +857,7 @@ async function route(req, res) {
       } catch(error) { await client.query('ROLLBACK'); throw error; } finally { client.release(); }
     }
     if (req.method === 'POST' && req.url === '/api/wallet/test-credit') {
+      if(!TEST_MODE) return send(res,404,{ok:false,code:'TEST_MODE_ONLY'});
       if(process.env.EX24_LEDGER_WALLET_ENABLED==='true'&&process.env.EX24_P2P_LEDGER_ENABLED==='true') return send(res,409,{ok:false,code:'LEGACY_WALLET_DISABLED'});
       const b=await readBody(req), amount=safeNumber(b.amount)
       if(amount>1000) return send(res,400,{ok:false,code:'TEST_CREDIT_LIMIT',message:'Максимум 1000 тестовых USDT за операцию'})
@@ -874,6 +875,7 @@ async function route(req, res) {
       } catch(error) { await client.query('ROLLBACK'); throw error } finally { client.release() }
     }
     if (req.method === 'POST' && req.url === '/api/wallet/test-withdraw') {
+      if(!TEST_MODE) return send(res,404,{ok:false,code:'TEST_MODE_ONLY'});
       if(process.env.EX24_LEDGER_WALLET_ENABLED==='true'&&process.env.EX24_P2P_LEDGER_ENABLED==='true') return send(res,409,{ok:false,code:'LEGACY_WALLET_DISABLED'});
       const b=await readBody(req), amount=safeNumber(b.amount), destination=String(b.destination||'').trim()
       if(amount>100000 || destination.length<8 || destination.length>128) return send(res,400,{ok:false,code:'INVALID_TEST_WITHDRAWAL'})
