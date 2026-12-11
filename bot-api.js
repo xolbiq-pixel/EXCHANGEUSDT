@@ -183,7 +183,8 @@ WHERE f.amount>0
     WHERE t.telegram_id='${OWNER_ID}'
       AND t.kind='p2p_fee'
       AND t.note='Комиссия биржи за ордер №'||f.order_id
-  );
+  )
+ON CONFLICT (telegram_id,note) WHERE kind='p2p_fee' DO NOTHING;
 CREATE TABLE IF NOT EXISTS ex24_wallet_transfer_requests (
   sender_id TEXT NOT NULL REFERENCES ex24_users(telegram_id) ON DELETE CASCADE,
   request_id TEXT NOT NULL,
