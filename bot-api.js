@@ -551,6 +551,16 @@ function decimalToAtomic6(value, field = 'AMOUNT') {
   const [whole, fraction = ''] = raw.split('.')
   return BigInt(whole) * 1000000n + BigInt((fraction + '000000').slice(0, 6))
 }
+function escrowAmountPositive(order) {
+  if (order.escrow_provider === 'ledger_v1') return decimalToAtomic6(String(order.escrow_amount || '0')) > 0n
+  return Number(order.escrow_amount || 0) > 0
+}
+function escrowCoversOrder(order) {
+  if (order.escrow_provider === 'ledger_v1') {
+    return decimalToAtomic6(String(order.escrow_amount || '0')) >= decimalToAtomic6(String(order.amount || '0'))
+  }
+  return Number(order.escrow_amount || 0) >= Number(order.amount || 0)
+}
 function atomic6ToNumber(value) {
   const atomic = BigInt(value)
   const whole = atomic / 1000000n
@@ -1343,10 +1353,10 @@ async function route(req, res) {
         if((order.escrow_provider==='legacy_test'&&!WALLET_MODE.legacyWalletEnabled)||(order.escrow_provider==='ledger_v1'&&!LEDGER_MODE)){await client.query('ROLLBACK');return send(res,409,{ok:false,code:'ESCROW_WALLET_MODE_DISABLED'});}
         if (order.status !== 'disputed') { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'ORDER_NOT_ON_APPEAL'}) }
         const postCompletionAppeal=order.appeal_previous_status==='completed'
-        if (!postCompletionAppeal && (order.escrow_status !== 'held' || Number(order.escrow_amount) < Number(order.amount) || Number(order.escrow_amount) <= 0)) {
+        if (!postCompletionAppeal && (order.escrow_status !== 'held' || !escrowCoversOrder(order) || !escrowAmountPositive(order))) {
           await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'ESCROW_NOT_HELD'})
         }
-        const amount = Number(order.escrow_amount)
+        const amount = order.escrow_provider === 'ledger_v1' ? String(order.escrow_amount) : Number(order.escrow_amount)
         let fee = 0, finalStatus = postCompletionAppeal?'completed':'cancelled', message = ''
         if(postCompletionAppeal) {
           message='Апелляция по уже завершённой сделке рассмотрена главным администратором в пользу '+(winner==='buyer'?'покупателя':'продавца')+'. Средства были распределены при завершении сделки и автоматически не перемещались повторно; решение и материалы сохранены в истории ордера.'
@@ -1409,7 +1419,7 @@ async function route(req, res) {
         const order=found.rows[0]
         if(order.status!=='disputed'){await client.query('ROLLBACK');return send(res,409,{ok:false,code:'ORDER_NOT_ON_APPEAL'})}
         const postCompletionAppeal=order.appeal_previous_status==='completed'
-        if(!postCompletionAppeal&&(order.escrow_status!=='held'||Number(order.escrow_amount)<Number(order.amount)||Number(order.escrow_amount)<=0)){await client.query('ROLLBACK');return send(res,409,{ok:false,code:'ESCROW_NOT_HELD'})}
+        if(!postCompletionAppeal&&(order.escrow_status!=='held'||!escrowCoversOrder(order)||!escrowAmountPositive(order))){await client.query('ROLLBACK');return send(res,409,{ok:false,code:'ESCROW_NOT_HELD'})}
         const restoredStatus=postCompletionAppeal?'completed':(['created','accepted','paid'].includes(order.appeal_previous_status)?order.appeal_previous_status:'accepted')
         const updated=await client.query("UPDATE ex24_orders SET status=$2,appeal_previous_status=NULL,appeal_opened_by=NULL,cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1 RETURNING *",[order.id,restoredStatus])
         const resumeMessage=postCompletionAppeal?'Главный администратор закрыл рассмотрение апелляции по завершённой сделке. Статус завершения и распределение средств сохранены.':'Главный администратор вернул ордер в работу после рассмотрения апелляции. Резерв USDT остаётся замороженным.'
@@ -1505,7 +1515,7 @@ async function route(req, res) {
         await client.query('BEGIN')
         const found = await client.query('SELECT id,side,available_amount FROM ex24_offers WHERE id=$1 AND owner_id=$2 FOR UPDATE',[offerStatusMatch[1],user.id])
         if (!found.rowCount) { await client.query('ROLLBACK'); return send(res,404,{ok:false,code:'OFFER_NOT_FOUND_OR_NOT_OWNED'}) }
-        if (b.status === 'active' && found.rows[0].side === 'sell') await assertSellOfferCapacity(client,user.id,Number(found.rows[0].available_amount),offerStatusMatch[1])
+        if (b.status === 'active' && found.rows[0].side === 'sell') await assertSellOfferCapacity(client,user.id,String(found.rows[0].available_amount),offerStatusMatch[1])
         const updated = await client.query('UPDATE ex24_offers SET status=$1,updated_at=now() WHERE id=$2 AND owner_id=$3 RETURNING *',[b.status,offerStatusMatch[1],user.id])
         await client.query('COMMIT')
         return send(res,200,{ok:true,offer:updated.rows[0]})
@@ -1619,7 +1629,7 @@ async function route(req, res) {
         } else if (action === 'mark_paid' && user.id === order.buyer_id && order.status === 'accepted' && !order.cancel_requested_at) {
           updated = await client.query("UPDATE ex24_orders SET status='paid',updated_at=now() WHERE id=$1 RETURNING *",[order.id])
         } else if (action === 'complete' && user.id === order.seller_id && order.status === 'paid' && !order.cancel_requested_at) {
-          if (order.escrow_status !== 'held' || Number(order.escrow_amount) < Number(order.amount)) { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'ESCROW_NOT_HELD'}) }
+          if (order.escrow_status !== 'held' || !escrowCoversOrder(order)) { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'ESCROW_NOT_HELD'}) }
           let fee
           if(order.escrow_provider==='ledger_v1') {
             fee=await settleLedgerP2POrder(client,order);
@@ -1639,7 +1649,7 @@ async function route(req, res) {
           await client.query("UPDATE ex24_orders SET escrow_status='released',fee_amount=$2 WHERE id=$1",[order.id,fee])
           updated = await client.query("UPDATE ex24_orders SET status='completed',completed_at=now(),updated_at=now() WHERE id=$1 RETURNING *",[order.id])
         } else if (action === 'cancel' && user.id === order.buyer_id && ['created','accepted'].includes(order.status) && !order.cancel_requested_at) {
-          if (order.escrow_status==='held' && Number(order.escrow_amount)>0) {
+          if (order.escrow_status==='held' && escrowAmountPositive(order)) {
             if(order.escrow_provider==='ledger_v1') await refundLedgerP2POrder(client,order);
             else {
               await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[order.seller_id])
@@ -1905,7 +1915,7 @@ async function expireP2POrders() {
     await client.query('BEGIN')
     const expired = await client.query("SELECT * FROM ex24_orders WHERE ((status IN ('created','accepted') AND cancel_requested_at IS NULL AND expires_at IS NOT NULL AND expires_at<=now()) OR (status='accepted' AND cancel_requested_at IS NOT NULL AND cancel_request_expires_at IS NOT NULL AND cancel_request_expires_at<=now())) AND ((escrow_provider='legacy_test' AND $1::boolean) OR (escrow_provider='ledger_v1' AND $2::boolean)) LIMIT 50 FOR UPDATE SKIP LOCKED",[WALLET_MODE.legacyWalletEnabled,LEDGER_MODE])
     for (const order of expired.rows) {
-      if (order.escrow_status === 'held' && Number(order.escrow_amount)>0) {
+      if (order.escrow_status === 'held' && escrowAmountPositive(order)) {
         if(order.escrow_provider==='ledger_v1') await refundLedgerP2POrder(client,order);
         else {
           await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[order.seller_id])
