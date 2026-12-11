@@ -3751,3 +3751,168 @@ input,textarea,select{
   .orders-page .bybit-order-row .bybit-order-values{gap:4px!important}
   .orders-page .bybit-order-row .bybit-order-values b{font-size:9px!important}
 }
+
+
+/* ZENVEX responsive UX pass — remove legacy style collisions and align every surface */
+.page-section{width:100%!important;max-width:760px!important;margin-inline:auto!important;padding-inline:0!important;gap:16px!important}
+.page-heading{padding:18px!important;margin:0 0 2px!important;border-radius:19px!important}
+.page-heading .section-kicker{font-size:10px!important;letter-spacing:.14em!important}
+.page-heading h1{font-size:clamp(27px,7vw,36px)!important;line-height:1.08!important}
+.page-heading p{font-size:13px!important;line-height:1.5!important;margin-top:8px!important}
+.page-section>section,.page-section>article{min-width:0!important}
+.page-section button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.page-section button:focus-visible{outline:2px solid #69d6fa!important;outline-offset:2px!important}
+
+/* Main screen — two equal trade actions, internal transfer full width below */
+.p2p-home-actions{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:10px!important;margin:0!important;
+}
+.p2p-home-action{
+  display:flex!important;flex-direction:column!important;justify-content:space-between!important;
+  min-width:0!important;min-height:112px!important;padding:14px!important;
+  border:1px solid #285577!important;border-radius:16px!important;
+  background:linear-gradient(145deg,#12324d,#0c2034)!important;
+  box-shadow:0 7px 18px #0002!important;text-align:left!important;
+}
+.p2p-home-action.p2p-home-buy{border-color:#267c78!important;background:linear-gradient(145deg,#10443f,#0c2b32)!important}
+.p2p-home-action.p2p-home-sell{border-color:#315f91!important;background:linear-gradient(145deg,#153b61,#102844)!important}
+.p2p-home-action .p2p-action-index{font-size:9px!important;letter-spacing:.12em!important;color:#9bb9cf!important}
+.p2p-home-action .p2p-action-main{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;width:100%!important}
+.p2p-home-action .p2p-action-main b{font-size:clamp(13px,3.8vw,16px)!important;line-height:1.25!important;white-space:normal!important}
+.p2p-home-action>small{font-size:10px!important;line-height:1.35!important;color:#a7bfd1!important}
+.p2p-home-action:active{transform:scale(.985)!important;filter:brightness(1.08)!important}
+.p2p-home-section-head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important}
+.p2p-home-offers{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:11px!important}
+.p2p-home-offer{min-width:0!important;padding:14px!important;border-radius:16px!important}
+.p2p-home-offer>button{width:100%!important;justify-content:center!important}
+.p2p-home-shortcuts{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+.p2p-home-shortcuts>button{min-width:0!important;min-height:68px!important;padding:11px!important;border-radius:14px!important}
+.p2p-home-shortcuts>button span{min-width:0!important}
+.p2p-home-shortcuts>button b,.p2p-home-shortcuts>button small{overflow-wrap:anywhere!important}
+
+/* Wallet action buttons: two consistent tiles and a separate full-width transfer */
+.home-wallet-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+.home-wallet-actions .p2p-wallet-button:not(.transfer){
+  min-height:78px!important;display:grid!important;grid-template-columns:22px minmax(0,1fr) 14px!important;
+  align-items:center!important;gap:8px!important;padding:12px!important;
+  border:1px solid #294d68!important;border-radius:14px!important;
+  background:linear-gradient(145deg,#15334c,#0d2236)!important;
+}
+.home-wallet-actions .p2p-wallet-button:not(.transfer)>span{min-width:0!important}
+.home-wallet-actions .p2p-wallet-button:not(.transfer) b{font-size:13px!important;line-height:1.2!important}
+.home-wallet-actions .p2p-wallet-button:not(.transfer) small{font-size:9px!important;line-height:1.3!important}
+.home-wallet-actions .p2p-wallet-button.transfer{
+  grid-column:1/-1!important;min-height:66px!important;margin-top:1px!important;
+  display:grid!important;grid-template-columns:25px minmax(0,1fr) 18px!important;
+  align-items:center!important;gap:12px!important;padding:12px 15px!important;
+}
+.home-wallet-actions .p2p-wallet-button.transfer>span{min-width:0!important}
+.home-wallet-actions .p2p-wallet-button.transfer b{font-size:14px!important}
+.home-wallet-actions .p2p-wallet-button.transfer small{font-size:10px!important}
+
+/* Orders: compact, aligned cards; buttons share a clean grid without oversized gaps */
+.orders-page .bybit-order-row{
+  display:flex!important;flex-direction:column!important;gap:0!important;
+  width:100%!important;min-width:0!important;margin:0!important;padding:14px!important;
+  border:1px solid #24445e!important;border-radius:16px!important;
+  background:linear-gradient(150deg,#10263b,#0b1928)!important;
+  box-shadow:0 7px 20px #0002!important;
+}
+.orders-page .bybit-order-row .bybit-order-title{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:9px!important;min-width:0!important;margin:0!important;padding:0 0 11px!important;
+  border-bottom:1px solid #203c53!important;
+}
+.orders-page .bybit-order-row .bybit-order-title>b{font-size:14px!important;line-height:1.25!important}
+.orders-page .bybit-order-row .order-state{
+  flex:0 1 auto!important;max-width:54%!important;min-width:0!important;
+  padding:6px 9px!important;border-radius:20px!important;font-size:10px!important;
+  line-height:1.25!important;white-space:normal!important;text-align:center!important;
+}
+.orders-page .bybit-order-row .bybit-order-values{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:7px!important;margin:11px 0!important;padding:0!important;
+}
+.orders-page .bybit-order-row .bybit-order-values>div{
+  display:flex!important;flex-direction:column!important;justify-content:space-between!important;
+  gap:8px!important;min-width:0!important;min-height:68px!important;padding:9px 8px!important;
+  border:1px solid #24445e!important;border-radius:11px!important;background:#0b1c2b!important;
+}
+.orders-page .bybit-order-row .bybit-order-values small{
+  min-height:22px!important;color:#91a9bf!important;font-size:9px!important;line-height:1.25!important;
+}
+.orders-page .bybit-order-row .bybit-order-values b{
+  color:#edf6ff!important;font-size:clamp(10px,2.9vw,13px)!important;
+  line-height:1.25!important;overflow-wrap:anywhere!important;font-variant-numeric:tabular-nums!important;
+}
+.orders-page .bybit-order-row .bybit-order-meta{
+  display:flex!important;align-items:center!important;flex-wrap:wrap!important;
+  gap:7px 9px!important;margin:0!important;padding:10px 0 0!important;
+  border-top:1px solid #203c53!important;border-bottom:0!important;font-size:10px!important;
+}
+.orders-page .bybit-order-row .order-counterparty{
+  max-width:42%!important;padding:4px 9px!important;border:1px solid #34516a!important;
+  border-radius:20px!important;background:#10283d!important;color:#d4c3f4!important;
+  white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+}
+.orders-page .bybit-order-row .bybit-order-meta time{margin-left:auto!important;white-space:nowrap!important;font-size:9px!important}
+.orders-page .bybit-order-row .order-card-actions{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:8px!important;margin:11px 0 0!important;
+}
+.orders-page .bybit-order-row .order-card-actions button{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:100%!important;min-width:0!important;min-height:42px!important;margin:0!important;
+  padding:9px 8px!important;border-radius:11px!important;font-size:11px!important;line-height:1.25!important;
+}
+.orders-page .bybit-order-row .order-card-actions .order-open-button{grid-column:1/-1!important}
+.orders-page .bybit-order-row .order-card-actions .order-card-review-done{grid-column:1/-1!important}
+
+/* All sections and interactive surfaces use one spacing/radius language */
+.orders-tabs,.p2p-market-tabs,.p2p-side-switch,.orders-subfilters{
+  display:flex!important;align-items:stretch!important;gap:7px!important;
+  min-width:0!important;padding:6px!important;border:1px solid #244967!important;
+  border-radius:15px!important;background:#0b1b2b!important;
+}
+.orders-tabs button,.p2p-market-tabs button,.p2p-side-switch button,.orders-subfilters button{
+  min-width:0!important;min-height:42px!important;padding:8px 10px!important;
+  border-radius:10px!important;font-size:11px!important;line-height:1.25!important;
+}
+.orders-page .orders-tabs.bybit-status-tabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
+.orders-page .orders-tabs.bybit-status-tabs>button{
+  min-height:62px!important;display:flex!important;flex-direction:column!important;
+  align-items:center!important;justify-content:center!important;gap:5px!important;
+  padding:7px 3px!important;font-size:clamp(9px,2.7vw,11px)!important;line-height:1.2!important;
+}
+.orders-page .orders-tabs.bybit-status-tabs>button>i{flex:0 0 20px!important;width:20px!important;height:20px!important;margin:0!important}
+.profile-menu-list,.profile-hero,.profile-rank-card,.profile-kpi-grid>div,
+.referral-link-card,.referral-progress-card,.referral-rules-card,.referral-person-card,
+.p2p-ad-card,.p2p-trust-panel,.offer-management-card,.wallet-action-page-card{
+  border-radius:16px!important;box-shadow:0 7px 20px #0002!important;
+}
+.profile-menu-list>button{gap:11px!important}
+.profile-menu-list>button>span{min-width:0!important}
+.profile-menu-list>button b,.profile-menu-list>button small{overflow-wrap:anywhere!important}
+.referrals-page .page-heading h1{font-size:clamp(25px,6.5vw,34px)!important}
+.referrals-page .referral-metrics,.referrals-page .profile-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+input,textarea,select{font-size:16px!important}
+.primary-button,.secondary-button,.text-link{min-height:42px!important;border-radius:11px!important}
+.primary-button{box-shadow:0 5px 14px #087bba20!important}
+@media(max-width:390px){
+  .page-section{gap:13px!important}
+  .page-heading{padding:15px!important}
+  .p2p-home-actions{gap:8px!important}
+  .p2p-home-action{min-height:104px!important;padding:11px!important}
+  .p2p-home-action .p2p-action-main b{font-size:13px!important}
+  .p2p-home-shortcuts{gap:7px!important}
+  .orders-page .bybit-order-row{padding:12px!important}
+  .orders-page .bybit-order-row .bybit-order-values{gap:5px!important}
+  .orders-page .bybit-order-row .bybit-order-values>div{padding:8px 6px!important}
+  .orders-page .bybit-order-row .bybit-order-values b{font-size:10px!important}
+  .orders-page .bybit-order-row .order-card-actions{gap:7px!important}
+  .orders-page .bybit-order-row .order-card-actions button{font-size:10px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .page-section button,.page-section article{transition:none!important;animation:none!important}
+}
