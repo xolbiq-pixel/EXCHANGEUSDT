@@ -171,6 +171,19 @@ CREATE TABLE IF NOT EXISTS ex24_wallet_transactions (
 ALTER TABLE ex24_wallet_transactions DROP CONSTRAINT IF EXISTS ex24_wallet_transactions_kind_check;
 ALTER TABLE ex24_wallet_transactions ADD CONSTRAINT ex24_wallet_transactions_kind_check CHECK (kind IN ('test_credit','test_withdraw','transfer_in','transfer_out','p2p_fee'));
 CREATE INDEX IF NOT EXISTS ex24_wallet_tx_user_idx ON ex24_wallet_transactions(telegram_id,created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS ex24_wallet_p2p_fee_history_unique_idx
+  ON ex24_wallet_transactions(telegram_id,note) WHERE kind='p2p_fee';
+-- Backfill missing history rows only; the already-credited wallet balance is not changed.
+INSERT INTO ex24_wallet_transactions(telegram_id,kind,amount,note,created_at)
+SELECT '${OWNER_ID}','p2p_fee',f.amount,'Комиссия биржи за ордер №'||f.order_id,f.created_at
+FROM ex24_p2p_fees f
+WHERE f.amount>0
+  AND NOT EXISTS (
+    SELECT 1 FROM ex24_wallet_transactions t
+    WHERE t.telegram_id='${OWNER_ID}'
+      AND t.kind='p2p_fee'
+      AND t.note='Комиссия биржи за ордер №'||f.order_id
+  );
 CREATE TABLE IF NOT EXISTS ex24_wallet_transfer_requests (
   sender_id TEXT NOT NULL REFERENCES ex24_users(telegram_id) ON DELETE CASCADE,
   request_id TEXT NOT NULL,
