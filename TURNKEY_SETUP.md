@@ -13,7 +13,7 @@ Turnkey documents TRON address derivation with `ADDRESS_FORMAT_TRON`, `CURVE_SEC
 
 ## Required Render environment variables
 
-Set these only on the private backend service `ex24-telegram-api`, never on the public static frontend:
+For staging, set these only on the backend service `zenvex-staging-api`, never on the public static frontend. Do not configure production until the end-to-end checks are approved:
 
 - `TURNKEY_API_PUBLIC_KEY`
 - `TURNKEY_API_PRIVATE_KEY` — secret; never commit or paste into chat
@@ -21,7 +21,7 @@ Set these only on the private backend service `ex24-telegram-api`, never on the 
 - `TURNKEY_WALLET_ID` — set after the one-time wallet bootstrap
 - Optional: `TURNKEY_API_BASE_URL` (defaults to `https://api.turnkey.com`)
 
-Use a dedicated backend API key/user and Turnkey policies with least privilege. Do not use a root credential for routine signing.
+Use a dedicated, empty Turnkey organization and a dedicated backend API key/user with least-privilege policies. The one-time bootstrap checks the organization and aborts if any wallet already exists. Do not use a root credential for routine signing.
 
 ## One-time wallet bootstrap
 
@@ -31,7 +31,7 @@ Use a dedicated backend API key/user and Turnkey policies with least privilege. 
 4. Save the returned `walletId` as `TURNKEY_WALLET_ID` in the backend Render environment.
 5. The returned treasury address is reserved at derivation index 0. User deposit addresses start at index 1.
 
-Do not run the bootstrap command a second time; it creates a new wallet.
+Do not run the bootstrap command a second time. The duplicate guard will stop if any wallet exists, but wallet creation is a one-time setup step.
 
 ## Safety
 
