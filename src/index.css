@@ -4087,3 +4087,65 @@ input,textarea,select{font-size:16px!important}
   background:linear-gradient(135deg,#102b43,#0c2032)!important;
   color:#9fb8ce!important;font-size:12px!important;line-height:1.5!important;
 }
+
+
+/* Home screen polish: put the two primary trading actions directly below the wallet. */
+.trading-home{gap:0!important}
+.trading-home>.p2p-home-actions{
+  margin:4px 0 20px!important;
+  gap:12px!important;
+}
+.trading-home>.p2p-home-actions .p2p-home-action{
+  min-height:116px!important;
+  padding:15px!important;
+  border-radius:18px!important;
+  display:flex!important;
+  flex-direction:column!important;
+  justify-content:space-between!important;
+  gap:10px!important;
+  box-shadow:inset 0 1px #ffffff12,0 8px 22px #0002!important;
+}
+.trading-home>.p2p-home-actions .p2p-action-index{
+  font-size:10px!important;letter-spacing:.13em!important;opacity:.78!important;
+}
+.trading-home>.p2p-home-actions .p2p-action-main{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;
+}
+.trading-home>.p2p-home-actions .p2p-action-main b{
+  font-size:clamp(14px,3.8vw,17px)!important;letter-spacing:-.025em!important;
+}
+.trading-home>.p2p-home-actions .p2p-home-buy{
+  background:linear-gradient(145deg,#103e43,#0d3039)!important;
+  border-color:#287c7a!important;
+}
+.trading-home>.p2p-home-actions .p2p-home-sell{
+  background:linear-gradient(145deg,#173b60,#102a49)!important;
+  border-color:#315f91!important;
+}
+.trading-home>.p2p-home-hero{
+  margin:0 0 16px!important;
+  padding:20px 17px!important;
+  border-radius:20px!important;
+}
+.trading-home>.p2p-benefits-panel{
+  margin:0 0 20px!important;
+  padding:17px!important;
+  border-radius:20px!important;
+}
+.trading-home .p2p-home-section-head{margin:18px 0 12px!important}
+.trading-home .p2p-home-offer{border-radius:18px!important}
+.trading-home .p2p-home-shortcuts{gap:10px!important;margin:18px 0!important}
+.trading-home .p2p-home-shortcuts>button{
+  min-width:0!important;min-height:82px!important;padding:13px!important;
+  border-radius:16px!important;align-items:center!important;
+}
+.trading-home .zenvex-home-faq{
+  margin-top:20px!important;padding:20px 16px!important;border-radius:20px!important;
+}
+.trading-home .zenvex-faq-item{border-radius:14px!important}
+@media(max-width:390px){
+  .trading-home>.p2p-home-actions{gap:9px!important}
+  .trading-home>.p2p-home-actions .p2p-home-action{min-height:108px!important;padding:12px!important}
+  .trading-home>.p2p-home-actions .p2p-action-main b{font-size:13px!important}
+  .trading-home>.p2p-home-actions .p2p-home-action>small{font-size:10px!important;line-height:1.35!important}
+}
