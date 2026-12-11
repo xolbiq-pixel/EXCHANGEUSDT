@@ -3191,3 +3191,38 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Order detail: fixed header + independently scrollable details + usable chat */
+.order-detail-backdrop{overflow:hidden!important;overscroll-behavior:none!important}
+.order-detail-backdrop .zenvex-order-detail.order-chat-first{
+  display:flex!important;flex-direction:column!important;
+  height:100dvh!important;max-height:100dvh!important;min-height:0!important;
+  overflow:hidden!important;overscroll-behavior:none!important;
+}
+.order-chat-topbar{position:relative!important;top:auto!important;flex:0 0 auto!important}
+.order-detail-scroll{
+  flex:0 1 auto!important;min-height:0!important;max-height:42dvh!important;
+  overflow-y:auto!important;overscroll-behavior:contain!important;
+  -webkit-overflow-scrolling:touch!important;padding:0 1px 8px!important;
+}
+.order-detail-scroll .order-detail-summary{margin-top:8px!important}
+.order-detail-scroll .order-detail-actions{padding-bottom:4px!important}
+.order-chat-first .order-detail-chat{
+  display:flex!important;flex:1 1 0!important;flex-direction:column!important;
+  min-height:180px!important;max-height:none!important;overflow:hidden!important;
+  margin:8px 0 0!important;
+}
+.order-chat-first .order-chat-messages{
+  flex:1 1 auto!important;min-height:0!important;max-height:none!important;
+  overflow-y:auto!important;overscroll-behavior:contain!important;
+  -webkit-overflow-scrolling:touch!important;touch-action:pan-y!important;
+}
+.order-chat-first .order-chat-compose{flex:0 0 auto!important}
+.order-chat-first .order-detail-disclaimer{flex:0 0 auto!important;margin:8px 0 0!important}
+.order-chat-first .rating-sent{display:none!important}
+@media(max-width:600px){
+ .order-detail-backdrop .zenvex-order-detail.order-chat-first{width:100%!important;padding-inline:12px!important}
+ .order-detail-scroll{max-height:38dvh!important}
+ .order-chat-first .order-detail-chat{min-height:190px!important}
+}
