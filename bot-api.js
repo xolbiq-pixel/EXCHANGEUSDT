@@ -520,7 +520,11 @@ function send(res, status, data) {
   res.end(JSON.stringify(data))
 }
 function safeNumber(value) {
-  const n = Number(value)
+  const raw = typeof value === 'number' ? String(value) : String(value ?? '').trim()
+  // All wallet, P2P and price amounts are stored as NUMERIC(...,6).
+  // Reject excess precision before PostgreSQL silently rounds the value.
+  if (!/^\\d+(?:\\.\\d{1,6})?$/.test(raw)) throw new Error('INVALID_AMOUNT_PRECISION')
+  const n = Number(raw)
   if (!Number.isFinite(n) || n <= 0) throw new Error('INVALID_AMOUNT')
   return n
 }
