@@ -179,8 +179,12 @@ function App() {
   }
   const openNotifications=async()=>{
     setNotificationsOpen(true);setNotificationsLoading(true)
-    try{await loadNotifications()}
-    catch(error:any){showNotice('Не удалось загрузить уведомления: '+(error.message||'ошибка'))}
+    try{
+      await loadNotifications()
+      const r=await apiRequest('/api/notifications/read','POST',{})
+      setNotifications(items=>items.map(n=>({...n,read_at:n.read_at||new Date().toISOString()})))
+      setNotificationsUnread(Number(r.unread_count||0))
+    }catch(error:any){showNotice('Не удалось обновить уведомления: '+(error.message||'ошибка'))}
     finally{setNotificationsLoading(false)}
   }
   const markNotificationRead=async(id:number)=>{
@@ -873,7 +877,7 @@ function App() {
     </section></div>,document.body)}
     {selectedOrder&&<div className="zenvex-modal-backdrop order-detail-backdrop" onClick={()=>setSelectedOrder(null)}><section className="zenvex-order-detail order-chat-first" onClick={e=>e.stopPropagation()}>
       <div className="order-chat-topbar"><div className="order-chat-order-heading"><small>ZENVEX · P2P ORDER</small><b>Ордер №{selectedOrder.id}</b><em>{selectedOrder.status==='created'?'Ожидает принятия':selectedOrder.status==='accepted'?'Ожидает оплаты':selectedOrder.status==='paid'?(selectedOrder.cancel_requested_at?'Запрос отмены':'Ожидает перевода'):selectedOrder.status==='completed'?'Завершён':selectedOrder.status==='cancelled'?'Отменён':'Апелляция'}</em></div><button className="zenvex-modal-close order-chat-close" onClick={()=>setSelectedOrder(null)} aria-label="Закрыть"><X size={18}/></button></div>
-      <div className="order-detail-scroll order-bybit-summary">
+      <div className={"order-detail-scroll order-bybit-summary "+(orderDetailsExpanded?"is-expanded":"")}>
         <div className="order-bybit-card">
           <div className="order-bybit-card-head"><div><b>{selectedOrder.status==='completed'?'Сделка завершена':selectedOrder.status==='cancelled'?'Ордер отменён':selectedOrder.status==='disputed'?'Открыта апелляция':'Ордер активен'}</b><small>Ордер №{selectedOrder.id}</small></div><button type="button" onClick={()=>setOrderDetailsExpanded(v=>!v)}>{orderDetailsExpanded?'Свернуть':'Подробнее'} <ChevronRight size={16}/></button></div>
           <div className="order-bybit-side">{selectedOrder.buyer_id===authUser?.id?'Покупка':'Продажа'} USDT/RUB</div>
