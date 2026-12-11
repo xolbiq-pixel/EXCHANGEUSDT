@@ -34,8 +34,8 @@ test('reads solidified transaction receipt and head only from fixed SolidityNode
   const mock = mockFetch();
   const result = await verifyTronWithdrawalWithProvider({
     txid: TXID, expectedAddress: ADDRESS, expectedAmountAtomic: AMOUNT,
-    apiKey: 'test-api-key-123'
-  }, mock.fetchImpl);
+    apiKey: 'test-api-key-123', fetchImpl: mock.fetchImpl
+  });
   assert.equal(result.verified, true);
   assert.equal(result.confirmations, 20);
   assert.equal(result.source, 'TRONGRID_SOLIDITY');
