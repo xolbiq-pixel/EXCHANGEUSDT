@@ -663,7 +663,7 @@ function App() {
       <button type="submit" className="primary-button" disabled={walletBusy}>{walletBusy?'Выполняем…':walletAction==='withdraw'?(walletLedgerMode?'Создать заявку на вывод':'Проверить тестовый вывод'):'Перевести USDT'} <ArrowRight size={16}/></button>
       
       </form>}
-      {walletAction!=='deposit'&&<p className="order-detail-disclaimer">{walletAction==='transfer'?'Внутренний перевод работает только с тестовым балансом ZENVEX.':{walletLedgerMode?'Заявка резервирует средства и ожидает ручного рассмотрения. Отправка транзакции пока отключена.':'Списание тестового баланса выполняется без отправки транзакции в TRON.'}}</p>}
+      {walletAction!=='deposit'&&<p className="order-detail-disclaimer">{walletAction==='transfer'?'Внутренний перевод работает только с тестовым балансом ZENVEX.':walletLedgerMode?'Заявка резервирует средства и ожидает ручного рассмотрения. Отправка транзакции пока отключена.':'Списание тестового баланса выполняется без отправки транзакции в TRON.'}</p>}
     </section>
   </section>
   const renderExchange = () => {
