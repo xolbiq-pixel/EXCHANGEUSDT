@@ -1187,12 +1187,15 @@ async function route(req, res) {
         if (!found.rowCount) { await client.query('ROLLBACK'); return send(res,404,{ok:false,code:'ORDER_NOT_FOUND'}) }
         const order = found.rows[0]
         if (order.status !== 'disputed') { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'ORDER_NOT_ON_APPEAL'}) }
-        if (order.escrow_status !== 'held' || Number(order.escrow_amount) < Number(order.amount) || Number(order.escrow_amount) <= 0) {
+        const postCompletionAppeal=order.appeal_previous_status==='completed'
+        if (!postCompletionAppeal && (order.escrow_status !== 'held' || Number(order.escrow_amount) < Number(order.amount) || Number(order.escrow_amount) <= 0)) {
           await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'ESCROW_NOT_HELD'})
         }
         const amount = Number(order.escrow_amount)
-        let fee = 0, finalStatus = 'cancelled', message = ''
-        if (winner === 'buyer') {
+        let fee = 0, finalStatus = postCompletionAppeal?'completed':'cancelled', message = ''
+        if(postCompletionAppeal) {
+          message='Апелляция по уже завершённой сделке рассмотрена главным администратором в пользу '+(winner==='buyer'?'покупателя':'продавца')+'. Средства были распределены при завершении сделки и автоматически не перемещались повторно; решение и материалы сохранены в истории ордера.'
+        } else if (winner === 'buyer') {
           if(order.escrow_provider==='ledger_v1') {
             fee=await settleLedgerP2POrder(client,order);
           } else {
@@ -1219,7 +1222,7 @@ async function route(req, res) {
           await client.query("UPDATE ex24_offers SET available_amount=available_amount+$1,status=CASE WHEN deleted_at IS NULL THEN 'active' ELSE status END,updated_at=now() WHERE id=$2",[order.amount,order.offer_id])
           message = 'Апелляция рассмотрена главным администратором в пользу продавца. Зарезервированные USDT возвращены продавцу, объявление восстановлено.'
         }
-        await client.query("UPDATE ex24_orders SET status=$2,escrow_status=$3,fee_amount=$4,appeal_previous_status=NULL,appeal_opened_by=NULL,cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1",[order.id,finalStatus,winner==='buyer'?'released':'refunded',fee])
+        await client.query("UPDATE ex24_orders SET status=$2,escrow_status=CASE WHEN $5 THEN escrow_status ELSE $3 END,fee_amount=CASE WHEN $5 THEN fee_amount ELSE $4 END,appeal_previous_status=NULL,appeal_opened_by=NULL,cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1",[order.id,finalStatus,winner==='buyer'?'released':'refunded',fee,postCompletionAppeal])
         await client.query('INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)',[order.id,user.id,message])
         await client.query('INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,$2,$3,$4)',[user.id,'appeal_resolved',String(order.id),JSON.stringify({winner,amount,fee,status:finalStatus,buyer_id:order.buyer_id,seller_id:order.seller_id})])
         await client.query('COMMIT')
@@ -1247,10 +1250,12 @@ async function route(req, res) {
         if(!found.rowCount){await client.query('ROLLBACK');return send(res,404,{ok:false,code:'ORDER_NOT_FOUND'})}
         const order=found.rows[0]
         if(order.status!=='disputed'){await client.query('ROLLBACK');return send(res,409,{ok:false,code:'ORDER_NOT_ON_APPEAL'})}
-        if(order.escrow_status!=='held'||Number(order.escrow_amount)<Number(order.amount)||Number(order.escrow_amount)<=0){await client.query('ROLLBACK');return send(res,409,{ok:false,code:'ESCROW_NOT_HELD'})}
-        const restoredStatus=['created','accepted','paid'].includes(order.appeal_previous_status)?order.appeal_previous_status:'accepted'
+        const postCompletionAppeal=order.appeal_previous_status==='completed'
+        if(!postCompletionAppeal&&(order.escrow_status!=='held'||Number(order.escrow_amount)<Number(order.amount)||Number(order.escrow_amount)<=0)){await client.query('ROLLBACK');return send(res,409,{ok:false,code:'ESCROW_NOT_HELD'})}
+        const restoredStatus=postCompletionAppeal?'completed':(['created','accepted','paid'].includes(order.appeal_previous_status)?order.appeal_previous_status:'accepted')
         const updated=await client.query("UPDATE ex24_orders SET status=$2,appeal_previous_status=NULL,cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1 RETURNING *",[order.id,restoredStatus])
-        await client.query('INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)',[order.id,user.id,'Главный администратор вернул ордер в работу после рассмотрения апелляции. Резерв USDT остаётся замороженным.'])
+        const resumeMessage=postCompletionAppeal?'Главный администратор закрыл рассмотрение апелляции по завершённой сделке. Статус завершения и распределение средств сохранены.':'Главный администратор вернул ордер в работу после рассмотрения апелляции. Резерв USDT остаётся замороженным.'
+        await client.query('INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)',[order.id,user.id,resumeMessage])
         await client.query('INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,$2,$3,$4)',[user.id,'appeal_resumed',String(order.id),JSON.stringify({escrow_status:order.escrow_status,escrow_amount:order.escrow_amount})])
         await client.query('COMMIT')
         for(const recipientId of [order.buyer_id,order.seller_id]){try{await telegram('sendMessage',{chat_id:recipientId,text:'↩️ Ордер №'+order.id+' возвращён главным администратором в работу. Открой чат сделки для продолжения.',reply_markup:{inline_keyboard:[[{text:'Открыть ордер',web_app:{url:APP_URL+'?order_id='+order.id}}]]}})}catch(error){console.warn('APPEAL_RESUME_NOTIFY_FAILED',recipientId,error.message)}}
