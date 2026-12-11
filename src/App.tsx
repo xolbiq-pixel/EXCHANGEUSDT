@@ -456,6 +456,7 @@ function App() {
     const usdt=Number((rub/price).toFixed(6))
     const epsilon=0.000001
     if(!Number.isFinite(rub)||rub<=0||rub<minRub-0.01||rub>maxRub+0.01||!Number.isFinite(usdt)||usdt<=0||usdt>Number(orderOffer.available_amount)+epsilon){showNotice('Сумма должна быть в пределах '+money(minRub)+'–'+money(maxRub)+' ₽');return}
+    if(orderOffer.side==='buy' && usdt>walletBalance+epsilon){showNotice('Недостаточно USDT. Доступно: '+money(walletBalance,6)+' USDT');return}
     setOrderSubmitting(true)
     try {
       const createdResult=await apiRequest('/api/orders','POST',{offer_id:orderOffer.id,amount:usdt})
@@ -481,9 +482,11 @@ function App() {
     finally{setOrderSubmitting(false)}
   }
   const publishOffer = async () => {
-    const price=Number(offerPrice.replace(',','.')), minRub=Number(offerMin.replace(',','.')), maxRub=Number(offerMax.replace(',','.')), availableRub=Number(offerAvailable.replace(',','.'))
-    if (![price,minRub,maxRub,availableRub].every(n=>Number.isFinite(n)&&n>0) || maxRub<minRub || availableRub<minRub) { showNotice('Проверь курс, RUB-лимиты и доступный объём'); return }
-    const min=Number((minRub/price).toFixed(6)), max=Number((maxRub/price).toFixed(6)), available=Number((availableRub/price).toFixed(6))
+    const price=Number(offerPrice.replace(',','.')), minRub=Number(offerMin.replace(',','.')), maxRub=Number(offerMax.replace(',','.')), available=Number(offerAvailable.replace(',','.'))
+    if (![price,minRub,maxRub,available].every(n=>Number.isFinite(n)&&n>0) || maxRub<minRub) { showNotice('Проверь курс, RUB-лимиты и объём USDT'); return }
+    const min=Number((minRub/price).toFixed(6)), max=Number((maxRub/price).toFixed(6))
+    if (available < min || available > max) { showNotice('Объём USDT должен быть не меньше минимального и не больше максимального лимита'); return }
+    if (offerSide==='sell' && available>walletBalance+0.000001) { showNotice('Недостаточно USDT для объявления. Доступно: '+money(walletBalance,6)+' USDT'); return }
     if(min<=0||max<min||available<min){showNotice('После пересчёта по курсу лимиты должны быть не меньше 0,01 USDT');return}
     try {
       const payload = { side: offerSide, price, min_amount:min, max_amount:max, available_amount:available, payment_methods: [], terms: offerTerms }
@@ -501,7 +504,7 @@ function App() {
     setOfferPrice(String(offer.price))
     setOfferMin(String(Number(offer.min_amount)*Number(offer.price)))
     setOfferMax(String(Number(offer.max_amount)*Number(offer.price)))
-    setOfferAvailable(String(Number(offer.available_amount)*Number(offer.price)))
+    setOfferAvailable(String(offer.available_amount))
     setOfferTerms(offer.terms||'')
     setOfferComposerOpen(true)
   }
@@ -739,7 +742,7 @@ function App() {
         <div className="p2p-side-switch"><button className={offerSide==='buy'?'active':''} onClick={()=>setOfferSide('buy')}>Покупаю USDT</button><button className={offerSide==='sell'?'active':''} onClick={()=>setOfferSide('sell')}>Продаю USDT</button></div>
         <label>Цена за 1 USDT · RUB</label><input className="market-input" value={offerPrice} onChange={e=>setOfferPrice(e.target.value)} inputMode="decimal" placeholder="Укажи свой курс"/>
         <div className="offer-form-grid"><div><label>Мин. сумма · RUB</label><input className="market-input" value={offerMin} onChange={e=>setOfferMin(e.target.value)} inputMode="decimal" placeholder="Минимум ₽"/><small className="amount-convert-hint">≈ {Number(offerPrice)>0&&Number(offerMin)>0?money(Number(offerMin.replace(',','.'))/Number(offerPrice))+' USDT':'— USDT'}</small></div><div><label>Макс. сумма · RUB</label><input className="market-input" value={offerMax} onChange={e=>setOfferMax(e.target.value)} inputMode="decimal" placeholder="Максимум ₽"/><small className="amount-convert-hint">≈ {Number(offerPrice)>0&&Number(offerMax)>0?money(Number(offerMax.replace(',','.'))/Number(offerPrice))+' USDT':'— USDT'}</small></div></div>
-        <label>Объём объявления · RUB</label><input className="market-input" value={offerAvailable} onChange={e=>setOfferAvailable(e.target.value)} inputMode="decimal" placeholder="Сколько рублей доступно"/><small className="amount-convert-hint">Объём в USDT: {Number(offerPrice)>0&&Number(offerAvailable)>0?money(Number(offerAvailable.replace(',','.'))/Number(offerPrice))+' USDT':'—'}</small>
+        <label>Объём объявления · USDT</label><input className="market-input" value={offerAvailable} onChange={e=>setOfferAvailable(e.target.value)} inputMode="decimal" placeholder="Например, 100 USDT"/><small className="amount-convert-hint">Доступный баланс: {money(walletBalance,6)} USDT{offerSide==='sell'?' · объём продажи не может превышать баланс':''}</small>
         <label>Условия сделки</label><textarea className="market-input" rows={3} value={offerTerms} onChange={e=>setOfferTerms(e.target.value)} placeholder="Опиши условия обмена и важные детали"/>
         <div className="offer-form-actions"><button className="primary-button" onClick={publishOffer}>{editingOfferId?'Сохранить изменения':'Опубликовать объявление'} <ArrowRight size={16}/></button>{editingOfferId&&<button className="secondary-button" onClick={cancelOfferEdit}>Отмена</button>}</div>
       </div>
@@ -830,7 +833,7 @@ function App() {
         {selectedOrder.status==='created'&&selectedOrder.seller_id===authUser?.id&&<button className="order-action-primary" disabled={orderActionBusy} onClick={()=>performOrderAction('accept')}>Принять ордер</button>}
         {selectedOrder.status==='accepted'&&selectedOrder.buyer_id===authUser?.id&&<button className="order-action-primary" disabled={orderActionBusy} onClick={()=>performOrderAction('mark_paid')}>Я отправил оплату</button>}
         {selectedOrder.status==='paid'&&!selectedOrder.cancel_requested_at&&selectedOrder.seller_id===authUser?.id&&<button className="order-action-primary" disabled={orderActionBusy} onClick={()=>performOrderAction('complete')}>Подтвердить получение RUB</button>}
-        {selectedOrder.status==='completed'&&!selectedOrder.rated_by_me&&<button className="order-action-primary" onClick={()=>{openRatingModal(selectedOrder)}}>Оставить отзыв о контрагенте ★</button>}{selectedOrder.status==='completed'&&selectedOrder.rated_by_me&&<p className="rating-sent">Ты уже оставил отзыв по этому ордеру ✓</p>}
+        {selectedOrder.status==='completed'&&!selectedOrder.rated_by_me&&<button className="order-action-primary" onClick={()=>{openRatingModal(selectedOrder)}}>Оставить отзыв о контрагенте ★</button>}{selectedOrder.status==='completed'&&selectedOrder.rated_by_me&&<div className="rating-sent"><Check size={17}/><span><b>Отзыв отправлен</b><small>Ты уже оценил контрагента по этой сделке</small></span></div>}
         {['created','accepted'].includes(selectedOrder.status)&&selectedOrder.buyer_id===authUser?.id&&!selectedOrder.cancel_requested_at&&<button className="order-action-danger" disabled={orderActionBusy} onClick={()=>performOrderAction('cancel')}>Отменить ордер</button>}
         {['accepted','paid'].includes(selectedOrder.status)&&!selectedOrder.cancel_requested_at&&<button className="order-action-danger" disabled={orderActionBusy} onClick={()=>performOrderAction('cancel_request')}>Предложить отмену ордера</button>}
         {['accepted','paid'].includes(selectedOrder.status)&&selectedOrder.cancel_requested_at&&<div className="order-detail-timeline"><b>{selectedOrder.cancel_requested_by===authUser?.id?'Запрос на отмену отправлен':'Контрагент запросил отмену'}</b><p>{selectedOrder.cancel_requested_by===authUser?.id?'Ожидаем ответ второй стороны.':'Подтверди отмену, если согласен, или отклони запрос — тогда сделка продолжится.'}</p><p><strong>Автоотмена через {(()=>{const left=Math.max(0,new Date(selectedOrder.cancel_request_expires_at||'').getTime()-orderClockNow);const h=Math.floor(left/3600000),m=Math.floor((left%3600000)/60000),s=Math.floor((left%60000)/1000);return h+'ч '+m+'м '+s+'с'})()}</strong></p>{selectedOrder.cancel_requested_by!==authUser?.id&&<div className="order-detail-actions"><button className="order-action-primary" disabled={orderActionBusy} onClick={()=>performOrderAction('cancel_approve')}>Принять отмену</button><button className="order-action-quiet" disabled={orderActionBusy} onClick={()=>performOrderAction('cancel_reject')}>Отказаться от отмены</button></div>}</div>}
