@@ -543,7 +543,7 @@ function App() {
     if(!selectedOrder || orderActionBusy) return
     if(action==='appeal'&&!confirmed){setAppealConfirmOpen(true);return}
     const prompts:Record<string,string>={accept:'Принять этот P2P-ордер?',mark_paid:'Подтверждаешь, что отправил оплату продавцу?',complete:'Подтверждаешь получение оплаты от покупателя и завершение сделки?',cancel:'Отменить этот ордер?',cancel_request:'Отправить запрос на отмену? До отметки оплаты у контрагента будет 24 часа на ответ. После отметки оплаты отмена доступна только через апелляцию.',cancel_approve:'Подтвердить отмену ордера?',cancel_reject:'Отклонить запрос? Сделка продолжится.',appeal:'Открыть апелляцию по этому ордеру?',appeal_close:'Закрыть свою апелляцию? Статус завершённой сделки будет сохранён.'}
-    if(!window.confirm(prompts[action])) return
+    if(action!=='appeal'&&!window.confirm(prompts[action])) return
     setOrderActionBusy(true)
     try {
       const r=await apiRequest('/api/orders/'+selectedOrder.id+'/action','POST',{action})
