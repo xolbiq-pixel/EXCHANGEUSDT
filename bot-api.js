@@ -1692,7 +1692,7 @@ const server = http.createServer((req,res) => { void route(req,res) })
 server.listen(PORT, '0.0.0.0', async () => {
   console.log(`EX24 Telegram API listening on ${PORT}`)
   if (pool) {
-    try { await pool.query(schema); console.log('EX24_DATABASE_READY'); startTronAutoScanner() }
+    try { await pool.query(schema); if (TEST_MODE) { const repaired = await pool.query("UPDATE ex24_offers SET max_amount=available_amount,updated_at=now() WHERE side='sell' AND status='active' AND deleted_at IS NULL AND max_amount>available_amount RETURNING id"); if (repaired.rowCount) console.log('TEST_MODE_OFFER_LIMITS_REPAIRED',repaired.rowCount) } console.log('EX24_DATABASE_READY'); startTronAutoScanner() }
     catch (error) { console.error('EX24_DATABASE_INIT_FAILED', error.message) }
   } else console.warn('DATABASE_URL missing; persistent API routes disabled')
   try {
