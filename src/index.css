@@ -3369,3 +3369,180 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   .home-wallet-actions .p2p-wallet-button.transfer b{font-size:13px!important}
   .home-wallet-actions .p2p-wallet-button.transfer small{font-size:10px!important}
 }
+
+
+/* ZENVEX UI refinement — one restrained navy/cyan design system */
+:root{
+  color-scheme:dark;
+  --bg:#07111d!important;--panel:#0d1b2b!important;--panel2:#11243a!important;
+  --line:#203d57!important;--purple:#55c9f5!important;--violet:#168bff!important;
+  --cyan:#70ddff!important;--text:#f2f7fc!important;--muted:#91a8bf!important;
+}
+html,body,#root{background:#07111d!important;color:#f2f7fc!important}
+.app-shell{
+  background:radial-gradient(ellipse at 82% 0%,#087bff18,transparent 34%),linear-gradient(180deg,#0a1726 0%,#081321 55%,#07111d 100%)!important;
+}
+.app-shell:before{opacity:.08!important}
+.topbar{border-color:#1b344b!important}
+.section-kicker,.eyebrow,.home-quick-label{color:#70d7f8!important}
+.page-heading h1,.page-heading h2,.home-section-head h2{letter-spacing:-.035em!important}
+.page-heading p,.section-subtitle{color:#9bb0c4!important}
+
+/* Wallet: compact hierarchy, clean balance and predictable action grid */
+.home-wallet-card{
+  margin:12px 0 18px!important;padding:18px!important;border:1px solid #244967!important;
+  border-radius:22px!important;background:linear-gradient(155deg,#102941 0%,#0d2034 52%,#0b192a 100%)!important;
+  box-shadow:0 14px 34px #0004,inset 0 1px #d8f4ff0b!important;
+}
+.home-wallet-top{margin:0 0 15px!important}
+.home-wallet-top h2{margin:5px 0 0!important;font-size:clamp(23px,6vw,29px)!important;letter-spacing:-.045em!important}
+.home-wallet-balance{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;
+  min-height:130px!important;margin:0 0 14px!important;padding:18px!important;
+  border:1px solid #244662!important;border-radius:18px!important;
+  background:linear-gradient(125deg,#0b1c2e,#102b43)!important;box-shadow:none!important;
+}
+.home-wallet-balance>div:first-child{min-width:0!important}
+.home-wallet-balance small,.home-wallet-stats small{
+  display:block!important;margin-bottom:8px!important;color:#91abc4!important;
+  font-size:10px!important;font-weight:800!important;letter-spacing:.13em!important;
+}
+.home-wallet-balance strong{display:block!important;font-size:clamp(31px,8vw,42px)!important;line-height:1.05!important;letter-spacing:-.055em!important}
+.home-wallet-balance strong em{color:#69d7ff!important;font-size:.48em!important;font-style:normal!important;letter-spacing:0!important}
+.home-wallet-balance>div:first-child>span{display:block!important;margin-top:8px!important;color:#8fa9c1!important;font-size:11px!important;line-height:1.4!important}
+.home-wallet-token{flex:0 0 54px!important;width:54px!important;height:54px!important}
+.home-wallet-token svg{width:100%!important;height:100%!important}
+.home-wallet-stats{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;margin:0 0 14px!important}
+.home-wallet-stats>div{
+  min-width:0!important;min-height:82px!important;padding:13px!important;border:1px solid #24415c!important;
+  border-radius:15px!important;background:#0b1b2b!important;box-shadow:none!important;
+}
+.home-wallet-stats small{margin-bottom:7px!important;font-size:9px!important}
+.home-wallet-stats b{display:block!important;color:#f0f7ff!important;font-size:clamp(15px,4vw,19px)!important;line-height:1.25!important;overflow-wrap:anywhere!important}
+.home-wallet-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;margin:0!important}
+.home-wallet-actions .p2p-wallet-button{
+  display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;
+  min-width:0!important;min-height:76px!important;padding:12px!important;border:1px solid #28516e!important;
+  border-radius:15px!important;background:linear-gradient(145deg,#142f47,#0e2236)!important;
+  color:#eaf7ff!important;box-shadow:none!important;text-align:left!important;
+}
+.home-wallet-actions .p2p-wallet-button>svg:first-child{flex:0 0 21px!important;width:21px!important;color:#72d9ff!important}
+.home-wallet-actions .p2p-wallet-button>span{display:flex!important;flex:1!important;min-width:0!important;flex-direction:column!important;gap:4px!important}
+.home-wallet-actions .p2p-wallet-button b{font-size:14px!important;line-height:1.2!important}
+.home-wallet-actions .p2p-wallet-button small{color:#9cb7cd!important;font-size:10px!important;line-height:1.3!important}
+.home-wallet-actions .p2p-wallet-button>svg:last-child{flex:0 0 15px!important;width:15px!important;color:#80cce9!important}
+.home-wallet-actions .p2p-wallet-button.transfer{
+  grid-column:1/-1!important;min-height:68px!important;padding:13px 15px!important;
+  border-color:#28749a!important;background:linear-gradient(110deg,#124362,#102b43 72%,#102238)!important;
+}
+.home-wallet-foot{
+  display:flex!important;align-items:center!important;gap:8px!important;margin-top:14px!important;padding-top:12px!important;
+  border-top:1px solid #24415a!important;color:#91a9bf!important;font-size:10px!important;line-height:1.4!important;
+}
+.home-wallet-foot svg{flex:0 0 16px!important;color:#65d5fa!important}
+.wallet-ledger-history{margin:14px 0!important;padding:13px!important;border:1px solid #24415a!important;border-radius:15px!important;background:#0b1b2b!important}
+.wallet-ledger-heading{display:flex!important;justify-content:space-between!important;gap:8px!important;flex-wrap:wrap!important;margin-bottom:9px!important}
+.wallet-ledger-heading b{font-size:13px!important}.wallet-ledger-heading span{color:#8fa8bf!important;font-size:10px!important}
+.wallet-ledger-row{padding:10px 0!important;border-top:1px solid #1d344a!important}
+.wallet-ledger-row b{font-size:11px!important}.wallet-ledger-row small{color:#8fa8bf!important;font-size:9px!important}
+.wallet-action-page-card{
+  padding:20px!important;border:1px solid #244967!important;border-radius:21px!important;
+  background:linear-gradient(155deg,#102941,#0b1b2c)!important;box-shadow:0 14px 34px #0004!important;
+}
+.wallet-action-page-card h2{margin:10px 0 5px!important;font-size:25px!important;letter-spacing:-.04em!important}
+.wallet-demo-alert,.wallet-instruction,.wallet-network-row,.order-amount-rate{
+  border-color:#24445e!important;border-radius:13px!important;background:#0b1b2b!important;color:#eaf5ff!important;
+}
+.wallet-demo-alert{padding:13px!important}
+.wallet-demo-alert small,.wallet-instruction span{color:#9bb1c6!important;line-height:1.5!important}
+.wallet-action-form{gap:11px!important}
+.wallet-action-form .primary-button{width:100%!important;min-height:48px!important}
+
+/* Consistent surfaces across market, orders, referrals, profile and forms */
+.p2p-ad-card,.staff-offer-row,.bybit-order,.bybit-order-row,.bybit-maker-card,
+.trade-offer-row,.referral-link-card,.referral-progress-card,.referral-rules-card,
+.referral-person-card,.clean-form-card,.clean-empty,.profile-hero,.profile-rank-card,
+.profile-kpi-grid>div,.profile-menu-list,.official-bot-card,.admin-panel,
+.support-panel,.order-list,.menu-card,.inline-panel,.summary-card,.partner-progress,
+.order-ads-management,.p2p-trust-panel,.p2p-benefits-panel{
+  border:1px solid #203c55!important;border-radius:17px!important;
+  background:linear-gradient(145deg,#102238 0%,#0c1928 100%)!important;
+  box-shadow:0 9px 24px #0003,inset 0 1px #d7efff08!important;
+}
+.p2p-ad-price b,.trade-offer-rate b,.referral-link-card>b,.referral-progress-count,
+.profile-kpi-grid small,.referral-metrics small{color:#75d8ff!important}
+.p2p-ad-terms,.bybit-maker-terms,.offer-terms-visible,.wallet-instruction{
+  border-color:#244967!important;background:#0d2033!important;
+}
+.p2p-ad-card:has(.staff-admin),.p2p-ad-card:has(.staff-operator){box-shadow:0 9px 24px #0003!important}
+.p2p-ad-card:has(.staff-admin){border-left:3px solid #a68aff!important}
+.p2p-ad-card:has(.staff-operator){border-left:3px solid #5bd8ee!important}
+.primary-button,.offer-form-actions .primary-button,.p2p-home-offer>button,
+.bybit-maker-bottom>button,.buy-ad,.offer-create-button,.trade-take-button{
+  border:1px solid #4bbce9!important;border-radius:12px!important;
+  background:linear-gradient(110deg,#168bca,#0874b5)!important;
+  color:#fff!important;box-shadow:0 6px 17px #087bba2b!important;
+}
+.secondary-button,.offer-management-actions button,.offer-management-actions select,
+.bybit-maker-top>.profile-name-link{
+  border:1px solid #294c68!important;border-radius:12px!important;
+  background:#12283d!important;color:#cce9fa!important;
+}
+.market-input,.market-search-input,.market-amount-field>div,
+input,textarea,select{
+  border-color:#294760!important;background:#091827!important;color:#f2f7fc!important;
+}
+.market-input:focus,.market-search-input:focus,input:focus,textarea:focus,select:focus{
+  border-color:#52c9f3!important;box-shadow:0 0 0 3px #168bff1c!important;outline:none!important;
+}
+.orders-tabs,.p2p-market-tabs,.p2p-side-switch,.orders-subfilters,.order-state{
+  border-color:#24445e!important;border-radius:13px!important;background:#0b1b2b!important;
+}
+.orders-tabs button.active,.p2p-market-tabs button.active,.p2p-side-switch button.active{
+  border-color:#42bce9!important;border-radius:10px!important;background:#12618e!important;color:#fff!important;box-shadow:none!important;
+}
+.bottom-nav{border-color:#1d3850!important;background:#081421f5!important;box-shadow:0 -8px 26px #0007!important}
+.bottom-nav button{color:#8299b0!important;font-size:10px!important}
+.bottom-nav button.active{color:#69d6fa!important}
+.bottom-nav button.active svg{filter:drop-shadow(0 0 6px #168bff66)!important;transform:translateY(-1px)!important;animation:none!important}
+.icon-button{border-color:#27445e!important;background:#12263a!important;color:#8bdfff!important}
+.notification-panel,.zenvex-profile-modal,.zenvex-badge-modal,.zenvex-order-detail,
+.zenvex-order-amount-modal,.support-modal,.offer-delete-dialog{
+  border-color:#284966!important;background:linear-gradient(155deg,#10263c,#0a1727)!important;color:#f2f7fc!important;
+}
+.notification-panel>header,.notification-filters,.notification-panel>footer,
+.order-chat-first .order-chat-topbar,.order-chat-first .order-chat-heading{
+  border-color:#203c55!important;background:#0d1d2e!important;
+}
+.notification-item{border-color:#1d344a!important}
+.notification-item.unread{background:#168bff12!important}
+.notification-symbol{border-color:#285674!important;background:#102a40!important;color:#7bdcff!important}
+.notification-dot{background:#61d6fa!important;box-shadow:0 0 9px #61d6fa!important}
+.toast-panel{border-color:#2b6687!important;background:#10283b!important;color:#f2faff!important}
+.order-bybit-card,.order-chat-first .order-detail-chat,.order-chat-first .order-chat-compose,
+.order-bybit-expanded .order-detail-participants,.order-bybit-expanded .order-detail-timeline{
+  border-color:#25445f!important;background:#0d1c2c!important;color:#f2f7fc!important;
+}
+.order-chat-first .order-chat-compose input{border-color:#294760!important;background:#102238!important}
+.order-chat-first .order-chat-compose button{background:#12618e!important;color:white!important}
+.p2p-home-hero{border-color:#244967!important;background:linear-gradient(145deg,#102941,#0b1b2c)!important}
+.p2p-home-hero:before{opacity:.45!important}
+.p2p-clean-title h1 em{color:#72d8fa!important}
+.p2p-clean-kicker,.p2p-clean-overline,.p2p-clean-network{color:#74d7f8!important}
+.p2p-trust-icon,.shortcut-icon,.referral-rules-icon{border-color:#285674!important;background:#102b40!important;color:#79dcff!important}
+.trade-avatar,.referral-person-avatar{border-color:#285674!important;background:linear-gradient(145deg,#1c5275,#10263b)!important;color:#eafaff!important}
+.referral-person-status.is-active{border-color:#286b59!important;background:#102a25!important;color:#83e5c4!important}
+.referral-person-status{border-color:#59434a!important;background:#281a20!important;color:#f2a6b0!important}
+@media(max-width:430px){
+  .home-wallet-card{padding:15px!important;border-radius:19px!important}
+  .home-wallet-balance{min-height:116px!important;padding:15px!important}
+  .home-wallet-stats>div{min-height:76px!important;padding:11px!important}
+  .home-wallet-actions{gap:8px!important}
+  .home-wallet-actions .p2p-wallet-button{min-height:72px!important;padding:10px!important;gap:8px!important}
+  .home-wallet-actions .p2p-wallet-button b{font-size:13px!important}
+  .home-wallet-actions .p2p-wallet-button small{font-size:9px!important}
+  .wallet-action-page-card{padding:16px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .brand-mark-svg,.home-wallet-card,.home-wallet-actions .p2p-wallet-button,.bottom-nav button.active svg{animation:none!important}
+}
