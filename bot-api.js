@@ -1226,7 +1226,10 @@ async function route(req, res) {
         await client.query('INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)',[order.id,user.id,message])
         await client.query('INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,$2,$3,$4)',[user.id,'appeal_resolved',String(order.id),JSON.stringify({winner,amount,fee,status:finalStatus,buyer_id:order.buyer_id,seller_id:order.seller_id})])
         await client.query('COMMIT')
-        recipients = [
+        recipients = postCompletionAppeal ? [
+          {id:order.buyer_id,text:'Апелляция по завершённому ордеру №'+order.id+' рассмотрена в пользу '+(winner==='buyer'?'покупателя':'продавца')+'. Статус сделки сохранён, повторного движения средств не было.'},
+          {id:order.seller_id,text:'Апелляция по завершённому ордеру №'+order.id+' рассмотрена в пользу '+(winner==='buyer'?'покупателя':'продавца')+'. Статус сделки сохранён, повторного движения средств не было.'}
+        ] : [
           {id:order.buyer_id,text:winner==='buyer'?'✅ Апелляция по ордеру №'+order.id+' решена в вашу пользу. Средства зачислены на ваш баланс.':'Апелляция по ордеру №'+order.id+' решена в пользу продавца. Зарезервированные средства возвращены продавцу.'},
           {id:order.seller_id,text:winner==='seller'?'✅ Апелляция по ордеру №'+order.id+' решена в вашу пользу. Зарезервированные USDT возвращены на ваш баланс.':'Апелляция по ордеру №'+order.id+' решена в пользу покупателя. Средства перечислены покупателю.'}
         ]
