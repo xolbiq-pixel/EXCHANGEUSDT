@@ -58,7 +58,7 @@ export function isValidTronAddress(address) {
  */
 export function validateWithdrawalRequest(input, limits = {}) {
   if (!input || typeof input !== 'object') throw new Error('WITHDRAWAL_REQUEST_INVALID');
-  if (input.network !== undefined && input.network !== 'TRON') throw new Error('WITHDRAWAL_NETWORK_UNSUPPORTED');
+  if (input.network !== 'TRON') throw new Error('WITHDRAWAL_NETWORK_UNSUPPORTED');
   if (!isValidTronAddress(input.address)) throw new Error('TRON_ADDRESS_INVALID');
 
   const amount = toAtomic(input.amount, 'AMOUNT');
@@ -68,7 +68,6 @@ export function validateWithdrawalRequest(input, limits = {}) {
   const max = toAtomic(limits.maxAmount ?? '1000000000', 'MAX_AMOUNT');
   if (amount < min) throw new Error('WITHDRAWAL_BELOW_MINIMUM');
   if (amount > max) throw new Error('WITHDRAWAL_ABOVE_MAXIMUM');
-  if (fee < 0n) throw new Error('NETWORK_FEE_INVALID');
   if (amount + fee > available) throw new Error('INSUFFICIENT_AVAILABLE_BALANCE');
 
   const key = String(input.idempotencyKey ?? '');
@@ -89,10 +88,16 @@ export function canTransitionWithdrawal(from, to) {
 }
 
 export function canBroadcastWithdrawal(withdrawal) {
-  return Boolean(withdrawal
-    && withdrawal.status === 'approved'
-    && Number.isSafeInteger(withdrawal.broadcastAttempts)
-    && withdrawal.broadcastAttempts === 0
-    && typeof withdrawal.idempotencyKey === 'string'
-    && /^[A-Za-z0-9._:-]{16,128}$/.test(withdrawal.idempotencyKey));
+  if (!withdrawal || withdrawal.status !== 'approved' ||
+      !Number.isSafeInteger(withdrawal.broadcastAttempts) || withdrawal.broadcastAttempts !== 0 ||
+      typeof withdrawal.idempotencyKey !== 'string' ||
+      !/^[A-Za-z0-9._:-]{16,128}$/.test(withdrawal.idempotencyKey) ||
+      !isValidTronAddress(withdrawal.address)) return false;
+  try {
+    const amount = toAtomic(withdrawal.amount, 'AMOUNT');
+    const fee = toAtomic(withdrawal.networkFee, 'NETWORK_FEE');
+    return amount > 0n && fee >= 0n;
+  } catch {
+    return false;
+  }
 }
