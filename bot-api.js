@@ -1301,16 +1301,27 @@ async function route(req, res) {
     if (req.method === 'POST' && offerStatusMatch) {
       const b = await readBody(req)
       if (!['active','paused','closed'].includes(b.status)) return send(res,400,{ok:false,code:'INVALID_STATUS'})
-      const updated = await pool.query('UPDATE ex24_offers SET status=$1 WHERE id=$2 AND owner_id=$3 RETURNING *',[b.status,offerStatusMatch[1],user.id])
-      if (!updated.rows.length) return send(res,404,{ok:false,code:'OFFER_NOT_FOUND_OR_NOT_OWNED'})
-      return send(res,200,{ok:true,offer:updated.rows[0]})
+      const client = await pool.connect()
+      try {
+        await client.query('BEGIN')
+        const found = await client.query('SELECT id,side,available_amount FROM ex24_offers WHERE id=$1 AND owner_id=$2 FOR UPDATE',[offerStatusMatch[1],user.id])
+        if (!found.rowCount) { await client.query('ROLLBACK'); return send(res,404,{ok:false,code:'OFFER_NOT_FOUND_OR_NOT_OWNED'}) }
+        if (b.status === 'active' && found.rows[0].side === 'sell') await assertSellOfferCapacity(client,user.id,Number(found.rows[0].available_amount),offerStatusMatch[1])
+        const updated = await client.query('UPDATE ex24_offers SET status=$1,updated_at=now() WHERE id=$2 AND owner_id=$3 RETURNING *',[b.status,offerStatusMatch[1],user.id])
+        await client.query('COMMIT')
+        return send(res,200,{ok:true,offer:updated.rows[0]})
+      } catch(error) {
+        await client.query('ROLLBACK')
+        if (error.message === 'INSUFFICIENT_OFFER_BALANCE') return send(res,409,{ok:false,code:error.message,message:'Нельзя активировать объявление: доступного баланса USDT недостаточно с учётом других активных объявлений.',available_balance:error.availableBalance,already_advertised:error.alreadyAdvertised,max_offer:error.maxOffer})
+        throw error
+      } finally { client.release() }
     }
     if (req.method === 'POST' && req.url === '/api/offers') {
       const b = await readBody(req)
       const side = b.side === 'buy' ? 'buy' : b.side === 'sell' ? 'sell' : null
       if (!side) return send(res, 400, { ok: false, code: 'INVALID_SIDE' })
       const price = safeNumber(b.price), min = safeNumber(b.min_amount), max = safeNumber(b.max_amount), available = safeNumber(b.available_amount)
-      if (max < min || available < min || available > max || available > 100000000) return send(res, 400, { ok: false, code: 'INVALID_LIMITS' })
+      if (max < min || available < min || available > 100000000) return send(res, 400, { ok: false, code: 'INVALID_LIMITS' })
       const client = await pool.connect()
       try {
         await client.query('BEGIN')
