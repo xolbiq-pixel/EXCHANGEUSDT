@@ -544,17 +544,29 @@ function send(res, status, data) {
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
   res.end(JSON.stringify(data))
 }
+function decimalToAtomic6(value, field = 'AMOUNT') {
+  const raw = typeof value === 'number' ? String(value) : String(value ?? '').trim()
+  if (!/^\\d+(?:\\.\\d{1,6})?$/.test(raw)) throw new Error(field + '_INVALID_PRECISION')
+  const [whole, fraction = ''] = raw.split('.')
+  return BigInt(whole) * 1000000n + BigInt((fraction + '000000').slice(0, 6))
+}
+function atomic6ToNumber(value) {
+  const atomic = BigInt(value)
+  const whole = atomic / 1000000n
+  const fraction = String(atomic % 1000000n).padStart(6, '0')
+  return Number(whole.toString() + '.' + fraction)
+}
 async function assertSellOfferCapacity(client, telegramId, available, excludeOfferId = null) {
   const ledgerMode = LEDGER_MODE
-  let balance = 0
+  let balanceAtomic = 0n
   if (ledgerMode) {
     await client.query('INSERT INTO ex24_ledger_accounts(telegram_id) VALUES($1) ON CONFLICT(telegram_id) DO NOTHING',[telegramId])
-    const account = await client.query('SELECT available FROM ex24_ledger_accounts WHERE telegram_id=$1 FOR UPDATE',[telegramId])
-    balance = Number(account.rows[0]?.available || 0)
+    const account = await client.query('SELECT available::text AS balance FROM ex24_ledger_accounts WHERE telegram_id=$1 FOR UPDATE',[telegramId])
+    balanceAtomic = decimalToAtomic6(account.rows[0]?.balance || '0')
   } else {
     await client.query('INSERT INTO ex24_wallet_accounts(telegram_id) VALUES($1) ON CONFLICT(telegram_id) DO NOTHING',[telegramId])
-    const account = await client.query('SELECT test_balance FROM ex24_wallet_accounts WHERE telegram_id=$1 FOR UPDATE',[telegramId])
-    balance = Number(account.rows[0]?.test_balance || 0)
+    const account = await client.query('SELECT test_balance::text AS balance FROM ex24_wallet_accounts WHERE telegram_id=$1 FOR UPDATE',[telegramId])
+    balanceAtomic = decimalToAtomic6(account.rows[0]?.balance || '0')
   }
   const params = [telegramId]
   let exclusion = ''
@@ -563,12 +575,14 @@ async function assertSellOfferCapacity(client, telegramId, available, excludeOff
     `SELECT COALESCE(SUM(available_amount),0)::text AS amount FROM ex24_offers
      WHERE owner_id=$1 AND side='sell' AND status='active' AND deleted_at IS NULL${exclusion}`, params
   )
-  const alreadyAdvertised = Number(commitments.rows[0]?.amount || 0)
-  if (available > Math.max(0, balance - alreadyAdvertised) + 0.000001) {
+  const advertisedAtomic = decimalToAtomic6(commitments.rows[0]?.amount || '0')
+  const requestedAtomic = decimalToAtomic6(available)
+  const maxAtomic = balanceAtomic > advertisedAtomic ? balanceAtomic - advertisedAtomic : 0n
+  if (requestedAtomic > maxAtomic) {
     const error = new Error('INSUFFICIENT_OFFER_BALANCE')
-    error.availableBalance = balance
-    error.alreadyAdvertised = alreadyAdvertised
-    error.maxOffer = Math.max(0, balance - alreadyAdvertised)
+    error.availableBalance = atomic6ToNumber(balanceAtomic)
+    error.alreadyAdvertised = atomic6ToNumber(advertisedAtomic)
+    error.maxOffer = atomic6ToNumber(maxAtomic)
     throw error
   }
 }
