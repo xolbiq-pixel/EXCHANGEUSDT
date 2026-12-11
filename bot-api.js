@@ -1233,7 +1233,7 @@ async function route(req, res) {
             const feeRecord = await client.query('INSERT INTO ex24_p2p_fees(order_id,amount) VALUES($1,$2) ON CONFLICT(order_id) DO NOTHING RETURNING id',[order.id,fee])
             if (!feeRecord.rowCount) { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'ORDER_FEE_ALREADY_POSTED'}) }
             await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.buyer_id,buyerCredit])
-            if (fee>0) await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[OWNER_ID,fee])
+            if (fee>0) { await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[OWNER_ID,fee]); await client.query("INSERT INTO ex24_wallet_transactions (telegram_id,kind,amount,note) VALUES ($1,'p2p_fee',$2,$3)",[OWNER_ID,fee,'Комиссия биржи за ордер №'+order.id]) }
   
           }
           finalStatus = 'completed'
@@ -1497,7 +1497,7 @@ async function route(req, res) {
             const feeRecord = await client.query('INSERT INTO ex24_p2p_fees(order_id,amount) VALUES($1,$2) ON CONFLICT (order_id) DO NOTHING RETURNING id',[order.id,fee])
             if (!feeRecord.rowCount) { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'ORDER_FEE_ALREADY_POSTED'}) }
             await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.buyer_id,buyerCredit])
-            if (fee > 0) await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[OWNER_ID,fee])
+            if (fee > 0) { await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[OWNER_ID,fee]); await client.query("INSERT INTO ex24_wallet_transactions (telegram_id,kind,amount,note) VALUES ($1,'p2p_fee',$2,$3)",[OWNER_ID,fee,'Комиссия биржи за ордер №'+order.id]) }
   
           }
           await client.query("UPDATE ex24_orders SET escrow_status='released',fee_amount=$2 WHERE id=$1",[order.id,fee])
