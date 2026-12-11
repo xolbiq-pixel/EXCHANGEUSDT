@@ -458,8 +458,6 @@ function App() {
     const epsilon=0.000001
     if(!Number.isFinite(rub)||rub<=0||rub<minRub-0.01||rub>maxRub+0.01||!Number.isFinite(usdt)||usdt<=0||usdt>Number(orderOffer.available_amount)+epsilon){setOrderFormError('Сумма должна быть в пределах '+money(minRub)+'–'+money(maxRub)+' ₽.');return}
     setOrderFormError('')
-    await refreshWallet()
-    if(orderOffer.side==='buy' && usdt>walletBalance+epsilon){const message='Недостаточно USDT для резерва. Доступно: '+money(walletBalance,6)+' USDT, требуется: '+money(usdt,6)+' USDT.';setOrderFormError(message);return}
     setOrderSubmitting(true)
     try {
       const createdResult=await apiRequest('/api/orders','POST',{offer_id:orderOffer.id,amount:usdt})
