@@ -16,6 +16,7 @@ const BYBIT_RECV_WINDOW = '5000'
 let bybitP2PCache = { at: 0, value: null }
 const OWNER_ID = process.env.EX24_OWNER_TELEGRAM_ID || '8537353519'
 const OWNER_ONLY = process.env.EX24_OWNER_ONLY === 'true'
+const ALLOWED_TELEGRAM_IDS = new Set([OWNER_ID, ...(process.env.EX24_ALLOWED_TELEGRAM_IDS || '').split(',').map(id => id.trim()).filter(Boolean)])
 const TEST_MODE = process.env.EX24_TEST_MODE === 'true'
 const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL || 'support@zenvex.exchange'
 const SMTP_HOST = process.env.SMTP_HOST || 'smtp.hostinger.com'
@@ -508,7 +509,7 @@ function safeNumber(value) {
 async function authenticate(req) {
   const initData = req.headers['x-telegram-init-data']
   const user = validateTelegramInitData(initData)
-  if (OWNER_ONLY && user.id !== OWNER_ID) throw new Error('OWNER_ONLY_ACCESS')
+  if (OWNER_ONLY && !ALLOWED_TELEGRAM_IDS.has(String(user.id))) throw new Error('OWNER_ONLY_ACCESS')
   if (!pool) return { ...user, role: user.id === OWNER_ID ? 'superadmin' : 'user', phone: null, databaseReady: false }
   const result = await pool.query(
     `INSERT INTO ex24_users (telegram_id, first_name, username, role, referral_code, uid)
@@ -536,7 +537,7 @@ async function handleUpdate(update) {
     await telegram('sendMessage', { chat_id: message.chat.id, text: 'Твой Telegram ID: ' + String(message.from.id) + '\nПередай его владельцу для добавления в тестовый доступ.' })
     return
   }
-  if (OWNER_ONLY && String(message.from?.id) !== OWNER_ID) {
+  if (OWNER_ONLY && !ALLOWED_TELEGRAM_IDS.has(String(message.from?.id))) {
     await telegram('sendMessage', { chat_id: message.chat.id, text: 'Тестовый бот ZENVEX доступен только разрешённым тестовым аккаунтам.' })
     return
   }
