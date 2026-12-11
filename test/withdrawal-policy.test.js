@@ -44,9 +44,10 @@ test('withdrawal state machine rejects illegal transitions', () => {
 });
 
 test('broadcast is allowed once only after approval with an idempotency key', () => {
-  assert.equal(canBroadcastWithdrawal({ status: 'approved', broadcastAttempts: 0, idempotencyKey: 'withdrawal-test-0003' }), true);
-  assert.equal(canBroadcastWithdrawal({ status: 'approved', broadcastAttempts: 1, idempotencyKey: 'withdrawal-test-0003' }), false);
-  assert.equal(canBroadcastWithdrawal({ status: 'broadcast', broadcastAttempts: 0, idempotencyKey: 'withdrawal-test-0003' }), false);
+  const valid = { status: 'approved', broadcastAttempts: 0, idempotencyKey: 'withdrawal-test-0003', address: VALID, amount: '1', networkFee: '0.1' };
+  assert.equal(canBroadcastWithdrawal(valid), true);
+  assert.equal(canBroadcastWithdrawal({ ...valid, broadcastAttempts: 1 }), false);
+  assert.equal(canBroadcastWithdrawal({ ...valid, status: 'broadcast' }), false);
 });
 
 test('requires explicit TRON network and validates all broadcast fields', () => {
