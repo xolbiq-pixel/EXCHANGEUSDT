@@ -51,6 +51,7 @@ function App() {
   const [notificationsUnread,setNotificationsUnread]=useState(0)
   const [notificationsOpen,setNotificationsOpen]=useState(false)
   const [notificationsLoading,setNotificationsLoading]=useState(false)
+  const [notificationFilter,setNotificationFilter]=useState<'all'|'balance'|'p2p'>('all')
   const noticeTimer = useRef<number | null>(null)
   const [walletAction, setWalletAction] = useState<'deposit'|'withdraw'|'transfer'|null>(null)
   const [walletBalance,setWalletBalance]=useState(0)
@@ -178,14 +179,25 @@ function App() {
   }
   const openNotifications=async()=>{
     setNotificationsOpen(true);setNotificationsLoading(true)
-    try{
-      const r=await apiRequest('/api/notifications?limit=60'),items=r.notifications||[]
-      setNotifications(items)
-      const ids=items.filter((n:any)=>!n.read_at).map((n:any)=>n.id)
-      if(ids.length){const marked=await apiRequest('/api/notifications/read','POST',{ids});setNotificationsUnread(Number(marked.unread_count||0));setNotifications(items.map((n:any)=>ids.includes(n.id)?{...n,read_at:new Date().toISOString()}:n))}
-      else setNotificationsUnread(Number(r.unread_count||0))
-    }catch(error:any){showNotice('Не удалось загрузить уведомления: '+(error.message||'ошибка'))}
+    try{await loadNotifications()}
+    catch(error:any){showNotice('Не удалось загрузить уведомления: '+(error.message||'ошибка'))}
     finally{setNotificationsLoading(false)}
+  }
+  const markNotificationRead=async(id:number)=>{
+    try{await apiRequest('/api/notifications/read','POST',{ids:[id]});setNotifications(items=>items.map(n=>n.id===id?{...n,read_at:new Date().toISOString()}:n));setNotificationsUnread(v=>Math.max(0,v-1))}
+    catch(error:any){showNotice('Не удалось отметить уведомление: '+(error.message||'ошибка'))}
+  }
+  const openNotification=async(n:any)=>{
+    if(!n.read_at)await markNotificationRead(Number(n.id))
+    setNotificationsOpen(false)
+    if(n.reference&&/^order_(created|new|completed|cancelled)$/.test(n.type)){
+      try{const r=await apiRequest('/api/orders/'+encodeURIComponent(n.reference));if(!r.order)throw new Error('Ордер не найден или нет доступа');setOrderFilter('all');await openOrder(r.order as ServerOrder)}
+      catch(e:any){showNotice('Не удалось открыть ордер: '+(e.message||'ошибка'))}
+      return
+    }
+    setTab('Обмен')
+    if(n.type==='deposit'||n.type==='withdrawal'||n.type.includes('transfer'))showNotice('Открыл раздел баланса. Детали операции доступны в истории операций.')
+    else if(n.type==='offer_created')setTab('Объявления')
   }
   useEffect(()=>{if(authStatus!=='verified')return;void loadNotifications();const timer=window.setInterval(()=>{if(document.visibilityState==='visible')void loadNotifications()},12000);return()=>window.clearInterval(timer)},[authStatus])
   useEffect(() => {
@@ -848,7 +860,7 @@ function App() {
     {!walletInputFocused&&<nav className="bottom-nav" aria-label="Основная навигация">{navItems.map(({label,icon:Icon})=><button key={label} className={tab===label?'active':''} aria-current={tab===label?'page':undefined} onClick={()=>{setTab(label);setWalletAction(null);setShowFaq(false)}}><Icon size={19}/><span>{label==='Объявления'?'P2P':label}</span></button>)}</nav>}
 
 
-    {notificationsOpen&&createPortal(<div className="notification-backdrop" onClick={()=>setNotificationsOpen(false)}><section className="notification-panel" onClick={e=>e.stopPropagation()}><header><div><span className="section-kicker">ZENVEX · ACTIVITY</span><h2>Уведомления</h2><small>{notificationsUnread?notificationsUnread+' непрочитанных':'Все события просмотрены'}</small></div><button className="icon-button" aria-label="Закрыть" onClick={()=>setNotificationsOpen(false)}><X size={20}/></button></header><div className="notification-list">{notificationsLoading?<div className="notification-empty">Загружаем уведомления…</div>:notifications.length?notifications.map((n:any)=><article className={'notification-item '+(!n.read_at?'unread':'')} key={n.id}><span className="notification-symbol">{n.type==='deposit'?<ArrowDownToLine size={18}/>:n.type==='withdrawal'?<ArrowUpFromLine size={18}/>:n.type.includes('transfer')?<ArrowDownUp size={18}/>:<ClipboardList size={18}/>}</span><div><b>{n.title}</b><p>{n.body}</p><time>{new Date(n.created_at).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</time></div>{!n.read_at&&<i className="notification-dot"/>}</article>):<div className="notification-empty"><Bell size={28}/><b>Пока нет уведомлений</b><span>Здесь появятся пополнения, выводы и события P2P.</span></div>}</div><footer><button onClick={()=>void loadNotifications()}>Обновить</button><button onClick={()=>setNotificationsOpen(false)}>Закрыть</button></footer></section></div>,document.body)}
+    {notificationsOpen&&createPortal(<div className="notification-backdrop" onClick={()=>setNotificationsOpen(false)}><section className="notification-panel" onClick={e=>e.stopPropagation()}><header><div><span className="section-kicker">ZENVEX · ACTIVITY</span><h2>Уведомления</h2><small>{notificationsUnread?notificationsUnread+' непрочитанных':'Все события просмотрены'}</small></div><button className="icon-button" aria-label="Закрыть" onClick={()=>setNotificationsOpen(false)}><X size={20}/></button></header><div className="notification-filters"><button className={notificationFilter==='all'?'active':''} onClick={()=>setNotificationFilter('all')}>Все</button><button className={notificationFilter==='balance'?'active':''} onClick={()=>setNotificationFilter('balance')}>Баланс</button><button className={notificationFilter==='p2p'?'active':''} onClick={()=>setNotificationFilter('p2p')}>P2P</button></div><div className="notification-list">{notificationsLoading?<div className="notification-empty">Загружаем уведомления…</div>:(notifications.filter((n:any)=>notificationFilter==='all'?true:notificationFilter==='balance'?['deposit','withdrawal','transfer_in','transfer_out'].includes(n.type):['offer_created','order_new','order_created','order_completed','order_cancelled'].includes(n.type))).length?notifications.filter((n:any)=>notificationFilter==='all'?true:notificationFilter==='balance'?['deposit','withdrawal','transfer_in','transfer_out'].includes(n.type):['offer_created','order_new','order_created','order_completed','order_cancelled'].includes(n.type)).map((n:any)=><button className={'notification-item notification-item-button '+(!n.read_at?'unread':'')} key={n.id} onClick={()=>void openNotification(n)}><span className="notification-symbol">{n.type==='deposit'?<ArrowDownToLine size={18}/>:n.type==='withdrawal'?<ArrowUpFromLine size={18}/>:n.type.includes('transfer')?<ArrowDownUp size={18}/>:<ClipboardList size={18}/>}</span><span className="notification-copy"><b>{n.title}</b><span>{n.body}</span><time>{new Date(n.created_at).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</time></span>{!n.read_at&&<i className="notification-dot"/>}<ChevronRight size={16}/></button>):<div className="notification-empty"><Bell size={28}/><b>Пока нет уведомлений</b><span>Здесь появятся пополнения, выводы и события P2P.</span></div>}</div><footer><button onClick={async()=>{try{const r=await apiRequest('/api/notifications/read','POST',{});setNotifications(items=>items.map(n=>({...n,read_at:n.read_at||new Date().toISOString()})));setNotificationsUnread(Number(r.unread_count||0))}catch(e:any){showNotice('Не удалось обновить статусы: '+e.message)}}}>Прочитать все</button><button onClick={()=>void loadNotifications()}>Обновить</button><button onClick={()=>setNotificationsOpen(false)}>Закрыть</button></footer></section></div>,document.body)}
     {orderOffer&&createPortal(<div className="zenvex-modal-backdrop order-amount-backdrop" onClick={()=>setOrderOffer(null)}><section className="zenvex-order-amount-modal" onClick={e=>e.stopPropagation()}>
       <button className="zenvex-modal-close" onClick={()=>setOrderOffer(null)} aria-label="Закрыть"><X size={18}/></button>
       <span className="section-kicker">ZENVEX · P2P ORDER</span><h2>{orderOffer.side==='sell'?'Купить USDT':'Продать USDT'}</h2><p className="order-amount-subtitle">Предложение от {orderOffer.owner_name||'Участник ZENVEX'}</p>
