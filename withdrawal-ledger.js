@@ -1,4 +1,5 @@
 import { validateWithdrawalRequest, canTransitionWithdrawal, canBroadcastWithdrawal } from './withdrawal-policy.js';
+import { verifyTronWithdrawalWithProvider } from './tron-withdrawal-provider.js';
 
 function decimalFromAtomic(value) {
   const atomic = BigInt(value);
@@ -168,16 +169,90 @@ export async function releaseWithdrawal(pool, { withdrawalId, actorId, reason, t
  * Finalizes a withdrawal only after an external TRON watcher has verified
  * the transaction and required confirmations. This function never broadcasts.
  */
-export async function completeWithdrawal(pool, {
-  withdrawalId, txid, confirmations, requiredConfirmations = 20,
-  confirmationVerified = false, actorId = 'tron-confirmation-worker'
+function amountToAtomic(value) {
+  const raw = String(value ?? '').trim();
+  if (!/^\\d+(?:\\.\\d{1,6})?$/.test(raw)) throw new Error('WITHDRAWAL_AMOUNT_INVALID');
+  const [whole, fraction = ''] = raw.split('.');
+  return (BigInt(whole) * 1000000n + BigInt((fraction + '000000').slice(0, 6))).toString();
+}
+
+/**
+ * Records the TXID returned by an external broadcaster. It does not claim
+ * that the transaction succeeded; only the solidified receipt verifier can.
+ */
+export async function recordWithdrawalBroadcast(pool, { withdrawalId, txid, actorId = 'withdrawal-operator' }) {
+  if (typeof txid !== 'string' || !/^[a-fA-F0-9]{64}$/.test(txid)) {
+    throw new Error('WITHDRAWAL_TXID_INVALID');
+  }
+  const normalizedTxid = txid.toLowerCase();
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const locked = await client.query(
+      'SELECT * FROM ex24_withdrawal_requests WHERE id=$1 FOR UPDATE',
+      [withdrawalId]
+    );
+    if (!locked.rowCount) throw new Error('WITHDRAWAL_NOT_FOUND');
+    const request = locked.rows[0];
+    if (request.status === 'broadcast' && String(request.txid || '').toLowerCase() === normalizedTxid) {
+      await client.query('COMMIT');
+      return { request, duplicate: true };
+    }
+    if (request.status !== 'broadcasting' || Number(request.broadcast_attempts) !== 1 ||
+        (request.txid && String(request.txid).toLowerCase() !== normalizedTxid)) {
+      throw new Error('WITHDRAWAL_BROADCAST_RESULT_NOT_ALLOWED');
+    }
+    const updated = await client.query(
+      "UPDATE ex24_withdrawal_requests SET status='broadcast',txid=$2,updated_at=now() WHERE id=$1 AND status='broadcasting' AND broadcast_attempts=1 AND (txid IS NULL OR lower(txid)=lower($2)) RETURNING id,status,txid,updated_at",
+      [request.id, normalizedTxid]
+    );
+    if (!updated.rowCount) throw new Error('WITHDRAWAL_BROADCAST_RESULT_RACE');
+    await client.query(
+      "INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,'withdrawal_txid_recorded',$2,$3::jsonb)",
+      [String(actorId), String(request.id), JSON.stringify({ txid: normalizedTxid, status: 'broadcast', success_not_yet_verified: true })]
+    );
+    await client.query('COMMIT');
+    return { request: updated.rows[0], duplicate: false };
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+/**
+ * Fetches evidence from TronGrid SolidityNode and finalizes only after exact
+ * receipt/event verification. No caller-supplied "verified" boolean is used.
+ */
+export async function reconcileWithdrawalFromTron(pool, {
+  withdrawalId, apiKey, fetchImpl = fetch, requiredConfirmations = 20,
+  actorId = 'tron-confirmation-worker'
 }) {
-  if (confirmationVerified !== true ||
-      !Number.isSafeInteger(confirmations) ||
-      !Number.isSafeInteger(requiredConfirmations) ||
-      requiredConfirmations < 1 || confirmations < requiredConfirmations ||
-      typeof txid !== 'string' || !/^[a-fA-F0-9]{64}$/.test(txid)) {
-    throw new Error('WITHDRAWAL_CONFIRMATION_INVALID');
+  const snapshotResult = await pool.query(
+    'SELECT id,telegram_id,status,network,address,amount::text,service_fee::text,total_debit::text,txid,broadcast_attempts FROM ex24_withdrawal_requests WHERE id=$1',
+    [withdrawalId]
+  );
+  if (!snapshotResult.rowCount) throw new Error('WITHDRAWAL_NOT_FOUND');
+  const snapshot = snapshotResult.rows[0];
+  if (snapshot.status === 'completed') return { completed: true, duplicate: true, request: snapshot };
+  if (!['broadcast', 'confirming'].includes(snapshot.status) ||
+      snapshot.network !== 'TRON' || !/^[a-fA-F0-9]{64}$/.test(String(snapshot.txid || '')) ||
+      Number(snapshot.broadcast_attempts) !== 1) {
+    throw new Error('WITHDRAWAL_NOT_READY_FOR_RECONCILIATION');
+  }
+
+  const verification = await verifyTronWithdrawalWithProvider({
+    txid: snapshot.txid,
+    expectedAddress: snapshot.address,
+    expectedAmountAtomic: amountToAtomic(snapshot.amount),
+    apiKey,
+    fetchImpl,
+    requiredConfirmations
+  });
+
+  if (!verification.verified && verification.terminalFailure !== true) {
+    return { completed: false, pending: true, code: verification.code, confirmations: verification.confirmations ?? null };
   }
 
   const client = await pool.connect();
@@ -189,13 +264,50 @@ export async function completeWithdrawal(pool, {
     );
     if (!locked.rowCount) throw new Error('WITHDRAWAL_NOT_FOUND');
     const request = locked.rows[0];
-    if (request.status !== 'confirming') throw new Error('WITHDRAWAL_NOT_CONFIRMING');
+    if (request.status === 'completed' && String(request.txid).toLowerCase() === String(snapshot.txid).toLowerCase()) {
+      await client.query('COMMIT');
+      return { completed: true, duplicate: true, request };
+    }
+    if (!['broadcast', 'confirming'].includes(request.status) ||
+        String(request.txid || '').toLowerCase() !== String(snapshot.txid).toLowerCase() ||
+        request.address !== snapshot.address ||
+        amountToAtomic(request.amount) !== amountToAtomic(snapshot.amount)) {
+      throw new Error('WITHDRAWAL_RECONCILIATION_SNAPSHOT_CONFLICT');
+    }
+
+    if (verification.terminalFailure === true) {
+      const failed = await client.query(
+        "UPDATE ex24_withdrawal_requests SET status='failed',failure_code='TRON_TRANSACTION_FAILED',confirmed_block_number=$2,confirmation_count=$3,verification_source=$4,verified_at=now(),updated_at=now() WHERE id=$1 AND status IN ('broadcast','confirming') RETURNING id,status,txid,failure_code,confirmation_count",
+        [request.id, verification.blockNumber, verification.confirmations, verification.source || 'TRONGRID_SOLIDITY']
+      );
+      if (!failed.rowCount) throw new Error('WITHDRAWAL_RECONCILIATION_RACE');
+      await client.query(
+        "INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,'withdrawal_chain_failure_confirmed',$2,$3::jsonb)",
+        [String(actorId), String(request.id), JSON.stringify({ txid: snapshot.txid, block_number: verification.blockNumber, confirmations: verification.confirmations, funds_remain_held: true, automatic_refund: false })]
+      );
+      await client.query('COMMIT');
+      return { completed: false, failed: true, fundsRemainHeld: true, request: failed.rows[0] };
+    }
+
+    if (request.status === 'broadcast') {
+      const confirming = await client.query(
+        "UPDATE ex24_withdrawal_requests SET status='confirming',confirmed_block_number=$2,confirmation_count=$3,transfer_event_index=$4,verification_source=$5,verified_at=now(),updated_at=now() WHERE id=$1 AND status='broadcast' RETURNING id,status",
+        [request.id, verification.blockNumber, verification.confirmations, verification.eventIndex, verification.source || 'TRONGRID_SOLIDITY']
+      );
+      if (!confirming.rowCount) throw new Error('WITHDRAWAL_CONFIRMING_RACE');
+    } else {
+      await client.query(
+        "UPDATE ex24_withdrawal_requests SET confirmed_block_number=$2,confirmation_count=$3,transfer_event_index=$4,verification_source=$5,verified_at=now(),updated_at=now() WHERE id=$1 AND status='confirming'",
+        [request.id, verification.blockNumber, verification.confirmations, verification.eventIndex, verification.source || 'TRONGRID_SOLIDITY']
+      );
+    }
 
     const total = String(request.total_debit);
-    await client.query(
+    const account = await client.query(
       'SELECT telegram_id FROM ex24_ledger_accounts WHERE telegram_id=$1 FOR UPDATE',
       [request.telegram_id]
     );
+    if (!account.rowCount) throw new Error('LEDGER_ACCOUNT_NOT_FOUND');
     await postLedger(client, {
       telegramId: request.telegram_id,
       reference: 'withdrawal:' + request.id + ':complete',
@@ -204,23 +316,25 @@ export async function completeWithdrawal(pool, {
       heldDelta: '-' + total,
       metadata: {
         withdrawal_id: String(request.id),
-        txid: txid.toLowerCase(),
-        confirmations,
-        required_confirmations: requiredConfirmations
+        txid: String(snapshot.txid).toLowerCase(),
+        confirmations: verification.confirmations,
+        required_confirmations: verification.requiredConfirmations,
+        block_number: verification.blockNumber,
+        transfer_event_index: verification.eventIndex,
+        contract_address: verification.contractAddress
       }
     });
-
-    const updated = await client.query(
-      "UPDATE ex24_withdrawal_requests SET status='completed',txid=$2,completed_at=now(),updated_at=now() WHERE id=$1 AND status='confirming' RETURNING id,status,txid,completed_at",
-      [request.id, txid.toLowerCase()]
+    const completed = await client.query(
+      "UPDATE ex24_withdrawal_requests SET status='completed',completed_at=now(),updated_at=now() WHERE id=$1 AND status='confirming' AND lower(txid)=lower($2) RETURNING id,status,txid,completed_at,confirmation_count",
+      [request.id, snapshot.txid]
     );
-    if (!updated.rowCount) throw new Error('WITHDRAWAL_STATUS_RACE');
+    if (!completed.rowCount) throw new Error('WITHDRAWAL_STATUS_RACE');
     await client.query(
       "INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,'withdrawal_completed',$2,$3::jsonb)",
-      [String(actorId), String(request.id), JSON.stringify({ txid: txid.toLowerCase(), confirmations, required_confirmations: requiredConfirmations, total_debit: total })]
+      [String(actorId), String(request.id), JSON.stringify({ txid: String(snapshot.txid).toLowerCase(), confirmations: verification.confirmations, required_confirmations: verification.requiredConfirmations, total_debit: total, source: verification.source })]
     );
     await client.query('COMMIT');
-    return { request: updated.rows[0], completed: true };
+    return { completed: true, duplicate: false, request: completed.rows[0], verification };
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {});
     throw error;
@@ -228,7 +342,6 @@ export async function completeWithdrawal(pool, {
     client.release();
   }
 }
-
 
 /**
  * Claims the single permitted broadcast attempt before any signer or RPC call.
