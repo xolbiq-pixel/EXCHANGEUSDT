@@ -388,10 +388,15 @@ function App() {
       const withdrawalStorageKey='zenvex:withdrawal-idempotency:'+String(authUser?.id||'unknown')
       let withdrawalIdempotencyKey=''
       if(action==='withdraw'&&walletLedgerMode){
-        try{withdrawalIdempotencyKey=walletWithdrawalRequestId||window.localStorage.getItem(withdrawalStorageKey)||''}catch{}
+        const draftAmount=String(walletAmount).trim().replace(',','.')
+        const draftAddress=walletDestination.trim()
+        let savedDraft:any=null
+        try{savedDraft=JSON.parse(window.localStorage.getItem(withdrawalStorageKey)||'null')}catch{}
+        const sameSavedDraft=savedDraft&&savedDraft.amount===draftAmount&&savedDraft.address===draftAddress&&typeof savedDraft.key==='string'
+        withdrawalIdempotencyKey=sameSavedDraft?savedDraft.key:(!savedDraft?walletWithdrawalRequestId:'')
         if(!withdrawalIdempotencyKey)withdrawalIdempotencyKey=crypto.randomUUID().replace(/-/g,'')
         if(withdrawalIdempotencyKey!==walletWithdrawalRequestId)setWalletWithdrawalRequestId(withdrawalIdempotencyKey)
-        try{window.localStorage.setItem(withdrawalStorageKey,withdrawalIdempotencyKey)}catch{}
+        try{window.localStorage.setItem(withdrawalStorageKey,JSON.stringify({key:withdrawalIdempotencyKey,amount:draftAmount,address:draftAddress}))}catch{}
       }
       const endpoint=action==='withdraw'&&walletLedgerMode?'/api/wallet/withdrawals':action==='deposit'?'/api/wallet/test-credit':action==='withdraw'?'/api/wallet/test-withdraw':walletLedgerMode?'/api/wallet/ledger/transfer':'/api/wallet/transfer'
       const body=action==='withdraw'&&walletLedgerMode?{amount:String(walletAmount).trim().replace(',','.'),address:walletDestination.trim(),idempotency_key:withdrawalIdempotencyKey}:action==='deposit'?{amount}:action==='withdraw'?{amount,destination:walletDestination.trim()}:walletLedgerMode?{amount:String(walletAmount).trim().replace(',','.'),uid:targetUid,transfer_id:transferId}:{amount,uid:targetUid,transfer_id:transferId}
