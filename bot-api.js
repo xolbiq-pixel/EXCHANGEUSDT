@@ -546,7 +546,7 @@ function send(res, status, data) {
 }
 function decimalToAtomic6(value, field = 'AMOUNT') {
   const raw = typeof value === 'number' ? String(value) : String(value ?? '').trim()
-  if (!/^\\d+(?:\\.\\d{1,6})?$/.test(raw)) throw new Error(field + '_INVALID_PRECISION')
+  if (!/^\d+(?:\.\d{1,6})?$/.test(raw)) throw new Error(field + '_INVALID_PRECISION')
   const [whole, fraction = ''] = raw.split('.')
   return BigInt(whole) * 1000000n + BigInt((fraction + '000000').slice(0, 6))
 }
