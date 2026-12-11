@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { isValidTronAddress } from './withdrawal-policy.js';
 import { verifyTronWithdrawalEvidence } from './tron-withdrawal-verifier.js';
 
@@ -24,7 +25,8 @@ function decodeBase58Check(address) {
 }
 
 function encodeBase58Check(payload) {
-  const first = requireChecksum(payload);
+  const checksum = createHash('sha256').update(createHash('sha256').update(payload).digest()).digest().subarray(0, 4);
+  const first = Buffer.concat([payload, checksum]);
   let number = BigInt('0x' + first.toString('hex'));
   let encoded = '';
   while (number > 0n) {
@@ -35,16 +37,6 @@ function encodeBase58Check(payload) {
   let zeroes = 0;
   while (first[zeroes] === 0) zeroes++;
   return '1'.repeat(zeroes) + encoded;
-}
-
-function requireChecksum(payload) {
-  return checksumPayload(payload);
-}
-
-import { createHash } from 'node:crypto';
-function checksumPayload(payload) {
-  const checksum = createHash('sha256').update(createHash('sha256').update(payload).digest()).digest().subarray(0, 4);
-  return Buffer.concat([payload, checksum]);
 }
 
 function hexAddressToBase58(hex) {
