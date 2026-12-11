@@ -339,6 +339,7 @@ async function creditConfirmedTronDeposits(telegramId=null,limit=100) {
         [deposit.id]
       );
       if(!updated.rowCount) throw new Error('DEPOSIT_STATUS_RACE');
+      await client.query("INSERT INTO ex24_notifications(telegram_id,type,title,body,reference) VALUES($1,'deposit','Депозит зачислен',$2,$3)",[deposit.telegram_id,Number(deposit.amount).toFixed(6)+' USDT зачислено после подтверждения TRC20.',deposit.txid]);
       await client.query('COMMIT');
       credited++;
       if(posted.duplicate) console.warn('TRON_DEPOSIT_LEDGER_DUPLICATE_RECONCILED',reference);
@@ -841,6 +842,7 @@ async function route(req, res) {
         await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[user.id,amount])
         const tx=await client.query("INSERT INTO ex24_wallet_transactions (telegram_id,kind,amount,note) VALUES ($1,'test_credit',$2,'Тестовое пополнение симулятора') RETURNING id,created_at",[user.id,amount])
         const bal=await client.query('SELECT test_balance::text FROM ex24_wallet_accounts WHERE telegram_id=$1',[user.id])
+        await client.query("INSERT INTO ex24_notifications(telegram_id,type,title,body,reference) VALUES($1,'deposit','Тестовый баланс пополнен',$2,$3)",[user.id,Number(amount).toFixed(2)+' USDT зачислено в тестовом режиме. Реального блокчейн-перевода не было.',String(tx.rows[0].id)])
         await client.query('COMMIT')
         return send(res,200,{ok:true,balance:bal.rows[0].test_balance,transaction:tx.rows[0]})
       } catch(error) { await client.query('ROLLBACK'); throw error } finally { client.release() }
@@ -856,6 +858,7 @@ async function route(req, res) {
         const debit=await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance-$2,updated_at=now() WHERE telegram_id=$1 AND test_balance >= $2 RETURNING test_balance::text',[user.id,amount])
         if(!debit.rowCount){await client.query('ROLLBACK');return send(res,400,{ok:false,code:'INSUFFICIENT_TEST_BALANCE'})}
         const tx=await client.query("INSERT INTO ex24_wallet_transactions (telegram_id,kind,amount,destination,note) VALUES ($1,'test_withdraw',$2,$3,'Тестовый вывод симулятора — без блокчейн-перевода') RETURNING id,created_at",[user.id,amount,destination])
+        await client.query("INSERT INTO ex24_notifications(telegram_id,type,title,body,reference) VALUES($1,'withdrawal','Тестовый вывод выполнен',$2,$3)",[user.id,Number(amount).toFixed(2)+' USDT списано в симуляторе. Реального блокчейн-перевода не было.',String(tx.rows[0].id)])
         await client.query('COMMIT')
         return send(res,200,{ok:true,balance:debit.rows[0].test_balance,transaction:tx.rows[0]})
       } catch(error) { await client.query('ROLLBACK'); throw error } finally { client.release() }
@@ -931,6 +934,7 @@ async function route(req, res) {
         await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[recipientId,amount])
         await client.query("INSERT INTO ex24_wallet_transactions (telegram_id,kind,amount,destination,note) VALUES ($1,'transfer_out',$2,$3,$4)",[user.id,amount,String(targetUid),'Перевод пользователю UID '+targetUid+' · без комиссии'])
         await client.query("INSERT INTO ex24_wallet_transactions (telegram_id,kind,amount,destination,note) VALUES ($1,'transfer_in',$2,$3,$4)",[recipientId,amount,String(user.uid),'Внутренний перевод от UID '+String(user.uid)+' · без комиссии'])
+        await client.query("INSERT INTO ex24_notifications(telegram_id,type,title,body,reference) VALUES($1,'transfer_out','Перевод выполнен',$2,$3),($4,'transfer_in','Входящий перевод',$5,$3)",[user.id,Number(amount.toFixed(6)).toString()+' USDT отправлено на UID '+targetUid+'.',String(targetUid),recipientId,Number(amount.toFixed(6)).toString()+' USDT от UID '+String(user.uid)+'.'])
         await client.query('COMMIT')
         const creditedName=String(user.first_name||'Пользователь')
         const creditedUid=String(user.uid||'—')
@@ -1350,6 +1354,7 @@ async function route(req, res) {
            VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
           [user.id,side,price,min,max,available,methods,String(b.terms || '').slice(0,1000)]
         )
+        await client.query("INSERT INTO ex24_notifications(telegram_id,type,title,body,reference) VALUES($1,'offer_created','Объявление опубликовано',$2,$3)",[user.id,'Ваше P2P-объявление №'+result.rows[0].id+' опубликовано.',String(result.rows[0].id)])
         await client.query('COMMIT')
         return send(res, 201, { ok: true, offer: result.rows[0] })
       } catch(error) {
@@ -1498,6 +1503,8 @@ async function route(req, res) {
           return send(res,409,{ok:false,code:'ACTION_NOT_ALLOWED'})
         }
         await client.query('INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,$2,$3,$4)',[user.id,'order_action',String(order.id),JSON.stringify({action,from:order.status,to:updated.rows[0].status})])
+        if(updated.rows[0].status==='completed') await client.query("INSERT INTO ex24_notifications(telegram_id,type,title,body,reference) VALUES($1,'order_completed','Ордер завершён',$2,$3),($4,'order_completed','Ордер завершён',$5,$3)",[order.buyer_id,'Сделка №'+order.id+' успешно завершена. USDT зачислены на баланс.',String(order.id),order.seller_id,'Сделка №'+order.id+' успешно завершена.'])
+        else if(updated.rows[0].status==='cancelled') await client.query("INSERT INTO ex24_notifications(telegram_id,type,title,body,reference) VALUES($1,'order_cancelled','Ордер отменён',$2,$3),($4,'order_cancelled','Ордер отменён',$5,$3)",[order.buyer_id,'Сделка №'+order.id+' отменена.',String(order.id),order.seller_id,'Сделка №'+order.id+' отменена.'])
         await client.query('COMMIT')
         if (notify) { try { await telegram('sendMessage',{chat_id:notify.to,text:notify.text,...(notify.reply_markup?{reply_markup:notify.reply_markup}:{})}) } catch(error) { console.warn('ORDER_CANCEL_NOTIFY_FAILED',error.message) } }
         return send(res,200,{ok:true,order:updated.rows[0]})
