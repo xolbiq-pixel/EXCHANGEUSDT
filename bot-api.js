@@ -1233,7 +1233,7 @@ async function route(req, res) {
         const found = await client.query('SELECT * FROM ex24_orders WHERE id=$1 FOR UPDATE',[appealResolveMatch[1]])
         if (!found.rowCount) { await client.query('ROLLBACK'); return send(res,404,{ok:false,code:'ORDER_NOT_FOUND'}) }
         const order = found.rows[0]
-        if(order.escrow_provider==='legacy_test'&&!WALLET_MODE.legacyWalletEnabled){await client.query('ROLLBACK');return send(res,409,{ok:false,code:'LEGACY_TEST_ESCROW_DISABLED'});}
+        if((order.escrow_provider==='legacy_test'&&!WALLET_MODE.legacyWalletEnabled)||(order.escrow_provider==='ledger_v1'&&!LEDGER_MODE)){await client.query('ROLLBACK');return send(res,409,{ok:false,code:'ESCROW_WALLET_MODE_DISABLED'});}
         if (order.status !== 'disputed') { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'ORDER_NOT_ON_APPEAL'}) }
         const postCompletionAppeal=order.appeal_previous_status==='completed'
         if (!postCompletionAppeal && (order.escrow_status !== 'held' || Number(order.escrow_amount) < Number(order.amount) || Number(order.escrow_amount) <= 0)) {
@@ -1503,7 +1503,7 @@ async function route(req, res) {
         if (!found.rows.length) { await client.query('ROLLBACK'); return send(res,404,{ok:false,code:'ORDER_NOT_FOUND'}) }
         const order = found.rows[0]
         if (![order.buyer_id,order.seller_id].includes(user.id)) { await client.query('ROLLBACK'); return send(res,403,{ok:false,code:'NOT_ORDER_PARTICIPANT'}) }
-        if(order.escrow_provider==='legacy_test'&&!WALLET_MODE.legacyWalletEnabled){await client.query('ROLLBACK');return send(res,409,{ok:false,code:'LEGACY_TEST_ESCROW_DISABLED'});}
+        if((order.escrow_provider==='legacy_test'&&!WALLET_MODE.legacyWalletEnabled)||(order.escrow_provider==='ledger_v1'&&!LEDGER_MODE)){await client.query('ROLLBACK');return send(res,409,{ok:false,code:'ESCROW_WALLET_MODE_DISABLED'});}
         const otherId = user.id===order.buyer_id ? order.seller_id : order.buyer_id
         let updated
         if (action === 'accept' && user.id === order.seller_id && order.status === 'created') {
@@ -1793,7 +1793,7 @@ async function expireP2POrders() {
   const client = await pool.connect()
   try {
     await client.query('BEGIN')
-    const expired = await client.query("SELECT * FROM ex24_orders WHERE ((status IN ('created','accepted') AND cancel_requested_at IS NULL AND expires_at IS NOT NULL AND expires_at<=now()) OR (status='accepted' AND cancel_requested_at IS NOT NULL AND cancel_request_expires_at IS NOT NULL AND cancel_request_expires_at<=now())) AND (escrow_provider <> 'legacy_test' OR $1::boolean) LIMIT 50 FOR UPDATE SKIP LOCKED",[WALLET_MODE.legacyWalletEnabled])
+    const expired = await client.query("SELECT * FROM ex24_orders WHERE ((status IN ('created','accepted') AND cancel_requested_at IS NULL AND expires_at IS NOT NULL AND expires_at<=now()) OR (status='accepted' AND cancel_requested_at IS NOT NULL AND cancel_request_expires_at IS NOT NULL AND cancel_request_expires_at<=now())) AND ((escrow_provider='legacy_test' AND $1::boolean) OR (escrow_provider='ledger_v1' AND $2::boolean)) LIMIT 50 FOR UPDATE SKIP LOCKED",[WALLET_MODE.legacyWalletEnabled,LEDGER_MODE])
     for (const order of expired.rows) {
       if (order.escrow_status === 'held' && Number(order.escrow_amount)>0) {
         if(order.escrow_provider==='ledger_v1') await refundLedgerP2POrder(client,order);
