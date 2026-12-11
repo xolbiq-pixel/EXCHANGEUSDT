@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   beginWithdrawalBroadcast, recordWithdrawalBroadcast,
-  reconcileWithdrawalFromTron, releaseWithdrawal
+  reconcileWithdrawalFromTron, releaseWithdrawal, transitionWithdrawalForReview
 } from '../withdrawal-ledger.js';
 
 const TXID = 'a'.repeat(64);
@@ -47,6 +47,8 @@ function fakePool(request) {
           calls.push({ sql: q, params, scope: 'client' });
           if (q === 'BEGIN' || q === 'COMMIT' || q === 'ROLLBACK') return { rowCount: 0, rows: [] };
           if (q.includes('SELECT * FROM ex24_withdrawal_requests')) return { rowCount: 1, rows: [{ ...request }] };
+          if (q.startsWith('SELECT id,telegram_id,status') && q.includes('FROM ex24_withdrawal_requests')) return { rowCount: 1, rows: [{ ...request }] };
+          if (q.includes('UPDATE ex24_withdrawal_requests SET status=$2')) return { rowCount: 1, rows: [{ id: request.id, telegram_id: request.telegram_id, status: params[1], amount: request.amount, service_fee: request.service_fee, total_debit: request.total_debit, reviewed_at: '2026-12-12T00:00:00Z' }] };
           if (q.includes('SELECT telegram_id FROM ex24_ledger_accounts')) return { rowCount: 1, rows: [{ telegram_id: request.telegram_id }] };
           if (q.includes('INSERT INTO ex24_ledger_entries')) return { rowCount: 1, rows: [{ id: 1 }] };
           if (q.includes('UPDATE ex24_ledger_accounts')) return { rowCount: 1, rows: [{ available: '10.000000', held: '0.000000' }] };
@@ -155,4 +157,30 @@ test('broadcast claim rejects a second attempt or invalid TRON destination', asy
   const fake = fakePool(withdrawal({ status: 'approved', broadcast_attempts: 1, idempotency_key: 'withdrawal-test-0010' }));
   await assert.rejects(() => beginWithdrawalBroadcast(fake.pool, { withdrawalId: 10 }), /WITHDRAWAL_BROADCAST_NOT_ALLOWED/);
   assert.equal(fake.calls.some(x => x.sql.includes("SET status='broadcasting'")), false);
+});
+
+test('withdrawal review transitions are explicit and audited', async () => {
+  const review = fakePool(withdrawal({ status: 'requested' }));
+  const reviewing = await transitionWithdrawalForReview(review.pool, {
+    withdrawalId: 7, actorId: 'admin-1', targetStatus: 'reviewing'
+  });
+  assert.equal(reviewing.request.status, 'reviewing');
+  assert.ok(review.calls.some(x => x.sql.includes('withdrawal_review_started')));
+  assert.ok(review.calls.some(x => x.sql === 'COMMIT'));
+
+  const approval = fakePool(withdrawal({ status: 'reviewing' }));
+  const approved = await transitionWithdrawalForReview(approval.pool, {
+    withdrawalId: 7, actorId: 'admin-1', targetStatus: 'approved'
+  });
+  assert.equal(approved.request.status, 'approved');
+  assert.ok(approval.calls.some(x => x.sql.includes('withdrawal_approved')));
+});
+
+test('withdrawal approval cannot skip the review queue', async () => {
+  const fake = fakePool(withdrawal({ status: 'requested' }));
+  await assert.rejects(() => transitionWithdrawalForReview(fake.pool, {
+    withdrawalId: 7, actorId: 'admin-1', targetStatus: 'approved'
+  }), /WITHDRAWAL_REVIEW_TRANSITION_NOT_ALLOWED/);
+  assert.ok(fake.calls.some(x => x.sql === 'ROLLBACK'));
+  assert.equal(fake.calls.some(x => x.sql.includes('UPDATE ex24_withdrawal_requests SET status=$2')), false);
 });
