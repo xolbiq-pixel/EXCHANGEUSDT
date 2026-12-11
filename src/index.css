@@ -3086,3 +3086,22 @@ button:active,.primary-button:active,.secondary-button:active{transform:scale(.9
 .order-chat-message{max-width:88%;padding:12px 14px;border-radius:15px}
 @media(max-width:480px){.app-shell{padding-inline:14px}.bybit-order{padding:14px}.bybit-order-values{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.bybit-order-values>div{padding:9px 7px}.offer-detail-rows{gap:7px}.offer-detail-rows>div{padding:10px}.offer-management-actions{grid-template-columns:1fr 1fr}.order-card-actions{gap:7px}}
 @media(prefers-reduced-motion:no-preference){.bybit-order,.offer-detail-card,.maker-card{animation:zenvexRise .35s ease both}@keyframes zenvexRise{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}}
+
+/* 2026-12-11 focused P2P UX fixes */
+.offer-management-actions{display:grid!important;grid-template-columns:52px minmax(0,1fr) 112px!important;align-items:center!important;gap:8px!important;margin-top:16px!important}
+.offer-management-actions .offer-edit-icon{display:grid;place-items:center;width:52px;height:46px;border:1px solid #2876a9;border-radius:13px;background:linear-gradient(145deg,#123b60,#0b2744);color:#83dfff}
+.offer-management-actions select{min-width:0;width:100%;height:46px;padding:0 9px;border:1px solid #28618c;border-radius:13px;background:#0b2038;color:#eaf6ff;font-size:12px}
+.offer-management-actions .delete-offer-button{height:46px;white-space:nowrap;font-size:11px}
+.order-form-error{display:flex;flex-direction:column;gap:5px;margin:12px 0;padding:13px 14px;border:1px solid rgba(255,111,125,.55);border-radius:14px;background:linear-gradient(135deg,rgba(102,25,42,.35),rgba(50,17,31,.65));color:#ffdce1;font-size:12px;line-height:1.5;animation:zenvexRise .2s ease both}
+.order-form-error b{color:#ff9eaa;font-size:12px}.order-form-error span{overflow-wrap:anywhere}
+.order-detail-backdrop{align-items:stretch!important;justify-content:center!important;padding:0!important;overflow:hidden!important}
+.order-detail-backdrop .zenvex-order-detail{display:flex!important;flex-direction:column!important;width:min(100%,620px)!important;height:100dvh!important;max-height:100dvh!important;min-height:0!important;margin:0 auto!important;padding:0 14px calc(10px + env(safe-area-inset-bottom))!important;overflow:hidden!important;border-radius:0!important}
+.order-chat-topbar{position:sticky!important;top:0!important;z-index:5!important;flex:0 0 auto!important;padding-top:calc(12px + env(safe-area-inset-top))!important;background:#0b2340!important}
+.order-detail-summary,.order-detail-participants,.order-detail-timeline,.order-detail-actions,.order-detail-disclaimer{flex:0 0 auto!important}
+.order-detail-chat{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-height:180px!important;overflow:hidden!important;margin:12px 0 0!important;border:1px solid #24577f!important;border-radius:17px!important;background:linear-gradient(155deg,#0d2745,#081a30)!important}
+.order-chat-heading{flex:0 0 auto!important}.order-chat-messages{flex:1 1 auto!important;min-height:0!important;max-height:none!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}
+.order-chat-compose{flex:0 0 auto!important;padding-bottom:calc(10px + env(safe-area-inset-bottom))!important;background:#0a1e36!important}
+.order-detail-disclaimer{padding:9px 2px 4px!important}
+.p2p-home-hero.p2p-home-hero-clean{min-height:0!important;padding:18px!important;border-radius:22px!important}
+.p2p-clean-title h1{font-size:clamp(25px,6vw,34px)!important;line-height:1.04!important}
+@media(max-width:390px){.offer-management-actions{grid-template-columns:46px minmax(0,1fr) 96px!important;gap:6px!important}.offer-management-actions .offer-edit-icon{width:46px;height:44px}.offer-management-actions select,.offer-management-actions .delete-offer-button{height:44px;font-size:10px}.order-detail-backdrop .zenvex-order-detail{padding-inline:10px!important}}
