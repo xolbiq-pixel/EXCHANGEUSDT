@@ -3293,3 +3293,15 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  .order-chat-first .order-chat-heading{padding:11px 12px!important}
  .order-chat-first .order-chat-messages{padding:11px!important}
 }
+
+/* Expanded P2P order details: reveal the complete details/actions area */
+.order-detail-scroll.order-bybit-summary.is-expanded{
+  max-height:calc(100dvh - 300px)!important;
+  flex:0 1 auto!important;
+  overflow-y:auto!important;
+}
+@media(max-width:600px){
+  .order-detail-scroll.order-bybit-summary.is-expanded{
+    max-height:calc(100dvh - 325px)!important;
+  }
+}
