@@ -2735,3 +2735,180 @@ html,body,#root{background:#03080d;color:#f2f8fb}
 @media(max-width:600px){
   .wallet-reference-page:before{content:none!important;display:none!important}
 }
+
+
+/* Orders screen — carry the P2P / wallet reference palette through the remaining tab */
+.orders-page{
+  max-width:620px!important;
+  padding:12px 14px 126px!important;
+  color:#f1f6fa!important;
+}
+.orders-page .page-heading{
+  margin:2px 2px 17px!important;
+}
+.orders-page .page-heading .section-kicker{
+  color:#43c9e8!important;
+  font-size:9px!important;
+  font-weight:750!important;
+  letter-spacing:.13em!important;
+}
+.orders-page .page-heading h1{
+  margin:5px 0 0!important;
+  color:#f4f7fb!important;
+  font-size:29px!important;
+  line-height:1.08!important;
+  font-weight:800!important;
+  letter-spacing:-.045em!important;
+}
+.orders-page .page-heading h1 span{color:#12bde3!important}
+.orders-page .page-heading p{
+  margin:6px 0 0!important;
+  color:#94a9b8!important;
+  font-size:13px!important;
+  line-height:1.35!important;
+}
+.orders-tabs.bybit-status-tabs{
+  display:grid!important;
+  grid-template-columns:1fr 1fr!important;
+  gap:4px!important;
+  padding:4px!important;
+  margin:0 0 14px!important;
+  border:1px solid #20394c!important;
+  border-radius:17px!important;
+  background:#172431!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.035)!important;
+}
+.orders-tabs.bybit-status-tabs button{
+  min-height:47px!important;
+  border:0!important;
+  border-radius:13px!important;
+  background:transparent!important;
+  color:#9aabba!important;
+  font-size:13px!important;
+  font-weight:700!important;
+}
+.orders-tabs.bybit-status-tabs button.active{
+  color:#00131c!important;
+  background:linear-gradient(110deg,#08c2e8,#0799d0)!important;
+  box-shadow:0 4px 15px #00bce833!important;
+}
+.orders-tabs.bybit-status-tabs button i{
+  display:inline-grid!important;
+  place-items:center!important;
+  min-width:19px!important;
+  height:19px!important;
+  margin-left:5px!important;
+  padding:0 5px!important;
+  border-radius:20px!important;
+  background:#ffffff16!important;
+  font-style:normal!important;
+  font-size:10px!important;
+}
+.bybit-order-row{
+  margin:0 0 10px!important;
+  padding:15px!important;
+  border:1px solid #203c50!important;
+  border-radius:18px!important;
+  background:linear-gradient(145deg,#11222e 0%,#0a1721 100%)!important;
+  box-shadow:0 9px 22px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.035)!important;
+}
+.bybit-order-title{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:9px!important;
+  margin-bottom:12px!important;
+}
+.bybit-order-title>b{
+  font-size:14px!important;
+  font-weight:800!important;
+  color:#edf5fa!important;
+}
+.bybit-order-title .order-state{
+  padding:5px 8px!important;
+  border:1px solid #25465b!important;
+  border-radius:20px!important;
+  background:#102a3a!important;
+  color:#a9c2d1!important;
+  font-size:10px!important;
+  line-height:1!important;
+  white-space:nowrap!important;
+}
+.bybit-order-values{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:7px!important;
+  margin:0 0 11px!important;
+}
+.bybit-order-values>div{
+  min-width:0!important;
+  padding:10px 8px!important;
+  border:1px solid #1d394d!important;
+  border-radius:11px!important;
+  background:#0b1a26!important;
+}
+.bybit-order-values small{
+  display:block!important;
+  color:#829bad!important;
+  font-size:9px!important;
+  line-height:1.25!important;
+}
+.bybit-order-values b{
+  display:block!important;
+  margin-top:5px!important;
+  color:#edf5fa!important;
+  font-size:12px!important;
+  line-height:1.2!important;
+  font-weight:750!important;
+  overflow-wrap:anywhere!important;
+}
+.bybit-order-meta{
+  display:flex!important;
+  flex-wrap:wrap!important;
+  gap:6px 10px!important;
+  padding-top:10px!important;
+  border-top:1px solid #20394d!important;
+  color:#8198aa!important;
+  font-size:10px!important;
+}
+.bybit-order-meta .order-counterparty{color:#b5c7d2!important}
+.order-card-actions{
+  display:flex!important;
+  flex-wrap:wrap!important;
+  gap:7px!important;
+  margin-top:12px!important;
+}
+.order-card-actions button{
+  min-height:36px!important;
+  padding:0 11px!important;
+  border:1px solid #24445a!important;
+  border-radius:10px!important;
+  background:#132636!important;
+  color:#dceaf2!important;
+  font-size:11px!important;
+  font-weight:700!important;
+}
+.order-card-actions .order-open-button{
+  margin-left:auto!important;
+  border-color:#079ec8!important;
+  background:linear-gradient(110deg,#08bce3,#078fc6)!important;
+  color:#031722!important;
+}
+.orders-page .orders-empty-state{
+  padding:28px 16px!important;
+  border:1px solid #20394c!important;
+  border-radius:17px!important;
+  background:linear-gradient(145deg,#10212c,#091722)!important;
+  color:#91a7b7!important;
+  text-align:center!important;
+  font-size:13px!important;
+}
+@media(max-width:600px){
+  .orders-page{padding:10px 14px 126px!important}
+  .orders-page .page-heading h1{font-size:29px!important}
+  .orders-tabs.bybit-status-tabs button{min-height:45px!important;font-size:12px!important}
+  .bybit-order-row{padding:13px!important;border-radius:16px!important}
+  .bybit-order-values{gap:6px!important}
+  .bybit-order-values>div{padding:9px 6px!important}
+  .bybit-order-values b{font-size:11px!important}
+}
