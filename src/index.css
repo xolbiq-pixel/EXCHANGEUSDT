@@ -4585,3 +4585,96 @@ body{overflow-x:hidden!important}
     width:100%!important;max-width:none!important;
   }
 }
+
+
+/* ZENVEX final viewport parity: P2P and Wallet share one identical canvas. */
+:root,html,body,#root{
+  min-height:100dvh!important;
+  background-color:#061329!important;
+  background-image:
+    radial-gradient(ellipse 120% 38% at 50% 7%,rgba(13,111,205,.18),transparent 68%),
+    radial-gradient(ellipse 100% 38% at 100% 48%,rgba(0,177,226,.055),transparent 72%),
+    linear-gradient(180deg,#07172f 0%,#061329 52%,#040d1d 100%)!important;
+}
+body{min-width:320px!important;overflow-x:hidden!important}
+#root{width:100%!important;min-height:100dvh!important}
+.app-shell,
+.app-shell:has(.zenvex-p2p-screen),
+.app-shell:has(.wallet-page){
+  position:relative!important;
+  isolation:isolate!important;
+  display:flex!important;
+  flex-direction:column!important;
+  width:100%!important;
+  max-width:none!important;
+  min-height:100dvh!important;
+  margin:0!important;
+  padding:0 14px calc(118px + env(safe-area-inset-bottom))!important;
+  overflow-x:clip!important;
+  overflow-y:visible!important;
+  border:0!important;
+  border-radius:0!important;
+  background-color:#061329!important;
+  background-image:
+    radial-gradient(ellipse 120% 38% at 50% 7%,rgba(13,111,205,.18),transparent 68%),
+    radial-gradient(ellipse 100% 38% at 100% 48%,rgba(0,177,226,.055),transparent 72%),
+    linear-gradient(180deg,#07172f 0%,#061329 52%,#040d1d 100%)!important;
+  background-attachment:fixed!important;
+  box-shadow:none!important;
+}
+.app-shell>.topbar.reference-topbar{
+  flex:0 0 66px!important;
+  min-height:66px!important;
+  margin:0!important;
+  padding:0!important;
+  background:transparent!important;
+  background-color:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+.app-shell>.zenvex-p2p-screen,
+.app-shell>.wallet-page,
+.app-shell>.wallet-page>.wallet-reference-page,
+.app-shell>.wallet-page>.page-section{
+  flex:1 0 auto!important;
+  min-width:0!important;
+  width:100%!important;
+  max-width:none!important;
+  margin:0 auto!important;
+  background:transparent!important;
+  background-color:transparent!important;
+  background-image:none!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+.app-shell>.zenvex-p2p-screen{padding:18px 0 30px!important}
+.app-shell>.wallet-page{padding:0!important}
+.app-shell>.wallet-page>.wallet-reference-page{padding:18px 0 30px!important}
+.app-shell .bottom-nav{
+  position:fixed!important;
+  inset:auto 0 0!important;
+  z-index:999999!important;
+  display:grid!important;
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  width:100%!important;
+  max-width:none!important;
+  min-height:78px!important;
+  margin:0!important;
+  padding:9px 5px calc(9px + env(safe-area-inset-bottom))!important;
+  box-sizing:border-box!important;
+  transform:none!important;
+  background:linear-gradient(180deg,rgba(7,23,47,.96),rgba(4,13,29,.99))!important;
+  border:1px solid rgba(35,91,139,.58)!important;
+  border-bottom:0!important;
+  border-radius:22px 22px 0 0!important;
+  box-shadow:0 -8px 28px rgba(0,75,145,.16)!important;
+  -webkit-backdrop-filter:blur(20px)!important;
+  backdrop-filter:blur(20px)!important;
+}
+@media(min-width:700px){
+  .app-shell .bottom-nav{left:50%!important;width:min(100vw,760px)!important;transform:translateX(-50%)!important}
+}
+@media(max-width:600px){
+  .app-shell{padding-right:14px!important;padding-left:14px!important}
+  .app-shell>.zenvex-p2p-screen,.app-shell>.wallet-page>.wallet-reference-page{width:100%!important;max-width:none!important}
+}
