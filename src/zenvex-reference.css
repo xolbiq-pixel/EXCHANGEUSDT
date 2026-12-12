@@ -809,3 +809,58 @@ html,body,#root{background:#03080d;color:#f2f8fb}
  .p2p-safety-note{padding:7px!important;font-size:8px!important}
  .p2p-manage-ads-link{padding:8px!important;font-size:9px!important}
 }
+
+
+/* Visual rebuild pass — align real mobile screens to the compact reference */
+@media(max-width:600px){
+  .app-shell{width:100%;max-width:none;padding-left:12px;padding-right:12px;padding-bottom:88px}
+  .topbar.reference-topbar{height:42px!important;min-height:42px!important;padding:0 2px!important;margin:0!important}
+  .topbar.reference-topbar .brand-wordmark b{font-size:15px!important;letter-spacing:.13em!important}
+  .topbar.reference-topbar .notification-bell{width:34px!important;height:34px!important}
+  .page-section{padding-top:10px}
+  .zenvex-p2p-screen{max-width:none;padding:7px 0 84px!important}
+  .p2p-screen-heading{margin:0 1px 9px!important}
+  .p2p-screen-heading .section-kicker{font-size:8px!important;letter-spacing:.11em!important;margin-bottom:3px!important}
+  .p2p-screen-heading h1{font-size:22px!important;line-height:1!important}
+  .p2p-create-shortcut{width:36px!important;height:36px!important;border-radius:11px!important}
+  .p2p-direction-switch{padding:3px!important;gap:3px!important;margin-bottom:8px!important;border-radius:11px!important}
+  .p2p-direction-switch button{height:35px!important;font-size:11px!important;border-radius:8px!important}
+  .p2p-quick-search{height:39px!important;margin-bottom:8px!important;padding:0 11px!important;border-radius:10px!important}
+  .p2p-quick-search input{font-size:12px!important}
+  .p2p-filter-row{grid-template-columns:1fr 1fr!important;gap:7px!important;margin-bottom:10px!important}
+  .p2p-filter-row label{font-size:9px!important;gap:4px!important}
+  .p2p-filter-row .market-input{height:37px!important;min-height:37px!important;padding:0 10px!important;font-size:11px!important;border-radius:10px!important}
+  .p2p-market-caption{margin:0 1px 8px!important}
+  .p2p-market-caption b{font-size:12px!important}
+  .p2p-market-caption span{font-size:9px!important}
+  .p2p-market-caption select{height:30px!important;width:132px!important;max-width:132px!important;font-size:9px!important}
+  .p2p-offer-list{gap:8px!important}
+  .p2p-reference-card{padding:10px!important;border-radius:12px!important;border:1px solid #20394c!important;background:#0b1723!important}
+  .p2p-reference-top{min-height:34px!important}
+  .p2p-reference-maker{gap:8px!important}
+  .p2p-reference-maker .p2p-maker-avatar{width:31px!important;height:31px!important;flex-basis:31px!important;border-radius:50%!important}
+  .p2p-reference-identity>b,.p2p-reference-identity b{font-size:11px!important}
+  .p2p-reference-identity small{font-size:8px!important}
+  .p2p-reference-price{font-size:17px!important}
+  .p2p-reference-bottom{margin-top:9px!important;gap:8px!important}
+  .p2p-reference-terms b{font-size:9px!important}
+  .p2p-reference-terms small{font-size:8px!important}
+  .p2p-reference-card .p2p-action-buy,.p2p-reference-card .p2p-action-sell{height:32px!important;min-width:94px!important;padding:0 11px!important;font-size:9px!important;border-radius:8px!important}
+  .p2p-reference-card .p2p-offer-terms{margin-top:8px!important;padding-top:7px!important;font-size:9px!important}
+  .p2p-safety-note{margin-top:9px!important;padding:10px!important;font-size:10px!important;line-height:1.4!important;border-radius:12px!important}
+  .p2p-manage-ads-link{margin-top:9px!important;padding:11px!important;font-size:11px!important;border-radius:12px!important}
+  .bottom-nav{left:0!important;right:0!important;bottom:0!important;width:100%!important;min-height:72px!important;padding:9px 5px calc(8px + env(safe-area-inset-bottom))!important;border-radius:18px 18px 0 0!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important}
+  .bottom-nav button{min-width:0!important;gap:4px!important;font-size:9px!important}
+  .bottom-nav button svg{width:20px!important;height:20px!important}
+  .orders-page,.wallet-history-page,.clean-profile{max-width:none!important;padding:10px 0 92px!important}
+  .orders-page .page-heading,.wallet-history-page .page-heading{margin:0 1px 11px!important}
+  .orders-page .page-heading h1,.wallet-history-page .page-heading h1{font-size:22px!important}
+  .bybit-order-list{gap:8px!important}
+  .bybit-order-row{padding:11px!important;border-radius:12px!important}
+  .bybit-order-values{gap:6px!important}
+  .bybit-order-values>div{padding:7px!important}
+  .wallet-ledger-history{padding:11px!important;border-radius:13px!important}
+  .wallet-ledger-row{padding:10px 0!important}
+  .clean-profile .profile-hero{padding:12px!important}
+  .clean-profile .profile-menu-list>button{min-height:49px!important}
+}
