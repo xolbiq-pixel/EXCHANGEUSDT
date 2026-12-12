@@ -2299,3 +2299,50 @@ html,body,#root{background:#03080d;color:#f2f8fb}
  .wallet-page .wallet-reference-page{padding:14px 14px 118px!important}
  .wallet-page .wallet-reference-balance>strong{font-size:33px!important}
 }
+
+
+/* Wallet reference pass: compact operation rows with the circular type markers */
+.wallet-page .wallet-reference-history .wallet-ledger-history{
+ padding:0 12px!important;background:linear-gradient(180deg,#101d28,#0c1823)!important;
+}
+.wallet-page .wallet-reference-history .wallet-ledger-row{
+ position:relative!important;display:grid!important;
+ grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;
+ column-gap:10px!important;min-height:68px!important;padding:10px 0 10px 43px!important;
+ border-bottom:1px solid #203747!important;
+}
+.wallet-page .wallet-reference-history .wallet-ledger-row>div:first-child{
+ position:static!important;min-width:0!important;
+}
+.wallet-page .wallet-reference-history .wallet-ledger-row>div:first-child:before{
+ content:"↓";position:absolute;left:0;top:50%;transform:translateY(-50%);
+ display:grid;place-items:center;width:32px;height:32px;border-radius:50%;
+ color:#45d99b;background:#103d35;font-size:20px;font-weight:700;
+}
+.wallet-page .wallet-reference-history .wallet-ledger-row:has(strong.negative)>div:first-child:before{
+ content:"↑";color:#c6d4df;background:#263543;
+}
+.wallet-page .wallet-reference-history .wallet-ledger-row:has(strong.positive)>div:first-child:before{
+ content:"↓";color:#45d99b;background:#103d35;
+}
+.wallet-page .wallet-reference-history .wallet-ledger-row b{
+ display:block!important;font-size:13px!important;line-height:1.25!important;color:#e8f0f6!important;
+}
+.wallet-page .wallet-reference-history .wallet-ledger-row small{
+ display:block!important;margin-top:4px!important;font-size:10px!important;line-height:1.35!important;color:#879caf!important;
+}
+.wallet-page .wallet-reference-history .wallet-ledger-row>strong{
+ display:block!important;max-width:118px!important;text-align:right!important;
+ font-size:13px!important;line-height:1.2!important;font-weight:750!important;
+}
+.wallet-page .wallet-reference-history .wallet-ledger-row>strong small{
+ font-size:9px!important;font-weight:500!important;white-space:normal!important;
+}
+.wallet-page .wallet-primary-actions .p2p-wallet-button.deposit{
+ background:linear-gradient(135deg,#08c2e9,#078fca)!important;
+ border-color:#087fa8!important;color:#041923!important;
+ box-shadow:0 4px 15px #00bde52b!important;
+}
+.wallet-page .wallet-reference-history-heading button{
+ color:#16b9dc!important;font-weight:700!important;
+}
