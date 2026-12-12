@@ -1,0 +1,141 @@
+/* ZENVEX reference-match pass · P2P screen · dark blue / middle density */
+.bybit-market{
+  min-height:calc(100vh - 72px);
+  padding:22px 14px 116px;
+  color:#f4f9fc;
+  background:
+    radial-gradient(ellipse at 98% 8%,rgba(0,191,245,.13),transparent 30%),
+    linear-gradient(180deg,#040a10 0%,#02070b 100%);
+}
+.bybit-market .page-heading{margin:4px 4px 18px}
+.bybit-market .page-heading h1{font-size:29px;font-weight:750;letter-spacing:-.045em}
+.bybit-market .page-heading h1 span{color:#13cafa}
+.bybit-market .page-heading p{font-size:13px;color:#a1b2bd;margin-top:3px}
+.bybit-market .market-workspace-tabs{
+  margin:0 2px 12px;padding:3px;border-radius:14px;
+  background:#0b151e;border:1px solid #1d3544;
+}
+.bybit-market .market-workspace-tabs button{
+  min-height:35px;border-radius:10px;font-size:11px;color:#9eb0bc;
+}
+.bybit-market .market-workspace-tabs button.active{
+  color:#04131b;background:#152a37;box-shadow:inset 0 0 0 1px #23536a;
+}
+.bybit-market .p2p-market-tabs{
+  display:grid;grid-template-columns:1fr 1fr;gap:4px;
+  margin:0 2px 13px;padding:4px;border:1px solid #1c3442;
+  border-radius:15px;background:#0b141c;
+}
+.bybit-market .p2p-market-tabs button{
+  min-height:44px;border-radius:11px;font-size:14px;font-weight:700;
+  color:#d5e3eb;background:transparent;
+}
+.bybit-market .p2p-market-tabs button.active{
+  color:#00131b;background:linear-gradient(110deg,#16c9f2,#078ec8);
+  box-shadow:0 5px 18px #00bff533;
+}
+.bybit-market .market-search-wrap{margin:0 2px 10px}
+.bybit-market .market-search-input{
+  height:43px;padding:0 14px;border:1px solid #1d3948;border-radius:13px;
+  background:#0b151e;color:#f4f9fc;font-size:12px;
+}
+.bybit-market .market-search-input::placeholder{color:#748b99}
+.bybit-market .market-filters-expanded{
+  display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:7px;
+  margin:0 2px 18px;
+}
+.bybit-market .market-filters-expanded label{
+  display:flex;flex-direction:column;gap:5px;min-width:0;
+  color:#a9bac5;font-size:10px;font-weight:600;
+}
+.bybit-market .market-filters-expanded .market-input{
+  width:100%;height:39px;min-width:0;padding:0 8px;
+  border:1px solid #203b4b;border-radius:11px;
+  background:#101d27;color:#edf7fb;font-size:11px;
+}
+.bybit-market .market-list-heading{
+  display:flex;align-items:center;justify-content:space-between;
+  margin:0 3px 10px;padding:0 1px;
+}
+.bybit-market .market-list-heading b{font-size:16px;font-weight:750;color:#f4f9fc}
+.bybit-market .market-list-heading span{font-size:11px;color:#8da2af}
+.bybit-market .bybit-market-list{display:flex;flex-direction:column;gap:10px}
+.bybit-market .zenvex-maker-card{
+  padding:13px 13px 12px;border:1px solid #1c3544;border-radius:17px;
+  background:linear-gradient(145deg,#101d27 0%,#09121a 82%);
+  box-shadow:0 10px 24px #0005;
+}
+.bybit-market .maker-card-head{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  margin-bottom:9px;
+}
+.bybit-market .bybit-maker-identity{display:flex;align-items:center;gap:9px;min-width:0}
+.bybit-market .bybit-maker-avatar{
+  flex:0 0 34px;width:34px;height:34px;border-radius:50%;
+  border:1px solid #294454;background:#1b2b36;color:#edf8fc;
+}
+.bybit-market .maker-identity-copy{min-width:0}
+.bybit-market .maker-identity-copy b{font-size:13px;color:#f4f9fc}
+.bybit-market .maker-identity-copy small{
+  display:block;margin-top:2px;color:#9aadb9;font-size:10px;white-space:nowrap;
+}
+.bybit-market .maker-profile-link{
+  display:inline-flex;align-items:center;gap:2px;flex:0 0 auto;
+  padding:6px 0 6px 5px;color:#43d5f7;font-size:10px;
+}
+.bybit-market .maker-deal-type{display:none}
+.bybit-market .maker-price-strip{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  margin:0 0 9px;padding:8px 10px;border:1px solid #1b3442;
+  border-radius:12px;background:#0a151e;
+}
+.bybit-market .maker-price-strip>div{display:flex;flex-direction:column;gap:1px}
+.bybit-market .maker-price-strip small{font-size:9px;letter-spacing:.08em;color:#8ea4b2}
+.bybit-market .maker-price-strip b{font-size:23px;line-height:1.15;color:#f6fbff}
+.bybit-market .maker-pair-tag{
+  padding:5px 8px;border:1px solid #1d4051;border-radius:8px;
+  background:#0c202a;color:#38d8fa;font-size:10px;font-weight:700;
+}
+.bybit-market .maker-facts-grid{
+  display:grid;grid-template-columns:1.25fr 1fr;gap:10px;
+  padding:2px 1px 9px;border-bottom:1px solid #1a303d;
+}
+.bybit-market .maker-facts-grid>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.bybit-market .maker-facts-grid small{font-size:9px;letter-spacing:.04em;color:#8ea4b2}
+.bybit-market .maker-facts-grid b{font-size:12px;color:#eaf5fa}
+.bybit-market .maker-facts-grid span{font-size:10px;color:#8499a6}
+.bybit-market .maker-payment-tags{margin-top:8px}
+.bybit-market .maker-payment-tags>small,.bybit-market .maker-terms-panel>small{
+  display:block;margin-bottom:5px;font-size:9px;letter-spacing:.06em;color:#8ea4b2;
+}
+.bybit-market .maker-payment-tags>div{display:flex;flex-wrap:wrap;gap:5px}
+.bybit-market .maker-payment-tags>div span{
+  padding:4px 7px;border:1px solid #234252;border-radius:7px;
+  background:#0d202a;color:#b8dce8;font-size:10px;
+}
+.bybit-market .maker-terms-panel{margin-top:8px;padding:8px 9px;border-radius:9px;background:#0a151e}
+.bybit-market .maker-terms-panel p{margin:0;color:#b8c8d1;font-size:11px;line-height:1.4}
+.bybit-market .maker-card-footer{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;
+}
+.bybit-market .maker-card-footer>span{
+  display:flex;align-items:center;gap:5px;color:#91a7b3;font-size:9px;
+}
+.bybit-market .maker-card-footer>span svg{color:#18c9f3}
+.bybit-market .maker-card-footer button{
+  min-height:36px;padding:0 12px;border:1px solid #13c5ee;border-radius:10px;
+  background:linear-gradient(110deg,#17c9f1,#078ec8);color:#00131b;
+  font-size:11px;font-weight:750;white-space:nowrap;
+  box-shadow:0 7px 18px #00bff526;
+}
+.bybit-market .home-info-note{
+  margin:14px 2px 0;padding:10px 11px;border:1px solid #1b3442;
+  border-radius:12px;background:#0a141c;color:#9aadb9;font-size:10px;
+}
+.bybit-market .home-info-note svg{flex:0 0 auto;color:#19c9f2}
+@media(max-width:370px){
+  .bybit-market{padding-inline:10px}
+  .bybit-market .market-filters-expanded{gap:5px}
+  .bybit-market .market-filters-expanded label{font-size:9px}
+  .bybit-market .maker-card-footer>span{max-width:125px}
+}
