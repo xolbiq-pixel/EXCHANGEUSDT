@@ -385,3 +385,41 @@ html,body,#root{background:#03080d;color:#f2f8fb}
 .wallet-page .zenvex-home-faq { display: none !important; }
 .wallet-page .trading-home { padding-top: 8px; }
 .wallet-history-page .wallet-ledger-history { margin-top: 18px; }
+
+/* Compact reference shell: centered wordmark, bell action and five destinations */
+.app-shell{padding-top:0!important;padding-bottom:104px!important}
+.topbar.reference-topbar{
+ position:relative;display:flex;align-items:center;justify-content:center;
+ height:66px;margin:0 -2px 8px;padding:0 54px;
+ border-bottom:1px solid #183746;background:rgba(5,13,22,.94);
+}
+.reference-topbar .brand{justify-content:center;width:auto;margin:0;padding:0;background:transparent;border:0}
+.reference-topbar .brand-wordmark{display:block;text-align:center}
+.reference-topbar .brand-wordmark b{font-size:22px;font-weight:800;letter-spacing:.11em;color:#f2f8fb}
+.reference-topbar .brand-wordmark small{display:none}
+.reference-topbar .notification-bell{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:46px;height:46px;border:0;border-radius:15px;background:#102638;color:#72dafa}
+.bottom-nav{
+ position:fixed;z-index:50;left:50%;bottom:0;transform:translateX(-50%);
+ width:min(100%,760px);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+ padding:10px 8px max(16px,env(safe-area-inset-bottom));gap:2px;
+ border:1px solid #1c3548;border-bottom:0;border-radius:22px 22px 0 0;
+ background:rgba(5,15,27,.98);box-shadow:0 -10px 32px #0008;
+}
+.bottom-nav button{min-width:0;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:4px 1px;color:#8298ad;font-size:10px}
+.bottom-nav button svg{width:21px;height:21px;stroke-width:2.1}
+.bottom-nav button.active{color:#65d8fa}
+.bottom-nav button.active svg{filter:drop-shadow(0 0 7px #18c9ef88)}
+.bybit-market{padding-top:12px!important}
+.bybit-market .page-heading{margin-top:0!important}
+.bybit-market .market-workspace-tabs{display:none!important}
+.bybit-market .market-search-wrap{margin-bottom:8px}
+.bybit-market .market-filters-expanded{margin-bottom:13px}
+.bybit-market .maker-terms-panel{display:none}
+.wallet-page .home-wallet-card{margin-top:8px}
+.wallet-history-page .page-heading{margin-bottom:12px}
+@media(max-width:390px){
+ .topbar.reference-topbar{height:60px}
+ .reference-topbar .brand-wordmark b{font-size:20px}
+ .bottom-nav{padding-left:5px;padding-right:5px}
+ .bottom-nav button{font-size:9px}
+}
