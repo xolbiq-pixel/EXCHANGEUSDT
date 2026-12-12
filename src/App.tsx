@@ -38,7 +38,7 @@ const AdminIcon = ({size=15}:{size?:number}) => <svg width={size} height={size} 
 function App() {
   useEffect(() => {
     const tg = window.Telegram?.WebApp
-    tg?.ready(); tg?.expand(); tg?.setHeaderColor?.('#03080d'); tg?.setBackgroundColor?.('#03080d')
+    tg?.ready(); tg?.expand(); tg?.setHeaderColor?.('#06131b'); tg?.setBackgroundColor?.('#06131b')
   }, [])
 
   const [authUser, setAuthUser] = useState<AuthUser | null>(null)
