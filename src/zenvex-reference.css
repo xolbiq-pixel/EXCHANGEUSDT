@@ -2664,3 +2664,66 @@ html,body,#root{background:#03080d;color:#f2f8fb}
  .wallet-reference-page .wallet-reference-balance>strong{font-size:35px!important}
  .wallet-reference-page .wallet-primary-actions .p2p-wallet-button{height:61px!important;min-height:61px!important}
 }
+
+
+/* Reference pass 2026-12-12: restore the deep navy ZENVEX canvas and cyan ambient arcs */
+.app-shell:has(.wallet-page){
+  background:
+    radial-gradient(ellipse 82% 34% at 100% 18%,rgba(0,151,213,.16),transparent 72%),
+    radial-gradient(ellipse 75% 34% at 0% 57%,rgba(0,112,175,.10),transparent 76%),
+    linear-gradient(180deg,#071525 0%,#061321 48%,#050f1b 100%)!important;
+}
+.app-shell:has(.zenvex-p2p-screen){
+  background:
+    radial-gradient(ellipse 76% 32% at 88% 18%,rgba(0,169,224,.13),transparent 72%),
+    radial-gradient(ellipse 66% 30% at 4% 55%,rgba(0,111,172,.08),transparent 74%),
+    linear-gradient(180deg,#061321 0%,#030b13 58%,#02080e 100%)!important;
+}
+.wallet-page,.wallet-reference-page,.zenvex-p2p-screen{position:relative!important;isolation:isolate!important}
+.wallet-reference-page:before{
+  content:"";position:absolute;z-index:-1;pointer-events:none;
+  width:390px;height:300px;right:-225px;top:2px;border-radius:50%;
+  border:2px solid rgba(0,190,232,.23);
+  box-shadow:0 0 34px rgba(0,190,232,.10),inset 0 0 24px rgba(0,190,232,.04);
+}
+.zenvex-p2p-screen:before{
+  content:"";position:absolute;z-index:-1;pointer-events:none;
+  width:480px;height:390px;right:-220px;top:4px;border-radius:50%;
+  border:2px solid rgba(0,190,232,.24);
+  box-shadow:0 0 38px rgba(0,190,232,.13),inset 0 0 28px rgba(0,190,232,.05);
+}
+.wallet-reference-page .wallet-reference-balance{
+  background:
+    radial-gradient(ellipse at 100% 100%,rgba(0,153,190,.16),transparent 52%),
+    linear-gradient(145deg,#102331 0%,#091824 62%,#06202b 100%)!important;
+  border-color:#203c50!important;
+  box-shadow:0 12px 28px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.035)!important;
+}
+.wallet-reference-page .wallet-reference-stats,
+.wallet-reference-page .wallet-reference-history .wallet-ledger-history{
+  background:linear-gradient(180deg,#111f2b 0%,#0d1a26 100%)!important;
+  border-color:#203b50!important;
+}
+.wallet-reference-page .wallet-primary-actions .p2p-wallet-button.deposit{
+  color:#eafaff!important;
+}
+.wallet-reference-page .wallet-reference-history .wallet-ledger-row{
+  border-color:#20394d!important;
+}
+.zenvex-p2p-screen .p2p-direction-switch,
+.zenvex-p2p-screen .p2p-filter-row .market-input{
+  box-shadow:inset 0 1px rgba(255,255,255,.035),0 5px 16px rgba(0,0,0,.12)!important;
+}
+.zenvex-p2p-screen .p2p-reference-card{
+  background:linear-gradient(145deg,#11222e 0%,#0a1721 100%)!important;
+  border-color:#203c50!important;
+  box-shadow:0 10px 24px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.035)!important;
+}
+.zenvex-p2p-screen .p2p-action-buy,.zenvex-p2p-screen .p2p-action-sell{
+  color:#00131c!important;
+}
+@media(max-width:600px){
+  .app-shell:has(.wallet-page),.app-shell:has(.zenvex-p2p-screen){background-attachment:scroll!important}
+  .wallet-reference-page:before{right:-250px;top:0;width:370px;height:290px}
+  .zenvex-p2p-screen:before{right:-245px;top:0;width:455px;height:370px}
+}
