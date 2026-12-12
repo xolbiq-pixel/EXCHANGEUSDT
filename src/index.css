@@ -3478,3 +3478,18 @@ html,body,#root{background:#020811!important;color:var(--zen-white)!important}
  .profile-kpi-grid b{font-size:16px!important}
  .bottom-nav button span{font-size:9px!important}
 }
+
+
+/* Notifications are derived from real order records; no placeholder alerts */
+.zenvex-notifications-page{padding-top:18px!important}
+.zenvex-notifications-page .page-heading{margin-bottom:15px!important}
+.zenvex-notifications-page .page-heading h1{margin:0 0 5px!important;font-size:27px!important}
+.zenvex-notifications-page .page-heading p{margin:0!important;color:#91a5b8!important;font-size:12px!important}
+.zenvex-notification-list{overflow:hidden;border:1px solid #29465d;border-radius:16px;background:#091722}
+.zenvex-notification-row{display:flex;align-items:center;gap:10px;width:100%;min-height:60px;padding:10px 12px;border:0;border-bottom:1px solid #1c3446;background:transparent;text-align:left}
+.zenvex-notification-row:last-child{border-bottom:0}
+.zenvex-notification-icon{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:11px;background:#142d3d;color:#63d8f3}
+.zenvex-notification-row>span:nth-child(2){display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.zenvex-notification-row b{color:#eaf2f8;font-size:11px}
+.zenvex-notification-row small{color:#8fa5b8;font-size:9px}
+.zenvex-notification-row>svg{color:#7890a3}
