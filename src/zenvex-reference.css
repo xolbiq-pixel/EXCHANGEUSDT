@@ -379,3 +379,9 @@ html,body,#root{background:#03080d;color:#f2f8fb}
 .order-chat-compose button{width:42px;border:1px solid #16c6eb;border-radius:10px;background:linear-gradient(110deg,#16c9f1,#078ec8);color:#00131b}
 .order-detail-disclaimer{padding:0 14px 12px;color:#91a7b3;font-size:10px}
 @media(max-width:390px){.order-bybit-values{gap:5px}.order-bybit-values>div{padding:8px 6px}.order-bybit-values b{font-size:11px}.zenvex-order-detail{border-radius:18px}}
+
+/* Reference layout: dedicated P2P landing, wallet and transaction history tabs */
+.wallet-page .home-market-overview,
+.wallet-page .zenvex-home-faq { display: none !important; }
+.wallet-page .trading-home { padding-top: 8px; }
+.wallet-history-page .wallet-ledger-history { margin-top: 18px; }
