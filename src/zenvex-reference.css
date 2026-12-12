@@ -664,3 +664,18 @@ html,body,#root{background:#03080d;color:#f2f8fb}
 .p2p-safety-note{margin-top:9px;padding:9px;font-size:9px}
 .p2p-manage-ads-link{margin-top:8px;padding:10px;font-size:10px}
 @media(max-width:390px){.p2p-reference-price{font-size:16px}.p2p-reference-terms b{font-size:8px}.p2p-reference-card{padding:9px}.p2p-reference-card .p2p-action-buy,.p2p-reference-card .p2p-action-sell{min-width:96px;font-size:8px}}
+
+
+/* P2P mobile density pass after live-device review */
+.zenvex-p2p-screen{padding-top:7px;padding-bottom:88px}
+.p2p-screen-heading{margin-bottom:13px}
+.p2p-market-caption{margin-bottom:7px}
+.p2p-market-caption select{max-width:154px;width:154px;font-size:10px;white-space:nowrap}
+.p2p-empty{min-height:0;padding:19px 12px;gap:6px}
+.p2p-empty>span{width:36px;height:36px;border-radius:11px}
+.p2p-empty>span svg{width:19px;height:19px}
+.p2p-empty b{font-size:12px}
+.p2p-empty small{font-size:10px;text-align:center}
+.p2p-safety-note{margin-top:8px;padding:8px 10px}
+.p2p-manage-ads-link{margin-top:7px;padding:9px}
+@media(max-width:390px){.p2p-market-caption select{max-width:145px;width:145px}}
