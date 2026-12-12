@@ -745,6 +745,10 @@ function App() {
           <div><small>В ОРДЕРАХ</small><b>{walletInOrders.toFixed(2)} USDT</b></div>
         </div>
         <div className="home-wallet-actions wallet-reference-actions">
+          <div className="wallet-primary-actions">
+            <button type="button" className="p2p-wallet-button deposit" onClick={()=>{setWalletAmount('');setWalletAction('deposit')}}><ArrowDownToLine size={23}/><span><b>Пополнить</b><small>Пополнить USDT</small></span></button>
+            <button type="button" className="p2p-wallet-button withdraw" onClick={()=>{setWalletAmount('');setWalletAction('withdraw')}}><ArrowUpFromLine size={23}/><span><b>Вывести</b><small>Вывести USDT</small></span></button>
+          </div>
           <button type="button" className="p2p-wallet-button transfer" onClick={()=>{setWalletAmount('');setWalletTransferUid('');setWalletAction('transfer')}}><ArrowDownUp size={23}/><span><b>Внутренний перевод</b><small>По уникальному UID</small></span><ChevronRight size={19}/></button>
         </div>
       </section>
