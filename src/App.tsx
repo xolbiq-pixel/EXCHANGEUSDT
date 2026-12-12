@@ -6,7 +6,7 @@ declare global {
   }
 }
 import { createPortal } from 'react-dom'
-import { ArrowDownToLine, ArrowUpFromLine, ArrowDownUp, ArrowRight, Bell, Pencil, BookUser, Check, ChevronRight, CircleHelp, ClipboardList, Copy, Headphones, Home, LogOut, Plus, ShieldCheck, Trash2, Users, Wallet, X } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpFromLine, ArrowDownUp, ArrowRight, Bell, Pencil, BookUser, Check, ChevronRight, CircleHelp, ClipboardList, Copy, Headphones, Home, LogOut, Plus, Search, ShieldCheck, Trash2, Users, Wallet, X } from 'lucide-react'
 
 declare global {
   interface Window {
