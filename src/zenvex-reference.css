@@ -1992,3 +1992,51 @@ html,body,#root{background:#03080d;color:#f2f8fb}
   .zenvex-p2p-screen .p2p-reference-card .p2p-action-buy,
   .zenvex-p2p-screen .p2p-reference-card .p2p-action-sell{min-width:104px!important;height:37px!important;font-size:10px!important}
 }
+
+
+/* P2P order screen — match supplied order reference, without bank requisites */
+.order-detail-backdrop{align-items:center!important;padding:14px!important;background:rgba(0,5,10,.88)!important}
+.zenvex-order-detail.order-chat-first{
+  width:min(100%,420px)!important;max-width:420px!important;max-height:min(88dvh,780px)!important;
+  overflow:hidden!important;border:1px solid #20394b!important;border-radius:22px!important;
+  background:linear-gradient(180deg,#07131d 0%,#050d14 100%)!important;
+  box-shadow:0 24px 70px #000b!important;
+}
+.order-chat-topbar{min-height:58px!important;padding:13px 16px!important;border-bottom:1px solid #1b3444!important;background:#07131c!important}
+.order-chat-order-heading small{font-size:9px!important;letter-spacing:.13em!important;color:#48c9ed!important}
+.order-chat-order-heading b{font-size:18px!important}
+.order-chat-order-heading em{font-size:11px!important;font-style:normal!important;color:#9eb2c1!important}
+.order-detail-scroll.order-bybit-summary{max-height:none!important;overflow:visible!important;padding:12px 14px 8px!important}
+.order-bybit-card{padding:13px!important;border:0!important;border-radius:14px!important;background:transparent!important}
+.order-bybit-card-head{display:flex!important;align-items:center!important;justify-content:space-between!important;padding:13px!important;border-radius:13px!important;background:linear-gradient(110deg,#102635,#0d1a25)!important}
+.order-bybit-card-head b{font-size:15px!important}
+.order-bybit-card-head small{display:block!important;margin-top:4px!important;color:#91a7b8!important;font-size:10px!important}
+.order-bybit-card-head button{font-size:10px!important}
+.order-bybit-side{margin:12px 2px 8px!important;font-size:11px!important}
+.order-bybit-values{grid-template-columns:1fr!important;gap:0!important;padding:4px 12px!important;border-radius:13px!important;background:#0d1923!important}
+.order-bybit-values>div{display:flex!important;align-items:center!important;justify-content:space-between!important;padding:10px 2px!important;border:0!important;border-bottom:1px solid #1c3040!important;border-radius:0!important;background:transparent!important}
+.order-bybit-values>div:last-child{border-bottom:0!important}
+.order-bybit-values small{font-size:11px!important}
+.order-bybit-values b{margin:0!important;font-size:13px!important}
+.order-bybit-expanded{gap:8px!important}
+.order-detail-participants,.order-detail-timeline{padding:12px!important;border-radius:12px!important}
+.order-detail-actions{gap:7px!important}
+.order-detail-actions button{min-height:42px!important}
+.order-open-chat-reference{
+  display:flex!important;align-items:center!important;justify-content:center!important;gap:9px!important;
+  width:calc(100% - 28px)!important;min-height:43px!important;margin:4px 14px 12px!important;
+  border:1px solid #263d4d!important;border-radius:11px!important;
+  background:linear-gradient(110deg,#14232f,#0e1923)!important;color:#e8f2f8!important;
+  font-size:13px!important;font-weight:700!important;
+}
+.order-open-chat-reference span{font-size:17px!important;color:#45c9ed!important}
+.order-open-chat-reference svg{margin-left:auto!important;color:#8fb4c5!important}
+.order-detail-chat{margin:0 14px 12px!important;border:1px solid #1c3948!important;border-radius:13px!important;overflow:hidden!important}
+.order-detail-disclaimer{padding:0 16px 13px!important;font-size:9px!important;line-height:1.45!important}
+@media(max-width:600px){
+ .order-detail-backdrop{padding:8px!important}
+ .zenvex-order-detail.order-chat-first{width:100%!important;max-width:420px!important;max-height:88dvh!important;border-radius:19px!important}
+ .order-chat-topbar{padding:11px 14px!important}
+ .order-detail-scroll.order-bybit-summary{padding:9px 10px 5px!important}
+ .order-bybit-card{padding:9px!important}
+}
