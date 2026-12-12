@@ -1628,3 +1628,58 @@ html,body,#root{background:#03080d;color:#f2f8fb}
     filter:drop-shadow(0 0 5px #00bde955)!important;
   }
 }
+
+
+/* P2P usability: restore keyword search and open full offer details before order creation */
+@media(max-width:700px){
+  .zenvex-p2p-screen .p2p-quick-search{
+    display:flex!important;align-items:center!important;gap:11px!important;
+    height:52px!important;min-height:52px!important;margin:0 0 14px!important;
+    padding:0 15px!important;border:1px solid #263d4e!important;border-radius:16px!important;
+    background:linear-gradient(145deg,#142431,#0d1923)!important;
+    color:#7fdcf5!important;box-shadow:inset 0 1px #ffffff0a,0 5px 16px #0004!important;
+  }
+  .zenvex-p2p-screen .p2p-quick-search svg{width:21px!important;height:21px!important;flex:none!important}
+  .zenvex-p2p-screen .p2p-quick-search input{
+    display:block!important;width:100%!important;min-width:0!important;
+    color:#edf6fb!important;font-size:14px!important;line-height:1.2!important;
+  }
+  .zenvex-p2p-screen .p2p-quick-search input::placeholder{color:#8da2b3!important;opacity:1!important}
+  .zenvex-p2p-screen .p2p-filter-row{margin-bottom:15px!important}
+  .zenvex-p2p-screen .p2p-reference-card{cursor:pointer!important; -webkit-tap-highlight-color:transparent}
+  .zenvex-p2p-screen .p2p-reference-card:active{transform:scale(.992)!important}
+}
+.p2p-offer-detail-backdrop{z-index:100020!important;padding:18px!important;display:flex!important;align-items:center!important;justify-content:center!important}
+.p2p-offer-detail-modal{
+  position:relative!important;width:min(100%,480px)!important;max-height:min(82dvh,760px)!important;
+  overflow:auto!important;box-sizing:border-box!important;padding:25px 22px 22px!important;
+  border:1px solid #244357!important;border-radius:24px!important;
+  background:linear-gradient(155deg,#12212d 0%,#09131c 78%)!important;
+  color:#edf5fb!important;box-shadow:0 24px 80px #000b,0 0 34px #00bde91a!important;
+  animation:p2p-detail-enter .22s ease-out both!important;
+}
+.p2p-offer-detail-modal h2{margin:5px 38px 20px 0!important;font-size:24px!important;font-weight:800!important;color:#f5f9fc!important}
+.p2p-detail-maker{display:flex!important;align-items:center!important;gap:13px!important;padding:14px!important;border:1px solid #263b4b!important;border-radius:16px!important;background:#0d1a24!important}
+.p2p-detail-maker .p2p-maker-avatar{display:grid!important;place-items:center!important;width:48px!important;height:48px!important;flex:none!important;border-radius:50%!important;background:#243746!important;color:#eaf7fc!important;font-size:21px!important}
+.p2p-detail-maker>div{display:flex!important;flex-direction:column!important;gap:6px!important;min-width:0!important}
+.p2p-detail-maker b{display:flex!important;align-items:center!important;gap:6px!important;font-size:16px!important}
+.p2p-detail-maker small{color:#9db1c0!important;font-size:12px!important;line-height:1.4!important}
+.p2p-detail-price{display:flex!important;justify-content:space-between!important;align-items:center!important;padding:19px 2px 15px!important;border-bottom:1px solid #263b4b!important}
+.p2p-detail-price span,.p2p-detail-grid small{color:#91a7b8!important;font-size:13px!important}
+.p2p-detail-price b{font-size:27px!important;font-weight:800!important;color:#f4f9fc!important}
+.p2p-detail-grid{display:grid!important;grid-template-columns:1fr 1fr!important;gap:12px!important;padding:16px 0!important}
+.p2p-detail-grid>div{display:flex!important;flex-direction:column!important;gap:6px!important;padding:12px!important;border-radius:13px!important;background:#10202c!important}
+.p2p-detail-grid>div:last-child{grid-column:1/-1}
+.p2p-detail-grid b{font-size:14px!important;color:#e8f1f7!important}
+.p2p-detail-section{padding:14px!important;margin-top:8px!important;border:1px solid #243b4b!important;border-radius:14px!important;background:#0c1923!important}
+.p2p-detail-section>small{font-size:10px!important;letter-spacing:.1em!important;font-weight:800!important;color:#71d7f2!important}
+.p2p-detail-section p{margin:8px 0 0!important;color:#d5e0e8!important;font-size:14px!important;line-height:1.55!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important}
+.p2p-detail-terms p{color:#c0cfda!important}
+.p2p-detail-buy{width:100%!important;min-height:52px!important;margin-top:18px!important;border:0!important;border-radius:14px!important;background:linear-gradient(110deg,#12c9ee,#079bd5)!important;color:#00131d!important;font-size:15px!important;font-weight:800!important;box-shadow:0 6px 20px #00bce833!important}
+@keyframes p2p-detail-enter{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:420px){
+ .p2p-offer-detail-modal{padding:22px 17px 18px!important;border-radius:20px!important}
+ .p2p-offer-detail-modal h2{font-size:21px!important}
+ .p2p-detail-price b{font-size:24px!important}
+}
+@media(prefers-reduced-motion:reduce){.p2p-offer-detail-modal{animation:none!important}}
