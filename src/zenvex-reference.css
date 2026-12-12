@@ -901,3 +901,37 @@ html,body,#root{background:#03080d;color:#f2f8fb}
   .zenvex-p2p-screen .p2p-safety-note{margin-top:7px!important;padding:8px 9px!important;font-size:9px!important;line-height:1.3!important;border-radius:10px!important}
   .zenvex-p2p-screen .p2p-manage-ads-link{margin-top:7px!important;padding:9px!important;font-size:10px!important;border-radius:10px!important}
 }
+
+
+/* P2P first screen — fix viewport-wide bottom navigation and empty-state proportions */
+@media(max-width:600px){
+  .bottom-nav{
+    position:fixed!important;
+    left:50vw!important;
+    right:auto!important;
+    bottom:0!important;
+    top:auto!important;
+    width:100vw!important;
+    min-width:100vw!important;
+    max-width:100vw!important;
+    margin:0!important;
+    transform:translateX(-50%)!important;
+    grid-template-columns:repeat(5,minmax(0,1fr))!important;
+    box-sizing:border-box!important;
+    padding-left:max(5px,env(safe-area-inset-left))!important;
+    padding-right:max(5px,env(safe-area-inset-right))!important;
+    border-radius:20px 20px 0 0!important;
+    z-index:99999!important;
+  }
+  .bottom-nav button{width:100%!important;min-width:0!important;overflow:hidden!important}
+  .zenvex-p2p-screen .p2p-empty{
+    min-height:116px!important;
+    padding:17px 12px!important;
+    gap:6px!important;
+    border-radius:13px!important;
+  }
+  .zenvex-p2p-screen .p2p-empty>span{width:32px!important;height:32px!important;border-radius:9px!important}
+  .zenvex-p2p-screen .p2p-empty>span svg{width:18px!important;height:18px!important}
+  .zenvex-p2p-screen .p2p-empty b{font-size:11px!important}
+  .zenvex-p2p-screen .p2p-empty small{font-size:9px!important}
+}
