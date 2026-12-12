@@ -3037,3 +3037,33 @@ html,body,#root{background:#03080d;color:#f2f8fb}
 }
 .wallet-reference-page .wallet-internal-transfer svg:last-child{margin-left:auto!important;color:#8da5b8!important}
 .wallet-reference-page .wallet-internal-transfer:active{transform:scale(.985)!important}
+
+
+/* P2P reference correction: search belongs directly under the buy/sell switch;
+   compact filters must match the reference proportions on a 2x mobile display. */
+.zenvex-p2p-screen .p2p-quick-search.p2p-quick-search-bottom{
+  min-height:52px!important;height:52px!important;margin:12px 0 14px!important;
+  padding:0 16px!important;border-radius:16px!important;
+  background:linear-gradient(145deg,#111f2b 0%,#0b1721 100%)!important;
+  border:1px solid #203b50!important;
+}
+.zenvex-p2p-screen .p2p-quick-search-bottom input{height:50px!important;font-size:15px!important}
+.zenvex-p2p-screen .p2p-filter-row{
+  grid-template-columns:1.14fr 1.78fr 1fr!important;gap:9px!important;
+  margin:0 0 16px!important;align-items:center!important;
+}
+.zenvex-p2p-screen .p2p-filter-row label{height:64px!important;min-height:64px!important;max-height:64px!important;overflow:hidden!important}
+.zenvex-p2p-screen .p2p-filter-row .market-input{
+  height:64px!important;min-height:64px!important;max-height:64px!important;
+  box-sizing:border-box!important;border-radius:32px!important;padding:0 15px!important;
+  background:#192735!important;border:1px solid #263f54!important;
+  font-size:14px!important;line-height:1!important;box-shadow:none!important;
+}
+.zenvex-p2p-screen .p2p-filter-row select.market-input{padding-right:25px!important;text-overflow:ellipsis!important}
+.zenvex-p2p-screen .p2p-direction-switch{margin-bottom:0!important}
+@media(max-width:600px){
+ .zenvex-p2p-screen .p2p-quick-search.p2p-quick-search-bottom{height:52px!important;min-height:52px!important;margin:12px 0 14px!important}
+ .zenvex-p2p-screen .p2p-filter-row{grid-template-columns:1.14fr 1.78fr 1fr!important;gap:9px!important;margin-top:0!important}
+ .zenvex-p2p-screen .p2p-filter-row label{height:64px!important;min-height:64px!important;max-height:64px!important}
+ .zenvex-p2p-screen .p2p-filter-row .market-input{height:64px!important;min-height:64px!important;max-height:64px!important;border-radius:32px!important;padding-left:13px!important;padding-right:13px!important;font-size:13px!important}
+}
