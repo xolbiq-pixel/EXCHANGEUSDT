@@ -287,3 +287,95 @@ html,body,#root{background:#03080d;color:#f2f8fb}
  .trade-coin span{font-size:39px}
  .wallet-balance b{font-size:27px!important}
 }
+
+/* Final component-level pass: selectors verified against App.tsx */
+.trading-home{padding-top:16px}
+.home-wallet-card{padding:18px;border-radius:20px}
+.home-wallet-top h2{font-size:17px;letter-spacing:-.02em;color:#f2f8fb}
+.home-wallet-balance{padding:15px 0 14px}
+.home-wallet-balance>div>small,.home-wallet-stats small{font-size:10px;letter-spacing:.09em;color:#8da6b4}
+.home-wallet-balance strong{font-size:32px;letter-spacing:-.05em}
+.home-wallet-balance strong em{font-size:15px;color:#35cfee;font-style:normal}
+.home-wallet-stats{gap:9px}
+.home-wallet-stats>div{padding:11px 12px;border:1px solid #1d3d4c;border-radius:12px;background:#0a1821}
+.home-wallet-stats b{font-size:13px;color:#eaf6fa}
+.home-wallet-actions{gap:9px;margin-top:13px}
+.home-wallet-actions .p2p-wallet-button{min-height:57px;padding:10px 12px;border:1px solid #214657;border-radius:13px}
+.home-wallet-actions .p2p-wallet-button.deposit{background:linear-gradient(110deg,#16c9f1,#078ec8);border-color:#1ac9ed}
+.home-wallet-actions .p2p-wallet-button b{font-size:12px}
+.home-wallet-actions .p2p-wallet-button small{font-size:10px}
+.home-wallet-foot{margin-top:13px;font-size:9px;letter-spacing:.04em}
+.home-market-overview{padding:16px;border:1px solid #1d3948;border-radius:18px;background:linear-gradient(145deg,#101e28,#09131b)}
+.home-market-overview-head h2{font-size:17px;color:#f3f9fc}
+.home-market-overview-head p{font-size:11px;color:#91a7b3}
+.home-market-rates{gap:9px}
+.home-market-rate{padding:13px;border:1px solid #214353;border-radius:13px;background:#0b1821}
+.home-market-rate b{font-size:19px;color:#46d7f4}
+.bybit-market{padding-top:19px}
+.bybit-market-filters{margin-bottom:17px}
+.bybit-market-list{gap:11px}
+.bybit-maker-card{padding:14px;border:1px solid #1d3b4a;border-radius:17px;background:linear-gradient(145deg,#101e28,#09131b);box-shadow:0 12px 26px #0005}
+.maker-card-head{margin-bottom:11px}
+.maker-identity-copy b{font-size:13px;color:#f2f8fb}
+.maker-identity-copy small{font-size:10px;color:#90a8b5}
+.maker-price-strip{padding:10px 11px;border:1px solid #1d3d4c;border-radius:12px;background:#09151e}
+.maker-price-strip b{font-size:24px;color:#f5fbff}
+.maker-facts-grid{padding:3px 1px 10px;border-bottom:1px solid #1c3543}
+.maker-facts-grid small{font-size:9px;color:#8ca5b2}
+.maker-facts-grid b{font-size:12px;color:#e9f4f8}
+.maker-payment-tags>div span{border:1px solid #244656;border-radius:7px;background:#0d202a;color:#b9e8f2}
+.maker-card-footer{margin-top:11px}
+.maker-card-footer button{min-height:38px;border-radius:10px;background:linear-gradient(110deg,#16c9f1,#078ec8);color:#00131b;font-weight:750}
+.profile-hero{padding:17px;border:1px solid #1d3b4a;border-radius:18px;background:linear-gradient(145deg,#101e28,#09131b)}
+.profile-avatar-large{border:1px solid #2a667b;background:linear-gradient(145deg,#1b9ec0,#0d526d);color:#effcff}
+.profile-identity h1{font-size:21px;color:#f2f8fb}
+.profile-id-row{gap:8px}
+.uid-copy-button{border:1px solid #244656;border-radius:10px;background:#0b1922;color:#b9e8f2}
+.profile-rank-card{margin-top:12px;padding:15px;border:1px solid #214353;border-radius:15px;background:linear-gradient(145deg,#10212c,#09141c)}
+.profile-rank-card b{font-size:16px;color:#f1f8fb}
+.profile-kpi-grid{gap:9px;margin-top:10px}
+.profile-kpi-grid>div,.profile-kpi-grid>button{padding:12px;border:1px solid #1d3b4a;border-radius:13px;background:#0d1922}
+.profile-kpi-grid small{font-size:9px;letter-spacing:.06em;color:#8da5b2}
+.profile-kpi-grid b{font-size:17px;color:#f2f8fb}
+.profile-kpi-grid span{font-size:10px;color:#8fa7b4}
+.profile-menu-list,.profile-menu-lists{gap:8px}
+.profile-menu-list button,.profile-menu-lists button{border:1px solid #1c3948;border-radius:12px;background:#0d1922;color:#e5f1f5}
+.zenvex-order-detail{width:min(100%,560px);max-height:min(92dvh,900px);overflow:hidden;border:1px solid #245064;border-radius:22px;background:linear-gradient(155deg,#10212c,#071119);box-shadow:0 24px 70px #000b}
+.order-chat-topbar{padding:15px 16px;border-bottom:1px solid #1d3948;background:#0a1720}
+.order-chat-order-heading small{font-size:9px;letter-spacing:.1em;color:#35cfee}
+.order-chat-order-heading b{font-size:17px;color:#f2f8fb}
+.order-chat-order-heading em{font-size:11px;color:#50d9f6}
+.order-detail-scroll{max-height:42dvh;overflow:auto;padding:12px}
+.order-bybit-card{padding:14px;border:1px solid #1d3d4c;border-radius:15px;background:linear-gradient(145deg,#10202a,#09141c)}
+.order-bybit-card-head b{font-size:14px;color:#f3f9fc}
+.order-bybit-card-head button{color:#43d5f7}
+.order-bybit-side{margin:8px 0;color:#9eb3bd;font-size:11px}
+.order-bybit-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.order-bybit-values>div{padding:10px 8px;border:1px solid #1c3948;border-radius:10px;background:#0a1720}
+.order-bybit-values small{display:block;font-size:9px;color:#8fa7b3}
+.order-bybit-values b{display:block;margin-top:4px;font-size:12px;color:#f2f8fb;overflow-wrap:anywhere}
+.order-bybit-expanded{display:grid;gap:10px;margin-top:10px}
+.order-detail-participants,.order-detail-timeline{padding:12px;border:1px solid #1c3948;border-radius:11px;background:#0a1720}
+.order-detail-participants span,.order-detail-timeline p{font-size:11px;color:#a0b4be}
+.order-detail-participants b,.order-detail-timeline>b{display:block;margin-top:4px;color:#eff8fb}
+.order-detail-actions{display:grid;gap:8px}
+.order-detail-actions button{min-height:42px;border-radius:11px;font-size:12px;font-weight:700}
+.order-action-primary{border:1px solid #17c5e9;background:linear-gradient(110deg,#16c9f1,#078ec8);color:#00131b}
+.order-action-quiet{border:1px solid #24495a;background:#0e202a;color:#bceaf4}
+.order-action-danger{border:1px solid #633746;background:#28151d;color:#ff9caf}
+.order-detail-chat{display:flex;flex-direction:column;min-height:200px;border-top:1px solid #1c3948;background:#09151d}
+.order-chat-heading{display:flex;justify-content:space-between;padding:12px 15px}
+.order-chat-heading b{font-size:13px;color:#eff8fb}
+.order-chat-heading span{font-size:10px;color:#8fa7b3}
+.order-chat-messages{display:flex;flex-direction:column;gap:8px;max-height:220px;overflow:auto;padding:0 13px 12px}
+.order-system-message,.order-chat-empty{padding:10px;border:1px solid #1c3948;border-radius:10px;background:#0c1a23;color:#9eb3bd;font-size:11px}
+.order-chat-message{max-width:86%;padding:9px 11px;border-radius:12px}
+.order-chat-message.mine{align-self:flex-end;background:#103344;color:#eaf8fc}
+.order-chat-message.theirs{align-self:flex-start;background:#17232c;color:#eaf1f4}
+.order-chat-message small{font-size:9px;color:#91a9b5}
+.order-chat-message p{margin:4px 0 0;font-size:12px;overflow-wrap:anywhere}
+.order-chat-compose{display:flex;gap:8px;padding:10px 12px;border-top:1px solid #1b3543}
+.order-chat-compose input{flex:1;min-width:0;height:40px;padding:0 12px;border:1px solid #244656;border-radius:10px;background:#0b1922;color:#eff8fc}
+.order-chat-compose button{width:42px;border:1px solid #16c6eb;border-radius:10px;background:linear-gradient(110deg,#16c9f1,#078ec8);color:#00131b}
+.order-detail-disclaimer{padding:0 14px 12px;color:#91a7b3;font-size:10px}
+@media(max-width:390px){.order-bybit-values{gap:5px}.order-bybit-values>div{padding:8px 6px}.order-bybit-values b{font-size:11px}.zenvex-order-detail{border-radius:18px}}
