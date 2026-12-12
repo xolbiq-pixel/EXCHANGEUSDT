@@ -2727,3 +2727,11 @@ html,body,#root{background:#03080d;color:#f2f8fb}
   .wallet-reference-page:before{right:-250px;top:0;width:370px;height:290px}
   .zenvex-p2p-screen:before{right:-245px;top:0;width:455px;height:370px}
 }
+
+
+/* Remove the duplicate ambient ring outside the wallet balance card.
+   The reference has the cyan arc clipped strictly inside the balance card. */
+.wallet-reference-page:before{content:none!important;display:none!important}
+@media(max-width:600px){
+  .wallet-reference-page:before{content:none!important;display:none!important}
+}
