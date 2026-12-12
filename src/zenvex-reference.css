@@ -1123,3 +1123,35 @@ html,body,#root{background:#03080d;color:#f2f8fb}
   .zenvex-p2p-screen .p2p-offer-terms{display:none!important}
   .zenvex-p2p-screen .p2p-empty{padding:24px 12px!important}
 }
+
+
+/* P2P reference alignment pass 2: three compact filters and full-height black canvas */
+@media(max-width:700px){
+  .zenvex-p2p-screen{
+    min-height:calc(100dvh - 205px)!important;
+    box-sizing:border-box!important;
+    background:#050a0e!important;
+  }
+  .zenvex-p2p-screen .p2p-filter-row{
+    grid-template-columns:.82fr 1.35fr .82fr!important;
+    gap:6px!important;margin-bottom:12px!important;
+  }
+  .zenvex-p2p-screen .p2p-filter-row label{
+    min-width:0!important;width:100%!important;
+  }
+  .zenvex-p2p-screen .p2p-filter-row .market-input{
+    min-width:0!important;width:100%!important;height:38px!important;
+    padding:0 8px!important;font-size:10px!important;
+    white-space:nowrap!important;text-overflow:ellipsis!important;
+  }
+  .zenvex-p2p-screen .p2p-rate-filter{display:block!important}
+  .zenvex-p2p-screen .p2p-market-caption{
+    margin-top:1px!important;margin-bottom:10px!important;
+  }
+  .zenvex-p2p-screen .p2p-market-caption>div>b{font-size:15px!important}
+  .zenvex-p2p-screen .p2p-market-caption>div>span{font-size:10px!important}
+  .zenvex-p2p-screen .p2p-reference-card{
+    min-height:132px!important;
+    padding:12px 12px 11px!important;
+  }
+}
