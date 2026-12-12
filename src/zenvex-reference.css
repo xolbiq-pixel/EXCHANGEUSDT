@@ -2579,3 +2579,42 @@ html,body,#root{background:#03080d;color:#f2f8fb}
  .wallet-reference-page .wallet-reference-balance>strong{font-size:35px!important}
  .wallet-reference-page .wallet-primary-actions .p2p-wallet-button{height:56px!important;min-height:56px!important}
 }
+
+/* Pixel-match correction pass: shared ZENVEX header + P2P reference hierarchy */
+.app-shell{padding-top:0!important;background:#020609!important}
+.topbar.reference-topbar{position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;height:66px!important;margin:0!important;padding:0 62px!important;border:0!important;background:transparent!important;box-shadow:none!important}
+.topbar.reference-topbar:after{content:none!important;display:none!important}
+.reference-topbar .brand.brand-button{position:static!important;display:flex!important;align-items:center!important;justify-content:center!important;width:auto!important;min-width:0!important;height:auto!important;margin:0 auto!important;padding:0!important;border:0!important;background:transparent!important;transform:none!important}
+.reference-topbar .brand-wordmark{display:block!important;position:static!important;margin:0!important;text-align:center!important;line-height:1!important}
+.reference-topbar .brand-wordmark b{display:block!important;font-size:22px!important;line-height:1!important;font-weight:600!important;letter-spacing:.19em!important;color:#f4f7fb!important}
+.topbar.reference-topbar .notification-bell{position:absolute!important;right:4px!important;left:auto!important;top:50%!important;bottom:auto!important;display:grid!important;place-items:center!important;width:46px!important;height:46px!important;margin:0!important;padding:0!important;transform:translateY(-50%)!important;border:1px solid #17465b!important;border-radius:15px!important;background:linear-gradient(145deg,#0d2635,#071923)!important;color:#55d9f6!important;box-shadow:0 0 0 1px #16bce51a,inset 0 1px #ffffff0a!important;z-index:3!important}
+.topbar.reference-topbar .notification-bell svg{width:22px!important;height:22px!important;stroke-width:1.9!important}
+.zenvex-p2p-screen{max-width:620px!important;width:100%!important;margin:0 auto!important;padding:8px 14px 116px!important;background:transparent!important}
+.zenvex-p2p-screen .p2p-screen-heading{display:block!important;margin:0 2px 18px!important;padding:0!important}
+.zenvex-p2p-screen .p2p-screen-heading>div{display:block!important}
+.zenvex-p2p-screen .p2p-screen-heading h1{margin:0!important;font-size:29px!important;line-height:1.08!important;font-weight:800!important;letter-spacing:-.045em!important;color:#f4f7fb!important}
+.zenvex-p2p-screen .p2p-screen-heading p{margin:5px 0 0!important;font-size:13px!important;line-height:1.3!important;font-weight:500!important;letter-spacing:0!important;color:#94a9b8!important}
+.zenvex-p2p-screen .p2p-create-shortcut{display:none!important}
+.zenvex-p2p-screen .p2p-direction-switch{margin:0 0 15px!important;padding:4px!important;gap:4px!important;min-height:64px!important;border:1px solid #1e3445!important;border-radius:19px!important;background:#172431!important;box-shadow:inset 0 1px #ffffff08!important}
+.zenvex-p2p-screen .p2p-direction-switch button{height:54px!important;border-radius:14px!important;font-size:15px!important;font-weight:750!important;color:#e3eaf0!important}
+.zenvex-p2p-screen .p2p-direction-switch button.active{color:#00131c!important;background:linear-gradient(110deg,#08c2e8 0%,#0799d0 100%)!important;box-shadow:0 4px 15px #00bce833,inset 0 1px #ffffff30!important}
+.zenvex-p2p-screen .p2p-quick-search{display:none!important}
+.zenvex-p2p-screen .p2p-filter-row{grid-template-columns:.82fr 1.28fr .72fr!important;gap:9px!important;margin:0 0 17px!important}
+.zenvex-p2p-screen .p2p-filter-row .market-input{height:53px!important;padding:0 13px!important;border-radius:28px!important;background:#172431!important;border:1px solid #263d50!important;color:#e7edf3!important;font-size:12px!important}
+.zenvex-p2p-screen .p2p-reference-card{padding:16px!important;border-radius:18px!important;background:linear-gradient(145deg,#101e29 0%,#08141d 100%)!important;border:1px solid #1d3545!important;box-shadow:0 8px 22px #0004,inset 0 1px #ffffff08!important}
+.zenvex-p2p-screen .p2p-maker-avatar{width:38px!important;height:38px!important;flex-basis:38px!important}
+.zenvex-p2p-screen .p2p-reference-identity>b{font-size:14px!important}
+.zenvex-p2p-screen .p2p-reference-identity small{font-size:10px!important}
+.zenvex-p2p-screen .p2p-reference-price{font-size:27px!important;color:#f4f8fb!important}
+.zenvex-p2p-screen .p2p-reference-bottom{margin-top:16px!important}
+.zenvex-p2p-screen .p2p-reference-terms b{font-size:12px!important}
+.zenvex-p2p-screen .p2p-reference-terms small{font-size:11px!important}
+.zenvex-p2p-screen .p2p-action-buy,.zenvex-p2p-screen .p2p-action-sell{min-width:138px!important;height:48px!important;border-radius:13px!important;background:linear-gradient(110deg,#08c2e8,#0799d0)!important;color:#00131c!important;font-size:12px!important;font-weight:750!important;box-shadow:0 4px 15px #00bce82b!important}
+.wallet-reference-page{padding-top:10px!important}
+.wallet-reference-page .wallet-reference-heading{margin-bottom:17px!important}
+.wallet-reference-page .wallet-reference-balance{min-height:0!important;padding:18px 17px 19px!important;border-radius:20px!important;background:linear-gradient(145deg,#101f2a 0%,#07131d 68%,#062936 100%)!important}
+.wallet-reference-page .wallet-reference-balance:after{width:390px!important;height:300px!important;right:-115px!important;bottom:-205px!important;border:2px solid #00bce6a8!important;box-shadow:0 0 38px #00bde944!important}
+.wallet-reference-page .wallet-reference-balance>strong{font-size:38px!important}
+.wallet-reference-page .wallet-primary-actions .p2p-wallet-button{height:64px!important;min-height:64px!important;border-radius:16px!important}
+.wallet-reference-page .wallet-reference-stats{border-radius:17px!important}
+@media(max-width:600px){.topbar.reference-topbar{height:66px!important}.topbar.reference-topbar .notification-bell{right:4px!important}.zenvex-p2p-screen{padding:8px 14px 116px!important}.zenvex-p2p-screen .p2p-screen-heading h1{font-size:29px!important}.zenvex-p2p-screen .p2p-direction-switch{min-height:62px!important}.zenvex-p2p-screen .p2p-direction-switch button{height:52px!important;font-size:14px!important}.zenvex-p2p-screen .p2p-reference-card{padding:14px!important}.zenvex-p2p-screen .p2p-reference-price{font-size:24px!important}.zenvex-p2p-screen .p2p-action-buy,.zenvex-p2p-screen .p2p-action-sell{min-width:118px!important;height:44px!important;font-size:11px!important}.wallet-reference-page{padding-top:10px!important}.wallet-reference-page .wallet-reference-balance>strong{font-size:36px!important}}
