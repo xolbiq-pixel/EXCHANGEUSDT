@@ -5,7 +5,7 @@ type Offer={id:number;name:string;initial:string;price:number;rating:string;deal
 type Order={id:number;offer:Offer;amount:number;rub:number;status:'waiting'|'paid'|'completed'|'cancelled'}
 declare global{interface Window{Telegram?:{WebApp?:{ready:()=>void;expand:()=>void;setHeaderColor?:(v:string)=>void;setBackgroundColor?:(v:string)=>void;initData?:string}}}}
 const seed:Offer[]=[
-{id:1,name:'AlphaTrade',initial:'A',price:92.5,rating:'4.98',deals:587,completion:'99,7%',limits:'10 000 – 90 000 ₽',payment:'Перевод по реквизитам',side:'sell',verified:true},
+{id:1,name:'AlphaTrade',initial:'A',price:92.5,rating:'4.98',deals:587,completion:'99,7%',limits:'2 000 – 100 000 ₽',payment:'Перевод по реквизитам',side:'sell',verified:true},
 {id:2,name:'ZenvexUser',initial:'Z',price:92.6,rating:'4.96',deals:214,completion:'98,9%',limits:'5 000 – 50 000 ₽',payment:'Перевод по реквизитам',side:'sell',verified:true},
 {id:3,name:'Kryptoman',initial:'K',price:92.7,rating:'4.93',deals:89,completion:'97,2%',limits:'3 000 – 30 000 ₽',payment:'Перевод по реквизитам',side:'sell'}]
 const nav=[{id:'p2p' as const,label:'P2P',Icon:Home},{id:'wallet' as const,label:'Кошелёк',Icon:Wallet},{id:'history' as const,label:'История',Icon:ClipboardList},{id:'notifications' as const,label:'Уведомления',Icon:Bell},{id:'profile' as const,label:'Профиль',Icon:Users}]
@@ -19,7 +19,7 @@ function App(){
  useEffect(()=>{if(!toast)return;const id=window.setTimeout(()=>setToast(''),2500);return()=>window.clearTimeout(id)},[toast])
  const list=useMemo(()=>offers.filter(o=>o.side===side&&o.name.toLowerCase().includes(search.toLowerCase())).filter(o=>{if(!amountFilter)return true;const n=Number(amountFilter.replace(/\s/g,'').replace(',','.'));const [a,b]=o.limits.split('–').map(x=>Number(x.replace(/[^\d]/g,'')));return !n||(n>=a&&n<=b)}).filter(o=>payment==='Способ оплаты'||o.payment.includes(payment)).sort((a,b)=>sort==='price'?a.price-b.price:b.deals-a.deals),[offers,side,search,amountFilter,payment,sort])
  const go=(s:Screen)=>{setScreen(s);if(s==='notifications'){setUnread(0);setRead(true)}}
- const openOffer=(o:Offer)=>{const n=10000;setOrder({id:842736,offer:o,amount:n/o.price,rub:n,status:'waiting'});setOrderAmount(String(n));setFormOpen(true);go('order')}
+ const openOffer=(o:Offer)=>{const n=92500;setOrder({id:842736,offer:o,amount:n/o.price,rub:n,status:'waiting'});setOrderAmount(String(n));setFormOpen(true);go('order')}
  const createOrder=()=>{if(!order)return;const n=Number(orderAmount.replace(/\s/g,'').replace(',','.'));const [min,max]=order.offer.limits.split('–').map(x=>Number(x.replace(/[^\d]/g,'')));if(!n||n<min||n>max){setToast('Сумма должна быть в пределах лимита объявления');return}setOrder({...order,rub:n,amount:n/order.offer.price});setFormOpen(false);setToast('Тестовый ордер создан')}
  const clock=String(Math.floor(timer/60)).padStart(2,'0')+':'+String(timer%60).padStart(2,'0')
  const copy=(v:string)=>{void navigator.clipboard?.writeText(v);setToast('Скопировано')}
@@ -36,6 +36,6 @@ function App(){
  {screen==='profile'&&<section><div className="page-heading"><h1>Профиль</h1><p>Ваш аккаунт ZENVEX</p></div><div className="profile-hero"><div className="profile-avatar">П</div><div className="profile-identity"><b>Пользователь <span className="verified-dot">✓</span></b><small>№ 104872</small></div><ChevronRight size={19}/></div><div className="profile-stats"><div><b>4,97</b><small><Star size={12} fill="currentColor"/> Рейтинг</small></div><div><b>126</b><small>Сделок</small></div><div><b>99,6%</b><small>Успешных</small></div></div><div className="profile-menu">{[['Мои объявления','Объявления и управление P2P',Home],['История сделок','Завершённые и активные ордера',ClipboardList],['Безопасность','Настройки защиты аккаунта',ShieldCheck],['Уведомления','События и сообщения',Bell],['Поддержка','Помощь команды ZENVEX',Headphones]].map(([label,sub,Icon])=><button key={String(label)} onClick={()=>{if(label==='Уведомления')go('notifications');else if(label==='История сделок')go('history');else setToast(String(label)+' · раздел открыт')}}><span className="menu-icon"><Icon size={17}/></span><span><b>{String(label)}</b><small>{String(sub)}</small></span><ChevronRight size={17}/></button>)}</div><div className="profile-footer">ZENVEX · DIGITAL ASSET EXCHANGE</div></section>}
  </main>
  {screen!=='order'&&<nav className="bottom-nav">{nav.map(({id,label,Icon})=><button key={id} className={screen===id?'active':''} onClick={()=>go(id)}><span className="nav-icon"><Icon size={22}/>{id==='notifications'&&unread>0&&<i/>}</span><small>{label}</small></button>)}</nav>}
- {toast&&<div className="toast"><Check size={15}/>{toast}</div>}<div className="preview-label">ZENVEX · TEST INTERFACE</div></div>
+ {toast&&<div className="toast"><Check size={15}/>{toast}</div>}</div>
 }
 export default App
