@@ -1458,3 +1458,173 @@ html,body,#root{background:#03080d;color:#f2f8fb}
   .zenvex-p2p-screen .p2p-action-buy,
   .zenvex-p2p-screen .p2p-action-sell{transition:none!important}
 }
+
+
+/* ZENVEX visual system — one continuous P2P surface, no mixed navy/black panels */
+@media(max-width:700px){
+  .app-shell:has(.zenvex-p2p-screen){
+    min-height:100dvh!important;
+    background:
+      radial-gradient(ellipse 78% 22% at 100% 20%,rgba(0,177,235,.10),transparent 72%),
+      linear-gradient(180deg,#050b10 0%,#03080c 58%,#050b10 100%)!important;
+    color:#edf5fb!important;
+  }
+  .app-shell:has(.zenvex-p2p-screen) .topbar.reference-topbar{
+    height:58px!important;min-height:58px!important;
+    padding:0 15px!important;margin:0!important;
+    background:#050b10!important;border:0!important;
+    border-bottom:1px solid rgba(31,67,86,.65)!important;
+    box-shadow:0 8px 26px #0005!important;
+  }
+  .app-shell:has(.zenvex-p2p-screen) .topbar.reference-topbar .brand-wordmark b{
+    color:#f3f8fc!important;font-size:17px!important;
+    letter-spacing:.19em!important;text-shadow:0 0 18px #00bce91b!important;
+  }
+  .app-shell:has(.zenvex-p2p-screen) .topbar.reference-topbar .notification-bell{
+    width:42px!important;height:42px!important;min-width:42px!important;
+    border:1px solid #1b3d50!important;border-radius:14px!important;
+    background:linear-gradient(145deg,#10202d,#09131d)!important;
+    color:#78dafa!important;box-shadow:inset 0 1px #ffffff0b!important;
+  }
+  .app-shell:has(.zenvex-p2p-screen) .topbar.reference-topbar .notification-bell svg{
+    width:21px!important;height:21px!important;stroke-width:1.9!important;
+  }
+  .app-shell:has(.zenvex-p2p-screen) .zenvex-p2p-screen{
+    width:100%!important;max-width:none!important;min-height:calc(100dvh - 132px)!important;
+    box-sizing:border-box!important;margin:0!important;
+    padding:18px 16px 112px!important;
+    background:
+      radial-gradient(ellipse 85% 22% at 104% 0%,rgba(0,190,255,.13),transparent 74%),
+      linear-gradient(180deg,#050b10 0%,#03080c 48%,#03080c 100%)!important;
+    border:0!important;border-radius:0!important;
+  }
+  .zenvex-p2p-screen:before{
+    top:0!important;right:-28px!important;width:300px!important;height:185px!important;
+    border-top:2px solid rgba(0,190,255,.48)!important;
+    filter:blur(1.5px)!important;opacity:.72!important;
+    box-shadow:0 -8px 26px -15px #00c8ff,0 -1px 14px -8px #00c8ff!important;
+  }
+  .zenvex-p2p-screen .p2p-screen-heading{
+    display:flex!important;align-items:flex-start!important;justify-content:space-between!important;
+    margin:0 2px 18px!important;position:relative!important;z-index:1!important;
+  }
+  .zenvex-p2p-screen .p2p-screen-heading .section-kicker{
+    display:block!important;color:#91a5b5!important;font-size:12px!important;
+    letter-spacing:.01em!important;font-weight:500!important;margin:0 0 5px!important;
+  }
+  .zenvex-p2p-screen .p2p-screen-heading h1{
+    color:#f5f8fc!important;font-size:34px!important;line-height:1!important;
+    font-weight:800!important;letter-spacing:-.04em!important;
+  }
+  .zenvex-p2p-screen .p2p-create-shortcut{
+    width:42px!important;height:42px!important;margin-top:3px!important;
+    color:#76dafa!important;background:#0a1822!important;
+    border:1px solid #21465b!important;border-radius:13px!important;
+  }
+  .zenvex-p2p-screen .p2p-direction-switch{
+    display:grid!important;grid-template-columns:1fr 1fr!important;
+    height:58px!important;padding:3px!important;gap:3px!important;
+    margin:0 0 22px!important;border-radius:17px!important;
+    background:#17232f!important;border:1px solid #1c2d3b!important;
+    box-shadow:0 7px 20px #0005,inset 0 1px #ffffff09!important;
+  }
+  .zenvex-p2p-screen .p2p-direction-switch button{
+    height:100%!important;border-radius:14px!important;font-size:17px!important;
+    font-weight:700!important;color:#dce6ee!important;
+    background:transparent!important;transition:all .22s ease!important;
+  }
+  .zenvex-p2p-screen .p2p-direction-switch button.active{
+    color:#00131d!important;background:linear-gradient(110deg,#12c9ee,#079bd5)!important;
+    box-shadow:0 4px 16px #00bce83b,inset 0 1px #ffffff3d!important;
+  }
+  .zenvex-p2p-screen .p2p-filter-row{
+    display:grid!important;grid-template-columns:.82fr 1.35fr .82fr!important;
+    gap:10px!important;margin:0 0 18px!important;
+  }
+  .zenvex-p2p-screen .p2p-filter-row label{min-width:0!important}
+  .zenvex-p2p-screen .p2p-filter-row label>span{display:none!important}
+  .zenvex-p2p-screen .p2p-filter-row .market-input{
+    width:100%!important;height:62px!important;min-height:62px!important;
+    box-sizing:border-box!important;padding:0 14px!important;
+    border-radius:32px!important;background:#17232f!important;
+    border:1px solid #263746!important;color:#eaf2f8!important;
+    font-size:14px!important;box-shadow:inset 0 1px 2px #ffffff08!important;
+  }
+  .zenvex-p2p-screen .p2p-filter-row .market-input::placeholder{color:#8ea4b7!important}
+  .zenvex-p2p-screen .p2p-market-caption{margin:0 2px 14px!important}
+  .zenvex-p2p-screen .p2p-market-caption b{color:#f2f7fb!important;font-size:17px!important}
+  .zenvex-p2p-screen .p2p-market-caption span{color:#8fa4b5!important;font-size:12px!important}
+  .zenvex-p2p-screen .p2p-offer-list{display:flex!important;flex-direction:column!important;gap:14px!important}
+  .zenvex-p2p-screen .p2p-reference-card{
+    width:100%!important;box-sizing:border-box!important;
+    padding:20px 19px 19px!important;min-height:0!important;
+    border:1px solid #142532!important;border-radius:24px!important;
+    background:linear-gradient(145deg,#101d27 0%,#0b151e 100%)!important;
+    box-shadow:0 12px 28px #0008,inset 0 1px #ffffff0a!important;
+  }
+  .zenvex-p2p-screen .p2p-reference-top{min-height:58px!important;gap:10px!important}
+  .zenvex-p2p-screen .p2p-reference-maker{gap:12px!important}
+  .zenvex-p2p-screen .p2p-maker-avatar{
+    width:52px!important;height:52px!important;flex-basis:52px!important;
+    border-radius:50%!important;font-size:22px!important;
+    background:linear-gradient(145deg,#293b49,#1d2d3a)!important;
+    border:1px solid #344858!important;color:#eef6fb!important;
+  }
+  .zenvex-p2p-screen .p2p-reference-identity>b{
+    display:flex!important;align-items:center!important;gap:6px!important;
+    color:#f4f8fc!important;font-size:17px!important;line-height:1.25!important;
+  }
+  .zenvex-p2p-screen .p2p-reference-identity small{
+    display:flex!important;align-items:center!important;flex-wrap:wrap!important;
+    margin-top:5px!important;gap:6px!important;font-size:12px!important;color:#a7b6c3!important;
+  }
+  .zenvex-p2p-screen .p2p-reference-identity small span{color:#16c9ed!important}
+  .zenvex-p2p-screen .p2p-reference-price{
+    color:#f4f8fc!important;font-size:29px!important;font-weight:800!important;
+    letter-spacing:-.035em!important;white-space:nowrap!important;
+  }
+  .zenvex-p2p-screen .p2p-reference-bottom{
+    display:flex!important;align-items:flex-end!important;justify-content:space-between!important;
+    gap:12px!important;margin-top:22px!important;
+  }
+  .zenvex-p2p-screen .p2p-reference-terms b{
+    color:#dce5ed!important;font-size:15px!important;line-height:1.45!important;
+  }
+  .zenvex-p2p-screen .p2p-reference-terms small{
+    color:#a4b2bf!important;font-size:14px!important;line-height:1.4!important;margin-top:8px!important;
+  }
+  .zenvex-p2p-screen .p2p-reference-card .p2p-action-buy,
+  .zenvex-p2p-screen .p2p-reference-card .p2p-action-sell{
+    height:52px!important;min-width:142px!important;padding:0 16px!important;
+    border-radius:14px!important;font-size:14px!important;font-weight:750!important;
+    background:linear-gradient(110deg,#12c9ee,#079bd5)!important;color:#00131d!important;
+    box-shadow:0 5px 16px #00bce82b,inset 0 1px #ffffff35!important;
+  }
+  .zenvex-p2p-screen .p2p-offer-terms{color:#9cafbd!important;border-color:#263746!important}
+  .zenvex-p2p-screen .p2p-safety-note,
+  .zenvex-p2p-screen .p2p-manage-ads-link{background:#0b1721!important;border-color:#1b3444!important;color:#8fdcf3!important}
+  .app-shell:has(.zenvex-p2p-screen) .bottom-nav{
+    position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;
+    width:100%!important;min-width:0!important;max-width:none!important;
+    transform:none!important;box-sizing:border-box!important;
+    padding:13px 8px calc(13px + env(safe-area-inset-bottom))!important;
+    min-height:88px!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
+    gap:2px!important;border-radius:25px 25px 0 0!important;
+    border:1px solid #1b3447!important;border-bottom:0!important;
+    background:rgba(5,13,21,.97)!important;backdrop-filter:blur(18px)!important;
+    box-shadow:0 -9px 28px #0007!important;z-index:99999!important;
+  }
+  .app-shell:has(.zenvex-p2p-screen) .bottom-nav button{
+    color:#8297aa!important;gap:6px!important;font-size:12px!important;
+    background:transparent!important;transition:color .2s ease,transform .2s ease!important;
+  }
+  .app-shell:has(.zenvex-p2p-screen) .bottom-nav button svg{
+    width:25px!important;height:25px!important;stroke-width:2!important;
+  }
+  .app-shell:has(.zenvex-p2p-screen) .bottom-nav button.active{
+    color:#68d7f6!important;text-shadow:0 0 13px #00bde944!important;
+  }
+  .app-shell:has(.zenvex-p2p-screen) .bottom-nav button.active svg{
+    filter:drop-shadow(0 0 5px #00bde955)!important;
+  }
+}
