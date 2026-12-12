@@ -2618,3 +2618,49 @@ html,body,#root{background:#03080d;color:#f2f8fb}
 .wallet-reference-page .wallet-primary-actions .p2p-wallet-button{height:64px!important;min-height:64px!important;border-radius:16px!important}
 .wallet-reference-page .wallet-reference-stats{border-radius:17px!important}
 @media(max-width:600px){.topbar.reference-topbar{height:66px!important}.topbar.reference-topbar .notification-bell{right:4px!important}.zenvex-p2p-screen{padding:8px 14px 116px!important}.zenvex-p2p-screen .p2p-screen-heading h1{font-size:29px!important}.zenvex-p2p-screen .p2p-direction-switch{min-height:62px!important}.zenvex-p2p-screen .p2p-direction-switch button{height:52px!important;font-size:14px!important}.zenvex-p2p-screen .p2p-reference-card{padding:14px!important}.zenvex-p2p-screen .p2p-reference-price{font-size:24px!important}.zenvex-p2p-screen .p2p-action-buy,.zenvex-p2p-screen .p2p-action-sell{min-width:118px!important;height:44px!important;font-size:11px!important}.wallet-reference-page{padding-top:10px!important}.wallet-reference-page .wallet-reference-balance>strong{font-size:36px!important}}
+
+
+/* Final reference alignment: remove the unwanted header rule and tighten wallet geometry */
+.app-shell{background:#020609!important}
+.app-shell:before,.app-shell:after{display:none!important;content:none!important}
+.topbar.reference-topbar{border-bottom:0!important;outline:0!important}
+.topbar.reference-topbar:before,.topbar.reference-topbar:after{display:none!important;content:none!important}
+.topbar.reference-topbar .brand-wordmark b{font-size:21px!important;letter-spacing:.18em!important;font-weight:500!important}
+.wallet-page{padding-top:0!important;background:transparent!important}
+.wallet-reference-page{padding:10px 14px 126px!important}
+.wallet-reference-page .wallet-reference-heading{margin:0 2px 14px!important}
+.wallet-reference-page .wallet-reference-heading h1{font-size:29px!important;line-height:1.08!important}
+.wallet-reference-page .wallet-reference-heading p{font-size:13px!important}
+.wallet-reference-page .wallet-reference-balance{
+ min-height:0!important;padding:14px 16px 14px!important;margin-bottom:12px!important;
+ border-radius:19px!important;background:linear-gradient(145deg,#10212c 0%,#07141e 68%,#062936 100%)!important
+}
+.wallet-reference-page .wallet-reference-balance-top{min-height:38px!important;margin-bottom:8px!important;gap:11px!important}
+.wallet-reference-page .wallet-reference-token-icon{width:40px!important;height:40px!important;flex-basis:40px!important}
+.wallet-reference-page .wallet-reference-token-icon svg{width:27px!important;height:27px!important}
+.wallet-reference-page .wallet-reference-balance>strong{font-size:36px!important;line-height:1.05!important}
+.wallet-reference-page .wallet-reference-balance>span:last-child{margin-top:5px!important;font-size:15px!important}
+.wallet-reference-page .wallet-reference-balance:after{
+ width:350px!important;height:260px!important;right:-110px!important;bottom:-195px!important;
+ border-width:2px!important;box-shadow:0 0 30px #00bde933!important
+}
+.wallet-reference-page .wallet-primary-actions{gap:9px!important}
+.wallet-reference-page .wallet-primary-actions .p2p-wallet-button{height:62px!important;min-height:62px!important;border-radius:16px!important}
+.wallet-reference-page .wallet-reference-stats{margin-bottom:16px!important;padding:0 12px!important}
+.wallet-reference-page .wallet-reference-stats>div{min-height:47px!important;padding:7px 0!important}
+.wallet-reference-page .wallet-reference-history-heading{margin-bottom:8px!important}
+.wallet-reference-page .wallet-reference-history-heading h2{font-size:18px!important}
+.wallet-reference-page .wallet-reference-history .wallet-ledger-history{padding:0 11px!important}
+.wallet-reference-page .wallet-reference-history .wallet-ledger-row{min-height:66px!important;padding-top:9px!important;padding-bottom:9px!important}
+.zenvex-p2p-screen{padding-top:7px!important}
+.zenvex-p2p-screen .p2p-screen-heading{margin-bottom:16px!important}
+.zenvex-p2p-screen .p2p-direction-switch{margin-bottom:14px!important}
+.zenvex-p2p-screen .p2p-filter-row{margin-bottom:16px!important}
+.zenvex-p2p-screen .p2p-reference-card{padding:15px!important}
+@media(max-width:600px){
+ .topbar.reference-topbar{height:66px!important}
+ .wallet-reference-page{padding:10px 14px 126px!important}
+ .wallet-reference-page .wallet-reference-balance{padding:14px 16px 14px!important}
+ .wallet-reference-page .wallet-reference-balance>strong{font-size:35px!important}
+ .wallet-reference-page .wallet-primary-actions .p2p-wallet-button{height:61px!important;min-height:61px!important}
+}
