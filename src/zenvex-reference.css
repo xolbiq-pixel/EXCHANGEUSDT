@@ -2040,3 +2040,105 @@ html,body,#root{background:#03080d;color:#f2f8fb}
  .order-detail-scroll.order-bybit-summary{padding:9px 10px 5px!important}
  .order-bybit-card{padding:9px!important}
 }
+
+
+/* Wallet: structural match to the supplied ZENVEX wallet reference */
+.wallet-page .wallet-reference-page{
+  width:100%!important;max-width:none!important;
+  padding:18px 16px 120px!important;
+  box-sizing:border-box!important;
+}
+.wallet-page .wallet-reference-heading{
+  margin:0 0 18px!important;padding:0 2px!important;
+}
+.wallet-page .wallet-reference-heading h1{
+  font-size:26px!important;line-height:1.15!important;letter-spacing:-.04em!important;
+}
+.wallet-page .wallet-reference-heading p{
+  margin-top:5px!important;font-size:15px!important;line-height:1.35!important;
+}
+.wallet-page .wallet-reference-card{
+  display:flex!important;flex-direction:column!important;gap:14px!important;
+  padding:0!important;margin:0!important;background:transparent!important;
+  border:0!important;box-shadow:none!important;
+}
+.wallet-page .wallet-reference-balance{
+  position:relative!important;overflow:hidden!important;
+  min-height:0!important;padding:19px 17px 18px!important;
+  border:1px solid #20394b!important;border-radius:20px!important;
+  background:radial-gradient(ellipse at 100% 100%,#0086a833 0,transparent 48%),linear-gradient(145deg,#102331 0%,#07131d 100%)!important;
+}
+.wallet-page .wallet-reference-balance-top{
+  display:flex!important;align-items:center!important;gap:11px!important;
+  margin:0 0 16px!important;
+}
+.wallet-page .wallet-reference-token-icon{
+  display:grid!important;place-items:center!important;flex:0 0 44px!important;
+  width:44px!important;height:44px!important;border-radius:14px!important;
+  background:#082c38!important;
+}
+.wallet-page .wallet-reference-balance strong{
+  display:block!important;font-size:34px!important;line-height:1.1!important;
+  letter-spacing:-.045em!important;
+}
+.wallet-page .wallet-reference-balance>span{
+  display:block!important;margin-top:8px!important;font-size:15px!important;color:#91a7ba!important;
+}
+.wallet-page .wallet-reference-stats{
+  display:flex!important;flex-direction:column!important;gap:0!important;
+  overflow:hidden!important;margin:0!important;padding:0!important;
+  border:1px solid #20394b!important;border-radius:19px!important;
+  background:#0d1923!important;
+}
+.wallet-page .wallet-reference-stats>div{
+  display:flex!important;flex-direction:row!important;align-items:center!important;
+  justify-content:space-between!important;gap:12px!important;
+  min-height:62px!important;padding:13px 15px!important;
+  border:0!important;border-bottom:1px solid #1c3040!important;
+  border-radius:0!important;background:transparent!important;text-align:left!important;
+}
+.wallet-page .wallet-reference-stats>div:last-child{border-bottom:0!important}
+.wallet-page .wallet-reference-stats small{
+  display:block!important;margin:0!important;font-size:12px!important;
+  line-height:1.2!important;letter-spacing:.07em!important;color:#91a7ba!important;
+}
+.wallet-page .wallet-reference-stats b{
+  display:block!important;margin:0!important;font-size:16px!important;
+  line-height:1.2!important;text-align:right!important;white-space:nowrap!important;
+}
+.wallet-page .wallet-reference-actions{display:block!important;margin:0!important;padding:0!important}
+.wallet-page .wallet-reference-actions .p2p-wallet-button{
+  display:flex!important;flex-direction:row!important;align-items:center!important;
+  justify-content:flex-start!important;gap:14px!important;width:100%!important;
+  min-height:72px!important;padding:14px 17px!important;margin:0!important;
+  border:1px solid #28617d!important;border-radius:18px!important;
+  background:linear-gradient(115deg,#123b55,#10283a)!important;
+  text-align:left!important;
+}
+.wallet-page .wallet-reference-actions .p2p-wallet-button b{font-size:17px!important}
+.wallet-page .wallet-reference-actions .p2p-wallet-button small{font-size:13px!important}
+.wallet-page .wallet-reference-history{margin-top:22px!important}
+.wallet-page .wallet-reference-history-heading{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  margin:0 0 12px!important;
+}
+.wallet-page .wallet-reference-history-heading h2{font-size:20px!important;letter-spacing:-.03em!important}
+.wallet-page .wallet-reference-history .wallet-ledger-history{
+  overflow:hidden!important;border:1px solid #20394b!important;
+  border-radius:17px!important;background:#0d1923!important;
+}
+.wallet-page .wallet-reference-history .wallet-ledger-row{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:10px!important;min-height:72px!important;padding:12px 14px!important;
+  border-bottom:1px solid #1c3040!important;
+}
+.wallet-page .wallet-reference-history .wallet-ledger-row>div{min-width:0!important}
+.wallet-page .wallet-reference-history .wallet-ledger-row b{font-size:14px!important}
+.wallet-page .wallet-reference-history .wallet-ledger-row small{font-size:11px!important;line-height:1.4!important}
+.wallet-page .wallet-reference-history .wallet-ledger-row strong{font-size:14px!important;white-space:nowrap!important}
+@media(max-width:600px){
+ .wallet-page .wallet-reference-page{padding:18px 16px 120px!important}
+ .wallet-page .wallet-reference-balance{padding:18px 16px!important}
+ .wallet-page .wallet-reference-balance strong{font-size:33px!important}
+ .wallet-page .wallet-reference-stats>div{min-height:62px!important;padding:12px 14px!important}
+}
