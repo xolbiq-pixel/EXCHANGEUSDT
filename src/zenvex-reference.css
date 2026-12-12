@@ -577,3 +577,53 @@ html,body,#root{background:#03080d;color:#f2f8fb}
 .offer-management-heading>div{display:flex;align-items:center;gap:9px;color:#7e9bad;font-size:11px}
 .offer-management-heading .offer-create-button{width:31px;height:31px;display:grid;place-items:center;border:1px solid #28617b;border-radius:9px;background:#12344a;color:#80d9f2}
 @media(max-width:390px){.order-ads-management.market-own-ads{padding:9px}}
+
+
+/* ZENVEX order desk, wallet history and profile finishing pass */
+.orders-page{max-width:620px;margin:0 auto;padding:10px 0 96px}
+.orders-page .page-heading{margin:2px 2px 16px}
+.orders-page .page-heading h1{font-size:25px;letter-spacing:-.04em}
+.orders-page .page-heading p{font-size:11px;color:#819bad;margin-top:5px}
+.orders-tabs.bybit-status-tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:4px;margin:0 0 12px;border:1px solid #1b3a50;border-radius:12px;background:#091724}
+.orders-tabs.bybit-status-tabs button{min-height:36px;border:0;border-radius:8px;background:transparent;color:#8ba3b5;font-size:11px;font-weight:650}
+.orders-tabs.bybit-status-tabs button.active{background:#124a68;color:#e8faff}
+.bybit-order-list{display:flex;flex-direction:column;gap:9px}
+.bybit-order-row{padding:13px;border:1px solid #1b3a50;border-radius:13px;background:linear-gradient(145deg,#102334,#0a1723)}
+.bybit-order-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:11px}
+.bybit-order-title b{font-size:12px}
+.bybit-order-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding-bottom:10px;border-bottom:1px solid #1b3548}
+.bybit-order-values>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.bybit-order-values small{font-size:8px;color:#7893a8}
+.bybit-order-values b{font-size:10px;color:#e2eef5;overflow-wrap:anywhere}
+.bybit-order-meta{display:flex;align-items:center;justify-content:space-between;gap:7px;margin:9px 0;color:#7f9bad;font-size:9px}
+.order-card-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.order-card-actions button{min-height:32px;padding:0 10px;border-radius:8px;font-size:10px}
+.wallet-history-page{max-width:620px;margin:0 auto;padding:10px 0 96px}
+.wallet-history-page .page-heading{margin:2px 2px 16px}
+.wallet-history-page .page-heading h1{font-size:25px;letter-spacing:-.04em}
+.wallet-ledger-history{padding:13px;border:1px solid #1b3b50;border-radius:14px;background:#0b1926}
+.wallet-ledger-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.wallet-ledger-heading>b{font-size:13px;color:#e8f4fa}
+.wallet-ledger-heading>span{font-size:9px;color:#7893a8}
+.wallet-ledger-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-top:1px solid #193448}
+.wallet-ledger-row>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.wallet-ledger-row>div>b{font-size:11px;color:#e1edf4}
+.wallet-ledger-row>div>small{font-size:9px;color:#7893a8;line-height:1.4}
+.wallet-ledger-row>strong{flex:0 0 auto;font-size:11px;color:#75d7ae;text-align:right}
+.wallet-ledger-row>strong.negative{color:#f18a8a}
+.wallet-ledger-row>strong small{display:block;font-size:8px;color:#829bad;font-weight:500}
+.clean-profile{max-width:620px;margin:0 auto;padding:10px 0 96px}
+.clean-profile .profile-hero{padding:15px;border:1px solid #1b3b50;border-radius:15px;background:linear-gradient(145deg,#11283a,#0a1723)}
+.clean-profile .profile-avatar-large{border:1px solid #2a617a;background:#12384e;color:#91e4f8}
+.clean-profile .profile-title-row h1{font-size:23px;letter-spacing:-.04em}
+.clean-profile .profile-rank-card{margin-top:10px;border:1px solid #21465d;border-radius:13px;background:linear-gradient(110deg,#12344a,#0d2130)}
+.clean-profile .profile-kpi-grid{gap:8px;margin-top:10px}
+.clean-profile .profile-kpi-grid>*,.clean-profile .profile-turnover-kpi,.clean-profile .profile-rating-kpi{min-width:0;padding:12px;border:1px solid #1b3b50;border-radius:12px;background:#0d1d2b}
+.clean-profile .profile-kpi-grid small{font-size:8px;color:#7893a8}
+.clean-profile .profile-kpi-grid b{font-size:15px;color:#e7f4fa}
+.clean-profile .profile-menu-list{overflow:hidden;border:1px solid #1b3b50;border-radius:13px;background:#0b1926}
+.clean-profile .profile-menu-list>button{min-height:61px;padding:10px 12px;border-bottom:1px solid #193448}
+.clean-profile .profile-menu-list>button:last-child{border-bottom:0}
+.clean-profile .profile-menu-list>button b{font-size:11px;color:#e4f0f6}
+.clean-profile .profile-menu-list>button small{font-size:9px;color:#7f9bad}
+@media(max-width:390px){.bybit-order-row{padding:11px}.bybit-order-values{gap:4px}.bybit-order-values b{font-size:9px}.wallet-ledger-history{padding:10px}}
