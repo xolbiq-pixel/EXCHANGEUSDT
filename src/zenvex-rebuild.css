@@ -278,3 +278,12 @@ a{color:inherit}
 @media(min-width:431px){body{background:#000!important}.app-shell{border-inline:1px solid #142b3c!important;box-shadow:0 0 70px rgba(0,0,0,.4)}}
 @media(prefers-reduced-motion:no-preference){.p2p-screen-heading h1{animation:zx-fade-in .35s ease both}.p2p-reference-card{animation:zx-fade-in .38s ease both}@keyframes zx-fade-in{from{opacity:.65;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+/* Profile screen follows the reference: compact identity, three metrics, five rows. */
+.clean-profile .profile-rank-card,.clean-profile .official-bot-card{display:none!important}
+.clean-profile .profile-kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.clean-profile .profile-kpi-grid>:nth-child(4){display:none!important}
+.clean-profile .profile-kpi-grid>div,.clean-profile .profile-kpi-grid>button{min-height:78px;padding:10px 8px!important}
+.clean-profile .profile-kpi-grid b{font-size:16px}
+.clean-profile .profile-kpi-grid small{font-size:8px;letter-spacing:.06em}
+.clean-profile .profile-menu-list{margin-top:0}
