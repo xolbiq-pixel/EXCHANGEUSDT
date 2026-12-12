@@ -567,3 +567,13 @@ html,body,#root{background:#03080d;color:#f2f8fb}
 .p2p-safety-note{display:flex;align-items:flex-start;gap:8px;margin-top:12px;padding:10px 11px;border:1px solid #1a394b;border-radius:10px;background:#0a1925;color:#829caf;font-size:9px;line-height:1.45}
 .p2p-safety-note svg{flex:0 0 auto;color:#65b8d2}
 @media(max-width:390px){.zenvex-p2p-screen{padding-left:0;padding-right:0}.p2p-offer-card{padding:11px}.p2p-maker>div b{max-width:145px}.p2p-price-line b{font-size:22px}}
+
+
+.p2p-manage-ads-link{width:100%;display:flex;align-items:center;justify-content:center;gap:7px;margin:10px 0 4px;padding:11px;border:1px solid #24475d;border-radius:10px;background:#0d2030;color:#8bdcf4;font-size:11px;font-weight:650}
+.p2p-manage-ads-link svg{transition:transform .18s ease}
+.order-ads-management.market-own-ads{margin-top:12px;padding:12px;border:1px solid #1b3b50;border-radius:13px;background:#0b1926}
+.offer-management-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.offer-management-heading>b{font-size:13px;color:#e7f4fa}
+.offer-management-heading>div{display:flex;align-items:center;gap:9px;color:#7e9bad;font-size:11px}
+.offer-management-heading .offer-create-button{width:31px;height:31px;display:grid;place-items:center;border:1px solid #28617b;border-radius:9px;background:#12344a;color:#80d9f2}
+@media(max-width:390px){.order-ads-management.market-own-ads{padding:9px}}
