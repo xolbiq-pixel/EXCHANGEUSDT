@@ -509,3 +509,61 @@ html,body,#root{background:#03080d;color:#f2f8fb}
 .clean-profile .profile-menu-list b{font-size:12px}
 .clean-profile .profile-menu-list small{font-size:10px;color:#8299ac}
 @media(max-width:390px){.maker-price-strip b{font-size:22px}.maker-facts-grid{grid-template-columns:1fr 1fr}.maker-card-footer>span{max-width:45%}}
+
+
+/* ZENVEX compact P2P marketplace rebuild */
+.zenvex-p2p-screen{padding:10px 0 94px;max-width:620px;margin:0 auto}
+.p2p-screen-heading{display:flex;align-items:center;justify-content:space-between;margin:2px 2px 17px}
+.p2p-screen-heading .section-kicker{display:block;font-size:9px;letter-spacing:.18em;color:#6e91a8;margin-bottom:5px}
+.p2p-screen-heading h1{font-size:25px;line-height:1.1;letter-spacing:-.045em;margin:0;color:#f2f8fc;font-weight:750}
+.p2p-screen-heading h1 span{color:#55c9ef}
+.p2p-create-shortcut{width:39px;height:39px;display:grid;place-items:center;border:1px solid #21465e;border-radius:12px;background:#0d2030;color:#8bdcf4}
+.p2p-direction-switch{display:grid;grid-template-columns:1fr 1fr;padding:4px;gap:4px;border:1px solid #1b3a50;border-radius:13px;background:#091724;margin-bottom:12px}
+.p2p-direction-switch button{height:39px;border:0;border-radius:9px;background:transparent;color:#8ba3b5;font-size:12px;font-weight:650}
+.p2p-direction-switch button.active{background:linear-gradient(110deg,#126c91,#174d70);color:#eafaff;box-shadow:0 3px 12px #06121d}
+.p2p-quick-search{height:42px;display:flex;align-items:center;gap:9px;padding:0 12px;border:1px solid #1b3b50;border-radius:11px;background:#0c1b29;color:#7597ac;margin-bottom:10px}
+.p2p-quick-search input{flex:1;min-width:0;border:0!important;outline:0!important;background:transparent!important;color:#e5f2f8!important;font-size:12px!important;padding:0!important;box-shadow:none!important}
+.p2p-quick-search input::placeholder{color:#71899c}
+.p2p-quick-search button{display:grid;place-items:center;border:0;background:transparent;color:#8ba6b8;padding:4px}
+.p2p-filter-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:15px}
+.p2p-filter-row label{display:flex;flex-direction:column;gap:5px;min-width:0;color:#7893a8;font-size:9px}
+.p2p-filter-row .market-input{height:37px;min-width:0;width:100%;padding:0 9px;border:1px solid #1b3a4e;border-radius:9px;background:#0c1b29;color:#d9eaf3;font-size:11px}
+.p2p-market-caption{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 1px 9px}
+.p2p-market-caption>div{display:flex;flex-direction:column;gap:3px}
+.p2p-market-caption b{font-size:13px;color:#e9f5fb}
+.p2p-market-caption span{font-size:9px;color:#7893a8}
+.p2p-market-caption select{max-width:132px;border:0;background:transparent;color:#83b8ce;font-size:10px;outline:0;text-align:right}
+.p2p-offer-list{display:flex;flex-direction:column;gap:9px}
+.p2p-offer-card{padding:13px;border:1px solid #1a3b50;border-radius:14px;background:linear-gradient(145deg,#102334,#0a1723 80%);box-shadow:0 5px 16px #020a1080}
+.p2p-offer-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.p2p-maker{display:flex;align-items:center;gap:8px;min-width:0}
+.p2p-maker-avatar{width:32px;height:32px;flex:0 0 32px;display:grid;place-items:center;border:1px solid #28546b;border-radius:10px;background:#12344a;color:#8ce3f8;font-size:13px;font-weight:700}
+.p2p-maker>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.p2p-maker>div b{font-size:11px;color:#e6f2f8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
+.p2p-maker small{font-size:9px;color:#819bad}
+.p2p-maker small i{font-style:normal;color:#47677c}
+.p2p-verified{color:#4bbbe5;display:flex}
+.p2p-profile-open{display:flex;align-items:center;gap:2px;border:0;background:transparent;color:#79b9d1;font-size:9px;white-space:nowrap}
+.p2p-price-line{display:flex;align-items:flex-end;justify-content:space-between;margin:12px 0 10px;padding-bottom:10px;border-bottom:1px solid #1b3548}
+.p2p-price-line>div{display:flex;flex-direction:column;gap:3px}
+.p2p-price-line small,.p2p-offer-details small{font-size:8px;letter-spacing:.1em;color:#7590a4}
+.p2p-price-line b{font-size:24px;line-height:1;color:#6dd5f2;letter-spacing:-.04em}
+.p2p-price-line em{font-size:14px;font-style:normal}
+.p2p-price-line>span{font-size:9px;color:#7e9bad;padding-bottom:2px}
+.p2p-offer-details{display:grid;grid-template-columns:1.2fr 1fr;gap:8px;margin-bottom:10px}
+.p2p-offer-details>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.p2p-offer-details b{font-size:10px;color:#e0edf4;overflow-wrap:anywhere}
+.p2p-payment-line{display:flex;align-items:flex-start;gap:8px;padding-top:9px;border-top:1px solid #193448}
+.p2p-payment-line>span{font-size:9px;color:#7893a7;padding-top:3px}
+.p2p-payment-line>div{display:flex;gap:5px;flex-wrap:wrap}
+.p2p-payment-line i{font-style:normal;padding:4px 7px;border:1px solid #25465b;border-radius:6px;background:#102a3c;color:#a6c5d5;font-size:9px}
+.p2p-offer-terms{margin:8px 0 0;color:#91a9b9;font-size:10px;line-height:1.45}
+.p2p-action-buy,.p2p-action-sell{width:100%;height:38px;display:flex;align-items:center;justify-content:center;gap:7px;margin-top:11px;border:1px solid #1684a9;border-radius:9px;background:linear-gradient(100deg,#12658a,#174c70);color:#e9faff;font-size:11px;font-weight:700}
+.p2p-action-sell{border-color:#267c69;background:linear-gradient(100deg,#145d50,#174a43)}
+.p2p-empty{display:flex;align-items:center;flex-direction:column;gap:7px;padding:35px 12px;border:1px dashed #244358;border-radius:13px;color:#7e9bae}
+.p2p-empty>span{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:#10283a;color:#63c8e8}
+.p2p-empty b{font-size:12px;color:#d9eaf3}
+.p2p-empty small{font-size:10px}
+.p2p-safety-note{display:flex;align-items:flex-start;gap:8px;margin-top:12px;padding:10px 11px;border:1px solid #1a394b;border-radius:10px;background:#0a1925;color:#829caf;font-size:9px;line-height:1.45}
+.p2p-safety-note svg{flex:0 0 auto;color:#65b8d2}
+@media(max-width:390px){.zenvex-p2p-screen{padding-left:0;padding-right:0}.p2p-offer-card{padding:11px}.p2p-maker>div b{max-width:145px}.p2p-price-line b{font-size:22px}}
