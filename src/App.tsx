@@ -245,8 +245,8 @@ function App() {
       catch(e:any){showNotice('Не удалось открыть ордер: '+(e.message||'ошибка'))}
       return
     }
-    setTab('Обмен')
-    if(n.type==='deposit'||n.type==='withdrawal'||n.type.includes('transfer'))showNotice('Открыл раздел баланса. Детали операции доступны в истории операций.')
+    setTab(n.type==='deposit'||n.type==='withdrawal'||n.type.includes('transfer')?'История':'Обмен')
+    if(n.type==='deposit'||n.type==='withdrawal'||n.type.includes('transfer'))showNotice('Открыл историю операций по балансу.')
     else if(n.type==='offer_created')setTab('Объявления')
   }
   useEffect(()=>{if(authStatus!=='verified')return;void loadNotifications();const timer=window.setInterval(()=>{if(document.visibilityState==='visible')void loadNotifications()},12000);return()=>window.clearInterval(timer)},[authStatus])
