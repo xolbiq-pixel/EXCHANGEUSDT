@@ -423,3 +423,89 @@ html,body,#root{background:#03080d;color:#f2f8fb}
  .bottom-nav{padding-left:5px;padding-right:5px}
  .bottom-nav button{font-size:9px}
 }
+
+/* Actual JSX component selectors: P2P market, orders, wallet ledger and profile */
+.bybit-market .page-heading h1,.orders-page .page-heading h1{font-size:clamp(28px,7vw,34px);letter-spacing:-.045em;margin:4px 0}
+.bybit-market .page-heading p,.orders-page .page-heading p{font-size:12px;line-height:1.45;color:#8da2b5;margin:5px 0 16px}
+.p2p-market-tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:5px;border:1px solid #1b3448;background:#091522;border-radius:14px;margin:12px 0}
+.p2p-market-tabs button{min-height:42px;border-radius:10px;color:#91a7bb;font-weight:700;font-size:13px}
+.p2p-market-tabs button.active{background:linear-gradient(135deg,#087eaa,#12bce0);color:#04121d;box-shadow:0 4px 16px #0bb8dc30}
+.market-search-wrap{position:relative;margin:10px 0}
+.market-search-input,.market-input{width:100%;min-height:43px;border:1px solid #1d394e;border-radius:11px;background:#0a1927;color:#e8f2f8;padding:0 12px;font-size:13px}
+.bybit-market-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 15px}
+.bybit-market-filters label{display:flex;flex-direction:column;gap:5px;color:#8fa5b8;font-size:10px;font-weight:700}
+.bybit-market-filters label:last-child{grid-column:1/-1}
+.market-list-heading,.list-heading{display:flex;justify-content:space-between;align-items:center;margin:15px 2px 9px;color:#edf6fb}
+.market-list-heading b,.list-heading b{font-size:14px}
+.market-list-heading span{font-size:11px;color:#8298ac}
+.bybit-market-list{display:flex;flex-direction:column;gap:10px}
+.bybit-maker-card{padding:14px;border:1px solid #1b374b;border-radius:16px;background:linear-gradient(155deg,#102235,#0a1724 70%);box-shadow:0 7px 22px #0003}
+.maker-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.bybit-maker-identity{display:flex;align-items:center;gap:9px;min-width:0}
+.bybit-maker-avatar{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border-radius:13px;background:#123d56;color:#76dcf6;font-weight:800}
+.maker-identity-copy{display:flex;flex-direction:column;gap:4px;min-width:0}
+.maker-identity-copy b{font-size:13px;color:#eff8fc;overflow:hidden;text-overflow:ellipsis}
+.maker-identity-copy small{font-size:10px;color:#8298aa;white-space:nowrap}
+.maker-profile-link{display:flex;align-items:center;gap:2px;color:#66d5f1;font-size:11px;white-space:nowrap}
+.maker-deal-type{display:flex;justify-content:space-between;align-items:center;margin:13px 0 8px;font-size:9px;letter-spacing:.07em;color:#7892a7}
+.maker-deal-type-sell,.maker-deal-type-buy{font-weight:800;color:#70dcf5}
+.maker-price-strip{display:flex;align-items:flex-end;justify-content:space-between;padding:11px 0;border-top:1px solid #1a3448;border-bottom:1px solid #1a3448}
+.maker-price-strip div{display:flex;flex-direction:column;gap:4px}
+.maker-price-strip small,.maker-facts-grid small,.maker-payment-tags>small{font-size:9px;color:#8299ac;letter-spacing:.06em}
+.maker-price-strip b{font-size:25px;line-height:1.1;color:#f4fbff;letter-spacing:-.04em}
+.maker-pair-tag{font-size:10px;color:#75d7ef;background:#0b3042;padding:6px 8px;border-radius:8px}
+.maker-facts-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:10px;padding:11px 0}
+.maker-facts-grid>div{display:flex;flex-direction:column;gap:5px;min-width:0}
+.maker-facts-grid b{font-size:12px;color:#e7f2f8}
+.maker-facts-grid span{font-size:10px;color:#7f98ac}
+.maker-payment-tags{padding-top:8px;border-top:1px solid #1a3448}
+.maker-payment-tags>div{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.maker-payment-tags>div span{padding:5px 8px;border:1px solid #244359;border-radius:8px;background:#10273a;color:#a8c0d0;font-size:10px}
+.maker-card-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:13px}
+.maker-card-footer>span{display:flex;align-items:center;gap:5px;color:#7894a8;font-size:9px}
+.maker-card-footer>button{min-height:38px;padding:0 13px;border-radius:10px;background:#13b6d8;color:#04141e;font-weight:800;font-size:11px;white-space:nowrap}
+.orders-tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0;margin:10px 0 14px}
+.orders-tabs button{flex:1;min-width:max-content;padding:10px 11px;border:1px solid #1d374a;border-radius:10px;background:#0b1927;color:#90a6b8;font-size:11px}
+.orders-tabs button.active{border-color:#168eae;background:#103047;color:#76ddf6}
+.bybit-order-row{padding:13px;border:1px solid #1b374b;border-radius:14px;background:#0d1d2c;margin-bottom:9px}
+.bybit-order-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}
+.bybit-order-values>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.bybit-order-values small{font-size:9px;color:#7f96a9}
+.bybit-order-values b{font-size:11px;color:#e6f1f7;overflow-wrap:anywhere}
+.bybit-order-meta{display:flex;flex-wrap:wrap;gap:8px;color:#7d95a9;font-size:10px;border-top:1px solid #1a3448;padding-top:9px}
+.order-card-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.order-card-actions button{padding:8px 10px;border:1px solid #244258;border-radius:9px;color:#9eb4c5;font-size:10px}
+.order-card-actions .order-open-button{margin-left:auto;background:#103c53;color:#76def6;border-color:#17607c}
+.wallet-page .home-wallet-card{padding:18px;border:1px solid #1d3a50;border-radius:19px;background:linear-gradient(145deg,#102a40,#091522 72%)}
+.wallet-page .home-wallet-balance strong{font-size:34px;letter-spacing:-.05em}
+.wallet-page .home-wallet-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+.wallet-page .home-wallet-stats>div{padding:11px;border:1px solid #1c3b50;border-radius:11px;background:#0a1a28}
+.wallet-page .home-wallet-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.wallet-page .p2p-wallet-button{display:flex;align-items:center;gap:8px;min-height:56px;padding:9px;border:1px solid #24445a;border-radius:12px;background:#10283a;color:#d9edf6;text-align:left}
+.wallet-page .p2p-wallet-button span{display:flex;flex:1;flex-direction:column;gap:3px}
+.wallet-page .p2p-wallet-button b{font-size:12px}
+.wallet-page .p2p-wallet-button small{font-size:9px;color:#8da8bb}
+.wallet-ledger-history{padding:14px;border:1px solid #1b374b;border-radius:15px;background:#0c1a28}
+.wallet-ledger-heading{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:10px}
+.wallet-ledger-heading b{font-size:13px;color:#e9f4f9}
+.wallet-ledger-heading span{font-size:9px;color:#7f98ac}
+.wallet-ledger-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid #1a3448}
+.wallet-ledger-row>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.wallet-ledger-row b{font-size:11px;color:#dceaf2}
+.wallet-ledger-row small{font-size:9px;color:#7f96a9}
+.wallet-ledger-row strong{font-size:11px;color:#6ed9ad;white-space:nowrap}
+.wallet-ledger-row strong.negative{color:#f18a91}
+.clean-profile .profile-hero{display:flex;align-items:center;gap:13px;padding:15px;border:1px solid #1c394e;border-radius:16px;background:#0d1e2d}
+.clean-profile .profile-avatar-large{width:54px;height:54px;flex:0 0 54px;border-radius:17px;background:#123d56;color:#75dcf5}
+.clean-profile .profile-rank-card{margin-top:10px;padding:14px;border:1px solid #1e4057;border-radius:15px;background:linear-gradient(120deg,#103149,#0b1a29)}
+.clean-profile .profile-kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.clean-profile .profile-kpi-grid>div,.clean-profile .profile-kpi-grid>button{min-width:0;padding:12px;border:1px solid #1b394e;border-radius:13px;background:#0d1d2b;text-align:left}
+.clean-profile .profile-kpi-grid small{font-size:9px;color:#83a0b4}
+.clean-profile .profile-kpi-grid b{display:block;margin:5px 0;font-size:18px;color:#eff8fc}
+.clean-profile .profile-kpi-grid span{font-size:10px;color:#8299ad}
+.clean-profile .profile-menu-list{display:flex;flex-direction:column;gap:7px}
+.clean-profile .profile-menu-list>button{display:flex;align-items:center;gap:11px;min-height:58px;padding:10px 12px;border:1px solid #1c394e;border-radius:12px;background:#0d1c2a;color:#e0edf4;text-align:left}
+.clean-profile .profile-menu-list>button>span:nth-child(2){display:flex;flex:1;flex-direction:column;gap:4px}
+.clean-profile .profile-menu-list b{font-size:12px}
+.clean-profile .profile-menu-list small{font-size:10px;color:#8299ac}
+@media(max-width:390px){.maker-price-strip b{font-size:22px}.maker-facts-grid{grid-template-columns:1fr 1fr}.maker-card-footer>span{max-width:45%}}
