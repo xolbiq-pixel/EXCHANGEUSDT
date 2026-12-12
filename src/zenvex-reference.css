@@ -3165,3 +3165,101 @@ html,body,#root{background:#03080d;color:#f2f8fb}
     background:#192735!important;color:#72d7ef!important;font-size:13px!important
   }
 }
+
+
+/* Pixel polish: unify the P2P canvas, remove the stray header seam,
+   and recreate the soft animated cyan orbital glow from the reference. */
+@media(max-width:600px){
+  .app-shell:has(.zenvex-p2p-screen){
+    background:#02070b!important;
+    overflow-x:hidden!important;
+  }
+  .app-shell:has(.zenvex-p2p-screen)>.topbar.reference-topbar{
+    position:relative!important;
+    z-index:2!important;
+    height:58px!important;
+    min-height:58px!important;
+    margin:0!important;
+    padding:0 2px!important;
+    border:0!important;
+    outline:0!important;
+    background:#02070b!important;
+    box-shadow:none!important;
+  }
+  .app-shell:has(.zenvex-p2p-screen)>.topbar.reference-topbar:before,
+  .app-shell:has(.zenvex-p2p-screen)>.topbar.reference-topbar:after{
+    content:none!important;display:none!important;
+  }
+  .app-shell:has(.zenvex-p2p-screen)>.topbar.reference-topbar .brand-wordmark b{
+    color:#f1f5f8!important;
+    font-family:Manrope,Arial,sans-serif!important;
+    font-size:22px!important;
+    font-weight:500!important;
+    letter-spacing:.22em!important;
+    transform:scaleX(1.035)!important;
+    transform-origin:center!important;
+  }
+  .zenvex-p2p-screen{
+    position:relative!important;
+    isolation:isolate!important;
+    overflow:hidden!important;
+    background:#02070b!important;
+    padding-top:7px!important;
+  }
+  .zenvex-p2p-screen:before{
+    content:""!important;
+    position:absolute!important;
+    z-index:-1!important;
+    pointer-events:none!important;
+    top:-28px!important;
+    left:-28%!important;
+    width:156%!important;
+    height:410px!important;
+    border-radius:50%!important;
+    background:
+      radial-gradient(ellipse at 68% 53%,rgba(0,177,225,.12) 0%,rgba(0,125,170,.075) 29%,transparent 57%),
+      radial-gradient(ellipse at 68% 53%,transparent 48%,rgba(0,181,231,.48) 49%,rgba(0,151,204,.23) 50%,transparent 52%)!important;
+    filter:blur(1.2px)!important;
+    opacity:.9!important;
+    transform:rotate(-7deg)!important;
+    animation:zenvex-orbit-glow 9s ease-in-out infinite alternate!important;
+  }
+  .zenvex-p2p-screen:after{
+    content:""!important;
+    position:absolute!important;
+    z-index:-1!important;
+    pointer-events:none!important;
+    top:0!important;left:0!important;right:0!important;height:1px!important;
+    background:linear-gradient(90deg,transparent 0%,rgba(16,54,70,.34) 18%,rgba(16,54,70,.34) 82%,transparent 100%)!important;
+  }
+  .zenvex-p2p-screen .p2p-screen-heading{
+    position:relative!important;
+    z-index:1!important;
+    margin-top:0!important;
+    padding-top:7px!important;
+  }
+  .zenvex-p2p-screen .p2p-screen-heading h1{
+    font-family:Manrope,Arial,sans-serif!important;
+    font-size:30px!important;
+    font-weight:800!important;
+    letter-spacing:-.035em!important;
+    line-height:1.08!important;
+    color:#f3f6f9!important;
+    text-shadow:0 1px 0 rgba(255,255,255,.025)!important;
+  }
+  .zenvex-p2p-screen .p2p-screen-heading p{
+    color:#91a5b7!important;
+    font-family:Manrope,Arial,sans-serif!important;
+    font-size:14px!important;
+    font-weight:500!important;
+    letter-spacing:.005em!important;
+  }
+}
+@keyframes zenvex-orbit-glow{
+  0%{transform:translate3d(-1.5%,0,0) rotate(-8deg);opacity:.72}
+  50%{transform:translate3d(1%,7px,0) rotate(-5deg);opacity:1}
+  100%{transform:translate3d(2.5%,-3px,0) rotate(-7deg);opacity:.82}
+}
+@media(prefers-reduced-motion:reduce){
+  .zenvex-p2p-screen:before{animation:none!important}
+}
