@@ -4486,3 +4486,45 @@ html:has(.zenvex-p2p-screen),body:has(.zenvex-p2p-screen),#root:has(.zenvex-p2p-
     padding-bottom:calc(12px + env(safe-area-inset-bottom))!important;
   }
 }
+
+
+/* Full-screen P2P atmosphere: render the blue ambient field behind the entire app viewport,
+   not only behind the market section. Telegram's native header/footer remain solid-color surfaces. */
+html:has(.zenvex-p2p-screen),
+body:has(.zenvex-p2p-screen),
+#root:has(.zenvex-p2p-screen){
+  background:#06131b!important;
+  min-height:100%!important;
+}
+.app-shell:has(.zenvex-p2p-screen){
+  position:relative!important;
+  isolation:isolate!important;
+  min-height:100dvh!important;
+  background:transparent!important;
+}
+.app-shell:has(.zenvex-p2p-screen)::before{
+  content:""!important;
+  position:fixed!important;
+  inset:0!important;
+  z-index:0!important;
+  pointer-events:none!important;
+  background:
+    radial-gradient(ellipse 125% 29% at 50% 24%,rgba(0,151,195,.20) 0%,rgba(0,151,195,.07) 48%,transparent 78%),
+    radial-gradient(ellipse 105% 30% at 100% 52%,rgba(0,190,230,.15) 0%,rgba(0,190,230,.05) 50%,transparent 78%),
+    radial-gradient(ellipse 90% 26% at 0% 72%,rgba(0,128,190,.12) 0%,transparent 72%),
+    linear-gradient(180deg,#06131b 0%,#041019 48%,#06131b 100%)!important;
+}
+.app-shell:has(.zenvex-p2p-screen)>:not(.ambient){
+  position:relative!important;
+  z-index:1!important;
+}
+.app-shell:has(.zenvex-p2p-screen)>.topbar.reference-topbar{
+  background:transparent!important;
+  border-bottom-color:rgba(24,104,133,.18)!important;
+}
+.app-shell:has(.zenvex-p2p-screen)>.zenvex-p2p-screen{
+  background:transparent!important;
+}
+.app-shell:has(.zenvex-p2p-screen) .bottom-nav{
+  background:linear-gradient(180deg,rgba(8,24,36,.88),rgba(4,13,22,.94))!important;
+}
