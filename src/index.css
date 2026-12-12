@@ -4567,3 +4567,82 @@ body:has(.zenvex-p2p-screen),
     background-attachment:scroll!important;
   }
 }
+
+
+/* Shared full-screen ZENVEX canvas for P2P and Wallet.
+   Both tabs use the same black/cyan atmosphere; wallet no longer gets a separate blue slab
+   or narrow bordered shell. Keep Telegram's native top chrome untouched. */
+.app-shell:has(.zenvex-p2p-screen),
+.app-shell:has(.wallet-reference-page){
+  width:100%!important;
+  max-width:none!important;
+  min-height:100dvh!important;
+  margin:0!important;
+  border-left:0!important;
+  border-right:0!important;
+  background:
+    radial-gradient(ellipse 120% 34% at 50% 27%,rgba(0,151,195,.13),transparent 72%),
+    radial-gradient(ellipse 90% 24% at 100% 55%,rgba(0,190,230,.09),transparent 70%),
+    linear-gradient(180deg,#03080d 0%,#041019 52%,#03090e 100%)!important;
+}
+.app-shell:has(.wallet-reference-page)::before,
+.app-shell:has(.zenvex-p2p-screen)::before{
+  content:""!important;
+  position:fixed!important;inset:0!important;z-index:0!important;
+  pointer-events:none!important;opacity:1!important;
+  background:
+    radial-gradient(ellipse 120% 34% at 50% 27%,rgba(0,151,195,.13),transparent 72%),
+    radial-gradient(ellipse 90% 24% at 100% 55%,rgba(0,190,230,.09),transparent 70%),
+    radial-gradient(ellipse at 110% 18%,transparent 0 42%,rgba(0,166,211,.25) 42.3%,transparent 43.1%),
+    radial-gradient(ellipse at -12% 72%,transparent 0 43%,rgba(0,166,211,.19) 43.3%,transparent 44.1%),
+    linear-gradient(180deg,#03080d 0%,#041019 52%,#03090e 100%)!important;
+}
+.app-shell:has(.wallet-reference-page)>:not(.ambient),
+.app-shell:has(.zenvex-p2p-screen)>:not(.ambient){
+  position:relative!important;z-index:1!important;
+}
+.app-shell:has(.wallet-reference-page)>.topbar.reference-topbar,
+.app-shell:has(.wallet-reference-page)>.wallet-page,
+.app-shell:has(.wallet-reference-page) .wallet-reference-page,
+.app-shell:has(.zenvex-p2p-screen)>.topbar.reference-topbar,
+.app-shell:has(.zenvex-p2p-screen)>.zenvex-p2p-screen{
+  background:transparent!important;
+  border-color:transparent!important;
+}
+.app-shell:has(.wallet-reference-page)>.wallet-page{
+  width:100%!important;max-width:none!important;margin:0!important;
+  padding:0!important;border:0!important;box-shadow:none!important;
+}
+.app-shell:has(.wallet-reference-page) .wallet-reference-page{
+  width:100%!important;max-width:760px!important;margin:0 auto!important;
+  padding:22px 0 0!important;
+  background:transparent!important;border:0!important;box-shadow:none!important;
+}
+.app-shell:has(.wallet-reference-page) .wallet-reference-heading{
+  margin:0 0 18px!important;padding:0 4px!important;
+  background:transparent!important;border:0!important;
+}
+.app-shell:has(.wallet-reference-page) .wallet-reference-card,
+.app-shell:has(.wallet-reference-page) .wallet-reference-stats,
+.app-shell:has(.wallet-reference-page) .wallet-reference-history,
+.app-shell:has(.wallet-reference-page) .wallet-reference-history-heading{
+  max-width:100%!important;
+}
+.app-shell:has(.wallet-reference-page) .wallet-reference-card{
+  margin:0 0 14px!important;
+}
+.app-shell:has(.wallet-reference-page) .bottom-nav,
+.app-shell:has(.zenvex-p2p-screen) .bottom-nav{
+  background:linear-gradient(180deg,rgba(8,24,36,.88),rgba(4,13,22,.96))!important;
+  border-color:#1c3b50!important;
+}
+@media(max-width:600px){
+  .app-shell:has(.wallet-reference-page),
+  .app-shell:has(.zenvex-p2p-screen){
+    padding-left:14px!important;padding-right:14px!important;
+    padding-bottom:calc(104px + env(safe-area-inset-bottom))!important;
+  }
+  .app-shell:has(.wallet-reference-page) .wallet-reference-page{
+    padding-top:18px!important;
+  }
+}
