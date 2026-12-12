@@ -6,7 +6,7 @@ declare global {
   }
 }
 import { createPortal } from 'react-dom'
-import { ArrowDownToLine, ArrowUpFromLine, ArrowDownUp, ArrowRight, Bell, Pencil, BookUser, Check, ChevronRight, CircleHelp, ClipboardList, Copy, Headphones, Home, LogOut, Plus, Search, ShieldCheck, Trash2, Users, Wallet, X } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpFromLine, ArrowDownUp, ArrowRight, Bell, Database, Eye, Pencil, BookUser, Check, ChevronRight, CircleHelp, ClipboardList, Copy, Headphones, Home, LogOut, Plus, Search, ShieldCheck, Trash2, Users, Wallet, X } from 'lucide-react'
 
 declare global {
   interface Window {
@@ -736,22 +736,23 @@ function App() {
       </header>
       <section className="home-wallet-card wallet-reference-card">
         <div className="wallet-reference-balance">
-          <div className="wallet-reference-balance-top"><span className="wallet-reference-token-icon"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="#26A17B"/><path fill="#fff" d="M14 15h36v7H35.5v13h-7V22H14z"/><path fill="#fff" d="M28.5 36h7v13h-7z"/><ellipse cx="32" cy="35" rx="18" ry="5.2" fill="none" stroke="#fff" strokeWidth="2.8"/></svg></span><b>Баланс USDT</b></div>
+          <div className="wallet-reference-balance-top">
+            <span className="wallet-reference-token-icon"><Database size={25}/></span>
+            <b>Баланс USDT</b>
+            <Eye className="wallet-reference-eye" size={20}/>
+          </div>
           <strong>{walletTotalBalance.toFixed(2)} USDT</strong>
-          <span>≈ {walletTotalBalance.toFixed(2)} USD</span>
+          <span>≈ {walletTotalBalance.toFixed(2)} RUB</span>
         </div>
         <div className="home-wallet-actions wallet-reference-actions">
           <div className="wallet-primary-actions">
-            <button type="button" className="p2p-wallet-button deposit" onClick={()=>{setWalletAmount('');setWalletAction('deposit')}}><ArrowDownToLine size={23}/><span><b>Пополнить</b><small>Пополнить USDT</small></span></button>
-            <button type="button" className="p2p-wallet-button withdraw" onClick={()=>{setWalletAmount('');setWalletAction('withdraw')}}><ArrowUpFromLine size={23}/><span><b>Вывести</b><small>Вывести USDT</small></span></button>
+            <button type="button" className="p2p-wallet-button deposit" onClick={()=>{setWalletAmount('');setWalletAction('deposit')}}><ArrowDownToLine size={23}/><span><b>Пополнить</b></span></button>
+            <button type="button" className="p2p-wallet-button withdraw" onClick={()=>{setWalletAmount('');setWalletAction('withdraw')}}><ArrowUpFromLine size={23}/><span><b>Вывести</b></span></button>
           </div>
         </div>
         <div className="home-wallet-stats wallet-reference-stats">
-          <div><small>ДОСТУПНО</small><b>{walletBalance.toFixed(2)} USDT</b></div>
-          <div><small>В ОРДЕРАХ</small><b>{walletInOrders.toFixed(2)} USDT</b></div>
-        </div>
-        <div className="home-wallet-actions wallet-reference-actions wallet-transfer-action">
-          <button type="button" className="p2p-wallet-button transfer" onClick={()=>{setWalletAmount('');setWalletTransferUid('');setWalletAction('transfer')}}><ArrowDownUp size={23}/><span><b>Внутренний перевод</b><small>По уникальному UID</small></span><ChevronRight size={19}/></button>
+          <div><Database size={19}/><small>Доступно</small><b>{walletBalance.toFixed(2)} USDT</b></div>
+          <div><span className="wallet-lock-icon">♙</span><small>В ордерах</small><b>{walletInOrders.toFixed(2)} USDT</b></div>
         </div>
       </section>
       <section className="wallet-reference-history">
