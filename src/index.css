@@ -4646,3 +4646,51 @@ body:has(.zenvex-p2p-screen),
     padding-top:18px!important;
   }
 }
+
+
+/* Match P2P to the wallet reference canvas exactly. */
+:root:has(.zenvex-p2p-screen),
+html:has(.zenvex-p2p-screen),
+body:has(.zenvex-p2p-screen),
+#root:has(.zenvex-p2p-screen){
+  background-color:#06131b!important;
+  background-image:
+    radial-gradient(ellipse 120% 34% at 50% 27%,rgba(0,151,195,.13),transparent 72%),
+    radial-gradient(ellipse 90% 24% at 100% 55%,rgba(0,190,230,.09),transparent 70%),
+    linear-gradient(180deg,#03080d 0%,#041019 52%,#03090e 100%)!important;
+  background-attachment:fixed!important;
+}
+.app-shell:has(.zenvex-p2p-screen){
+  width:100%!important;max-width:none!important;min-height:100dvh!important;
+  margin:0!important;padding-left:14px!important;padding-right:14px!important;
+  border:0!important;box-shadow:none!important;
+  background-color:#06131b!important;
+  background-image:
+    radial-gradient(ellipse 120% 34% at 50% 27%,rgba(0,151,195,.13),transparent 72%),
+    radial-gradient(ellipse 90% 24% at 100% 55%,rgba(0,190,230,.09),transparent 70%),
+    linear-gradient(180deg,#03080d 0%,#041019 52%,#03090e 100%)!important;
+}
+.app-shell:has(.zenvex-p2p-screen)::before{
+  content:""!important;position:fixed!important;inset:0!important;z-index:0!important;
+  pointer-events:none!important;opacity:1!important;
+  background:
+    radial-gradient(ellipse 120% 34% at 50% 27%,rgba(0,151,195,.13),transparent 72%),
+    radial-gradient(ellipse 90% 24% at 100% 55%,rgba(0,190,230,.09),transparent 70%),
+    radial-gradient(ellipse at 110% 18%,transparent 0 42%,rgba(0,166,211,.25) 42.3%,transparent 43.1%),
+    radial-gradient(ellipse at -12% 72%,transparent 0 43%,rgba(0,166,211,.19) 43.3%,transparent 44.1%),
+    linear-gradient(180deg,#03080d 0%,#041019 52%,#03090e 100%)!important;
+}
+.app-shell:has(.zenvex-p2p-screen)>.topbar.reference-topbar,
+.app-shell:has(.zenvex-p2p-screen)>.zenvex-p2p-screen{
+  background:transparent!important;background-color:transparent!important;
+  border:0!important;box-shadow:none!important;
+}
+.app-shell:has(.zenvex-p2p-screen)>.zenvex-p2p-screen{
+  width:100%!important;max-width:760px!important;margin:0 auto!important;
+  padding-left:0!important;padding-right:0!important;
+  min-height:calc(100dvh - 180px)!important;
+}
+.app-shell:has(.zenvex-p2p-screen) .bottom-nav{
+  background:linear-gradient(180deg,rgba(8,24,36,.88),rgba(4,13,22,.96))!important;
+  border-color:#1c3b50!important;
+}
