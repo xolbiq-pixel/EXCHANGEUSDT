@@ -1001,3 +1001,125 @@ html,body,#root{background:#03080d;color:#f2f8fb}
     margin-bottom:8px!important;
   }
 }
+
+
+/* P2P — reference composition: black/cyan, compact controls, stacked offer cards */
+@media(max-width:700px){
+  .zenvex-p2p-screen{
+    background:#050a0e!important;
+    padding:10px 12px 94px!important;
+    color:#f5f8fb!important;
+  }
+  .zenvex-p2p-screen .p2p-screen-heading{
+    display:flex!important;align-items:flex-start!important;
+    margin:7px 2px 14px!important;
+  }
+  .zenvex-p2p-screen .p2p-screen-heading>div{
+    display:flex!important;flex-direction:column!important;gap:3px!important;
+  }
+  .zenvex-p2p-screen .p2p-screen-heading h1{
+    order:0!important;font-size:27px!important;line-height:1!important;
+    letter-spacing:-.04em!important;margin:0!important;
+  }
+  .zenvex-p2p-screen .p2p-screen-heading .section-kicker{
+    order:1!important;font-size:10px!important;letter-spacing:0!important;
+    text-transform:none!important;color:#91a5b5!important;font-weight:500!important;
+  }
+  .zenvex-p2p-screen .p2p-create-shortcut,
+  .zenvex-p2p-screen .p2p-quick-search,
+  .zenvex-p2p-screen .p2p-safety-note,
+  .zenvex-p2p-screen .p2p-manage-ads-link{
+    display:none!important;
+  }
+  .zenvex-p2p-screen .p2p-direction-switch{
+    padding:0!important;gap:0!important;border:0!important;
+    border-radius:12px!important;background:#17232e!important;
+    margin:0 0 11px!important;overflow:hidden!important;
+  }
+  .zenvex-p2p-screen .p2p-direction-switch button{
+    height:44px!important;border-radius:10px!important;border:0!important;
+    background:transparent!important;color:#d9e3eb!important;
+    font-size:15px!important;font-weight:700!important;
+  }
+  .zenvex-p2p-screen .p2p-direction-switch button.active{
+    background:linear-gradient(110deg,#12c8f4,#0795d1)!important;
+    color:#03121b!important;box-shadow:none!important;
+  }
+  .zenvex-p2p-screen .p2p-filter-row{
+    display:grid!important;grid-template-columns:.8fr 1.35fr .8fr!important;
+    gap:7px!important;margin:0 0 12px!important;
+  }
+  .zenvex-p2p-screen .p2p-filter-row label{
+    display:block!important;min-width:0!important;
+  }
+  .zenvex-p2p-screen .p2p-filter-row label>span{display:none!important}
+  .zenvex-p2p-screen .p2p-filter-row .market-input{
+    width:100%!important;height:38px!important;min-height:38px!important;
+    padding:0 10px!important;border:1px solid #253744!important;
+    border-radius:22px!important;background:#17232e!important;
+    color:#f3f7fa!important;font-size:11px!important;
+  }
+  .zenvex-p2p-screen .p2p-market-caption{
+    display:flex!important;align-items:center!important;justify-content:space-between!important;
+    margin:0 1px 9px!important;
+  }
+  .zenvex-p2p-screen .p2p-market-caption>div>b{
+    font-size:15px!important;color:#f5f8fb!important;
+  }
+  .zenvex-p2p-screen .p2p-market-caption>div>span{
+    font-size:10px!important;color:#8294a2!important;
+  }
+  .zenvex-p2p-screen .p2p-market-caption select{
+    max-width:110px!important;height:34px!important;padding:0 8px!important;
+    border:1px solid #253744!important;border-radius:20px!important;
+    background:#17232e!important;color:#dbe5ed!important;font-size:10px!important;
+  }
+  .zenvex-p2p-screen .p2p-offer-list{display:flex!important;flex-direction:column!important;gap:9px!important}
+  .zenvex-p2p-screen .p2p-reference-card{
+    padding:12px 12px 11px!important;border:0!important;border-radius:17px!important;
+    background:linear-gradient(145deg,#111d27,#0b141c)!important;
+    box-shadow:0 5px 16px #0005!important;
+  }
+  .zenvex-p2p-screen .p2p-reference-top{
+    display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;
+    align-items:center!important;gap:7px!important;min-height:48px!important;
+  }
+  .zenvex-p2p-screen .p2p-reference-maker{gap:9px!important;min-width:0!important}
+  .zenvex-p2p-screen .p2p-maker-avatar{
+    width:39px!important;height:39px!important;flex-basis:39px!important;
+    border:0!important;background:#263541!important;color:#e9f2f8!important;
+    font-size:17px!important;
+  }
+  .zenvex-p2p-screen .p2p-reference-identity>b{
+    font-size:13px!important;color:#f5f8fb!important;
+  }
+  .zenvex-p2p-screen .p2p-reference-identity small{
+    display:flex!important;gap:5px!important;flex-wrap:wrap!important;
+    font-size:10px!important;color:#aebdca!important;
+  }
+  .zenvex-p2p-screen .p2p-reference-identity small span{color:#13c7ef!important}
+  .zenvex-p2p-screen .p2p-reference-price{
+    font-size:19px!important;font-weight:800!important;color:#f4f7fa!important;
+    white-space:nowrap!important;
+  }
+  .zenvex-p2p-screen .p2p-reference-bottom{
+    display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;
+    align-items:end!important;gap:8px!important;margin-top:10px!important;
+  }
+  .zenvex-p2p-screen .p2p-reference-terms b{
+    font-size:11px!important;line-height:1.35!important;color:#d9e2e9!important;
+  }
+  .zenvex-p2p-screen .p2p-reference-terms small{
+    margin-top:3px!important;font-size:10px!important;line-height:1.3!important;
+    color:#aab8c3!important;
+  }
+  .zenvex-p2p-screen .p2p-action-buy,
+  .zenvex-p2p-screen .p2p-action-sell{
+    min-width:118px!important;height:39px!important;padding:0 11px!important;
+    border:0!important;border-radius:12px!important;
+    background:linear-gradient(110deg,#12c8f4,#0795d1)!important;
+    color:#03121b!important;font-size:11px!important;font-weight:800!important;
+  }
+  .zenvex-p2p-screen .p2p-offer-terms{display:none!important}
+  .zenvex-p2p-screen .p2p-empty{padding:24px 12px!important}
+}
