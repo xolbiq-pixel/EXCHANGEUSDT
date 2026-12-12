@@ -749,7 +749,7 @@ function App() {
             <button type="button" className="p2p-wallet-button deposit" onClick={()=>{setWalletAmount('');setWalletAction('deposit')}}><ArrowDownToLine size={23}/><span><b>Пополнить</b></span></button>
             <button type="button" className="p2p-wallet-button withdraw" onClick={()=>{setWalletAmount('');setWalletAction('withdraw')}}><ArrowUpFromLine size={23}/><span><b>Вывести</b></span></button>
           </div>
-          <button type="button" className="wallet-internal-transfer" onClick={()=>{setWalletAmount('');setWalletAction('transfer')}}><ArrowLeftRight size={21}/><span>Внутренний перевод</span><ChevronRight size={17}/></button>
+          <button type="button" className="wallet-internal-transfer" onClick={()=>{setWalletAmount('');setWalletAction('transfer')}}><ArrowDownUp size={21}/><span>Внутренний перевод</span><ChevronRight size={17}/></button>
         </div>
         <div className="home-wallet-stats wallet-reference-stats">
           <div><Database size={19}/><small>Доступно</small><b>{walletBalance.toFixed(2)} USDT</b></div>
