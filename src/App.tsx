@@ -119,6 +119,7 @@ function App() {
   const [orderClockNow,setOrderClockNow] = useState(Date.now())
   const [marketAmountFilter,setMarketAmountFilter] = useState('')
   const [marketSort,setMarketSort] = useState<'price'|'orders'>('price')
+  const [marketPaymentFilter,setMarketPaymentFilter] = useState('all')
   const [orderRubAmount,setOrderRubAmount] = useState('')
   const [orderSubmitting,setOrderSubmitting] = useState(false)
   const [marketLoading, setMarketLoading] = useState(false)
