@@ -728,52 +728,28 @@ function App() {
   </section>
   const renderWalletHistory = () => <section className="wallet-ledger-history"><div className="wallet-ledger-heading"><b>История операций</b><span>{walletLedgerMode?'USDT · внутренний реестр':'USDT · история баланса'}</span></div>{walletLedgerMode?(walletLedgerEntries.length?walletLedgerEntries.map((entry:any)=><div className="wallet-ledger-row" key={entry.id}><div><b>{entry.kind==='deposit_credit'?'Пополнение TRC20':entry.kind==='internal_transfer_in'?'Входящий перевод UID':entry.kind==='internal_transfer_out'?'Исходящий перевод UID':entry.kind==='p2p_reserve'?'Резерв P2P-ордера':entry.kind==='p2p_refund'?'Возврат резерва':entry.kind==='p2p_fee'?'Комиссия P2P':entry.kind==='withdrawal_hold'?'Резерв вывода':entry.kind==='withdrawal_release'?'Возврат вывода':entry.kind==='withdrawal_complete'?'Вывод USDT':'Операция по балансу'}</b><small>{new Date(entry.created_at).toLocaleString('ru-RU')} · {entry.metadata?.txid?String(entry.metadata.txid).slice(0,12)+'…':entry.metadata?.order_id?'Ордер №'+entry.metadata.order_id:entry.metadata?.to_uid?'UID '+entry.metadata.to_uid:entry.metadata?.from_uid?'UID '+entry.metadata.from_uid:''}</small></div><strong className={(Number(entry.available_delta)>0?'positive':Number(entry.available_delta)<0?'negative':'')}>{Number(entry.available_delta)>0?'+':''}{Number(entry.available_delta).toFixed(6)}<small>{Number(entry.held_delta)!==0?' · резерв '+(Number(entry.held_delta)>0?'+':'')+Number(entry.held_delta).toFixed(6):''}</small></strong></div>):<p className="wallet-ledger-empty">Пока нет операций по реальному внутреннему балансу.</p>):(walletTransactions.length?walletTransactions.map((entry:any)=><div className="wallet-ledger-row" key={entry.id}><div><b>{entry.kind==='p2p_fee'?'Комиссия P2P':entry.kind==='transfer_in'?'Входящий перевод UID':entry.kind==='transfer_out'?'Исходящий перевод UID':entry.kind==='test_credit'?'Тестовое пополнение':entry.kind==='test_withdraw'?'Тестовое списание':'Операция по балансу'}</b><small>{new Date(entry.created_at).toLocaleString('ru-RU')}{entry.note?' · '+entry.note:entry.destination?' · '+entry.destination:''}</small></div><strong className={(['test_withdraw','transfer_out'].includes(entry.kind)?'negative':'positive')}>{['test_withdraw','transfer_out'].includes(entry.kind)?'−':'+'}{Number(entry.amount).toFixed(6)}</strong></div>):<p className="wallet-ledger-empty">Пока нет операций по балансу.</p>)}</section>
   const renderExchange = () => {
-    return <section className="page-section trading-home">
-      <section className="home-wallet-card">
-        <div className="home-wallet-top"><div><span className="section-kicker">ZENVEX WALLET · TRC20</span><h2>Мой кошелёк</h2></div></div>
-        <div className="home-wallet-balance"><div><small>ОБЩИЙ БАЛАНС</small><strong>{walletTotalBalance.toFixed(2)} <em>USDT</em></strong><span>{walletLedgerMode?'ВНУТРЕННИЙ РЕЕСТР · ≈ '+walletTotalBalance.toFixed(2)+' USD':'ТЕСТОВЫЙ БАЛАНС · ≈ '+walletTotalBalance.toFixed(2)+' USD'}</span></div><div className="home-wallet-token" aria-label="Tether USD"><svg viewBox="0 0 64 64" role="img" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="#26A17B"/><path fill="#fff" d="M14 15h36v7H35.5v13h-7V22H14z"/><path fill="#fff" d="M28.5 36h7v13h-7z"/><ellipse cx="32" cy="35" rx="18" ry="5.2" fill="none" stroke="#fff" strokeWidth="2.8"/></svg></div></div>
-        <div className="home-wallet-stats"><div><small>ДОСТУПНО</small><b>{walletBalance.toFixed(2)} USDT</b></div><div><small>В ОРДЕРАХ</small><b>{walletInOrders.toFixed(2)} USDT</b></div></div>
-        
-        <div className="home-wallet-actions">
-          <button type="button" className="p2p-wallet-button deposit" onClick={()=>{setWalletAmount('');setTronDepositSaved(null);setTronDeposits([]);setWalletAction('deposit');void loadTronDeposit()}}><ArrowDownToLine size={19}/><span><b>Депозит</b><small>Пополнить USDT</small></span><ChevronRight size={17}/></button>
-          {<button type="button" className="p2p-wallet-button withdraw" onClick={()=>{setWalletAmount('');setWalletDestination('');setWalletAction('withdraw');void loadWalletWithdrawals()}}><ArrowUpFromLine size={19}/><span><b>Вывод</b><small>Вывести USDT</small></span><ChevronRight size={17}/></button>}
-          <button type="button" className="p2p-wallet-button transfer" style={{gridColumn:'1 / -1'}} onClick={()=>{setWalletAmount('');setWalletTransferUid('');setWalletAction('transfer')}}><ArrowDownUp size={19}/><span><b>Внутренний перевод</b><small>По уникальному UID</small></span><ChevronRight size={17}/></button>
+    return <section className="page-section trading-home wallet-reference-page">
+      <header className="wallet-reference-heading">
+        <h1>Кошелёк</h1>
+        <p>Ваш баланс и операции</p>
+      </header>
+      <section className="home-wallet-card wallet-reference-card">
+        <div className="wallet-reference-balance">
+          <div className="wallet-reference-balance-top"><span className="wallet-reference-token-icon"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="#26A17B"/><path fill="#fff" d="M14 15h36v7H35.5v13h-7V22H14z"/><path fill="#fff" d="M28.5 36h7v13h-7z"/><ellipse cx="32" cy="35" rx="18" ry="5.2" fill="none" stroke="#fff" strokeWidth="2.8"/></svg></span><b>Баланс USDT</b></div>
+          <strong>{walletTotalBalance.toFixed(2)} USDT</strong>
+          <span>≈ {walletTotalBalance.toFixed(2)} USD</span>
         </div>
-        <div className="home-wallet-foot"><ShieldCheck size={14}/> {walletLedgerMode?'ВНУТРЕННИЙ РЕЕСТР USDT · TRON TRC20':'ТЕСТОВЫЙ РЕЖИМ · БЕЗ РЕАЛЬНЫХ ПЕРЕВОДОВ'}</div>
+        <div className="home-wallet-stats wallet-reference-stats">
+          <div><small>ДОСТУПНО</small><b>{walletBalance.toFixed(2)} USDT</b></div>
+          <div><small>В ОРДЕРАХ</small><b>{walletInOrders.toFixed(2)} USDT</b></div>
+        </div>
+        <div className="home-wallet-actions wallet-reference-actions">
+          <button type="button" className="p2p-wallet-button transfer" onClick={()=>{setWalletAmount('');setWalletTransferUid('');setWalletAction('transfer')}}><ArrowDownUp size={23}/><span><b>Внутренний перевод</b><small>По уникальному UID</small></span><ChevronRight size={19}/></button>
+        </div>
       </section>
-      <section className="home-market-overview">
-        <div className="home-market-overview-head">
-          <div><span className="section-kicker">ZENVEX · MARKET PULSE</span><h2>Рынок сейчас</h2><p>Актуальная картина предложений на ZENVEX.</p></div>
-          <span className="home-market-live"><i/> LIVE</span>
-        </div>
-        <div className="home-market-rates">
-          <button type="button" className="home-market-rate buy-rate" onClick={()=>{setMarketSide('sell');setTab('Обмен')}}>
-            <span>ЛУЧШИЙ КУРС ПОКУПКИ</span>
-            <b>{offers.some(o=>o.side==='sell')?money(Math.min(...offers.filter(o=>o.side==='sell').map(o=>Number(o.price))))+' ₽':'—'}</b>
-            <small>Покупка USDT · открыть рынок <ChevronRight size={14}/></small>
-          </button>
-          <button type="button" className="home-market-rate sell-rate" onClick={()=>{setMarketSide('buy');setTab('Обмен')}}>
-            <span>ЛУЧШИЙ КУРС ПРОДАЖИ</span>
-            <b>{offers.some(o=>o.side==='buy')?money(Math.max(...offers.filter(o=>o.side==='buy').map(o=>Number(o.price))))+' ₽':'—'}</b>
-            <small>Продажа USDT · открыть рынок <ChevronRight size={14}/></small>
-          </button>
-        </div>
-        <div className="home-market-stats">
-          <div><small>АКТИВНЫЕ ОБЪЯВЛЕНИЯ</small><b>{offers.length}</b></div>
-          <div><small>ДОСТУПНО НА РЫНКЕ</small><b>{money(offers.reduce((sum,o)=>sum+Number(o.available_amount||0),0),2)} <em>USDT</em></b></div>
-        </div>
-        <button type="button" className="home-market-open" onClick={()=>setTab('Обмен')}>Перейти к P2P-рынку <ArrowRight size={17}/></button>
-      </section>
-      <section className="zenvex-home-faq">
-        <div className="zenvex-section-label"><span>HELP CENTER / 04</span><i>ANSWERS</i></div>
-        <h2>Частые вопросы</h2>
-        <p className="zenvex-faq-intro">Коротко о том, как устроена торговля на ZENVEX.</p>
-        <details className="zenvex-faq-item"><summary>Как начать торговать?</summary><p>Открой «Объявления», выбери покупку или продажу USDT, сравни курс и лимиты. Выбери подходящее предложение и создай ордер.</p></details>
-        <details className="zenvex-faq-item"><summary>Как разместить своё объявление?</summary><p>Перейди в раздел «Ордера» и открой создание объявления. Укажи направление, курс, лимиты, доступный объём и условия для контрагента.</p></details>
-        <details className="zenvex-faq-item"><summary>Как проходит сделка?</summary><p>После создания ордера следуй его статусам, общайся с контрагентом во встроенном чате и подтверждай действия только после самостоятельной проверки оплаты.</p></details>
-        <details className="zenvex-faq-item"><summary>Платформа хранит мои деньги?</summary><p>Сейчас ZENVEX работает в тестовом режиме: балансы и резервы в P2P — демонстрационные записи, реальные USDT не принимаются и не хранятся. Не отправляй реальные средства. Перед запуском реальных операций отдельно публикуются правила хранения и вывода.</p></details>
-        <details className="zenvex-faq-item"><summary>Что делать, если возник спор?</summary><p>Открой нужный ордер и используй доступное действие апелляции. Сохрани подтверждения и переписку по сделке.</p></details>
-        <div className="zenvex-faq-support"><span><Headphones size={18}/></span><div><b>Нужна помощь?</b><small>Онлайн-поддержка прямо на сайте</small></div><button type="button" onClick={()=>{setTab("Профиль");setSupportMessage("");setSupportOpen(true)}}>Написать <ArrowRight size={15}/></button></div>
+      <section className="wallet-reference-history">
+        <div className="wallet-reference-history-heading"><h2>История операций</h2><button type="button" onClick={()=>setTab('История')}>Все <ChevronRight size={16}/></button></div>
+        {renderWalletHistory()}
       </section>
     </section>
   }
