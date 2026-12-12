@@ -3263,3 +3263,44 @@ html,body,#root{background:#03080d;color:#f2f8fb}
 @media(prefers-reduced-motion:reduce){
   .zenvex-p2p-screen:before{animation:none!important}
 }
+
+
+/* ZENVEX mobile P2P: true edge-to-edge canvas, including the top safe-area backdrop. */
+@media(max-width:600px){
+  html:has(.zenvex-p2p-screen),
+  body:has(.zenvex-p2p-screen),
+  #root:has(.zenvex-p2p-screen){
+    width:100%!important;
+    min-height:100dvh!important;
+    margin:0!important;
+    background:#02070b!important;
+    overflow-x:hidden!important;
+  }
+  .app-shell:has(.zenvex-p2p-screen){
+    width:100%!important;
+    max-width:none!important;
+    min-height:100dvh!important;
+    margin:0!important;
+    padding:0 0 110px!important;
+    border:0!important;
+    background:#02070b!important;
+    overflow-x:hidden!important;
+  }
+  .app-shell:has(.zenvex-p2p-screen)>.topbar.reference-topbar{
+    width:100%!important;
+    margin:0!important;
+    padding:0 14px!important;
+    background:#02070b!important;
+    border:0!important;
+    box-shadow:none!important;
+  }
+  .app-shell:has(.zenvex-p2p-screen)>.zenvex-p2p-screen{
+    width:100%!important;
+    max-width:none!important;
+    margin:0!important;
+    padding-left:14px!important;
+    padding-right:14px!important;
+    background:#02070b!important;
+    border:0!important;
+  }
+}
