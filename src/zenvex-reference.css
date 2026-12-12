@@ -985,3 +985,19 @@ html,body,#root{background:#03080d;color:#f2f8fb}
   .zenvex-p2p-screen .p2p-safety-note{margin-top:6px!important}
   .zenvex-p2p-screen .p2p-manage-ads-link{margin-top:6px!important}
 }
+
+
+/* Final P2P heading cleanup — override reference stylesheet's own shortcut rules */
+@media(max-width:700px){
+  .zenvex-p2p-screen .p2p-screen-heading .p2p-create-shortcut{
+    display:none!important;
+    visibility:hidden!important;
+    width:0!important;height:0!important;min-width:0!important;
+    margin:0!important;padding:0!important;border:0!important;
+  }
+  .zenvex-p2p-screen .p2p-screen-heading{
+    display:flex!important;justify-content:flex-start!important;
+    align-items:flex-end!important;min-height:0!important;
+    margin-bottom:8px!important;
+  }
+}
