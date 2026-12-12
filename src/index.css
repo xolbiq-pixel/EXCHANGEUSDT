@@ -4436,3 +4436,18 @@ html,body,#root{background:#03080d;color:#f4f9fc}
     padding-top:5px!important;
   }
 }
+
+
+/* P2P reference: remove the duplicate clipboard shortcut; management is already below the offers */
+@media(max-width:600px){
+  .app-shell:has(.zenvex-p2p-screen) .p2p-screen-heading .p2p-create-shortcut{
+    display:none!important;
+  }
+  .app-shell:has(.zenvex-p2p-screen) .p2p-screen-heading{
+    min-height:0!important;align-items:flex-end!important;
+    margin-top:0!important;margin-bottom:8px!important;
+  }
+  .app-shell:has(.zenvex-p2p-screen) .p2p-screen-heading h1{
+    margin:1px 0 0!important;line-height:1!important;
+  }
+}
