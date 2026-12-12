@@ -162,3 +162,128 @@ html,body,#root{background:#03080d;color:#f2f8fb}
 .bybit-market .home-info-note{margin:14px 2px 0;padding:10px 11px;border:1px solid #1b3442;border-radius:12px;background:#0a141c;color:#9aadb9;font-size:10px}
 .bybit-market .home-info-note svg{flex:0 0 auto;color:#19c9f2}
 @media(max-width:370px){.bybit-market{padding-inline:10px}.bybit-market .market-filters-expanded{gap:5px}.bybit-market .market-filters-expanded label{font-size:9px}.bybit-market .maker-card-footer>span{max-width:125px}}
+
+/* Screen-specific finish using the real component classes */
+.trade-greeting,.p2p-home-hero{
+ border:1px solid #1d4354!important;
+ background:radial-gradient(ellipse at 92% 10%,#078fb833,transparent 42%),linear-gradient(125deg,#10212c 0%,#09141c 60%,#071019 100%)!important;
+ box-shadow:0 18px 42px #0007,inset 0 1px #ffffff0b!important;
+}
+.trade-greeting:before,.p2p-home-hero:before{background:radial-gradient(ellipse,#0bb7e52b,transparent 68%)!important}
+.trade-greeting:after{border-color:#18bfe52b!important;box-shadow:0 0 0 24px #18bfe50a,0 0 0 54px #18bfe507!important}
+.trade-greeting h1 em,.p2p-home-brand h1 em{color:#28c9ef!important}
+.trade-greeting p,.p2p-home-brand p{color:#9bb0bb!important}
+.trade-coin{border-color:#75e8fa99!important;background:linear-gradient(145deg,#25d4f4,#0879b0)!important;box-shadow:0 0 0 9px #12c8ed0d,0 0 42px #08bce755!important}
+.trade-coin small{color:#c6f5ff!important}
+.trade-quick-actions>button,.p2p-home-action{
+ border-color:#20566b!important;background:linear-gradient(145deg,#102a37,#0a151e 80%)!important;
+ box-shadow:0 10px 24px #0004!important;
+}
+.trade-quick-actions>button:last-child,.p2p-home-sell{border-color:#1d4658!important;background:linear-gradient(145deg,#0d202a,#09131b 80%)!important}
+.trade-quick-actions>button>span,.p2p-action-index{background:#0d3442!important;color:#42d7f4!important}
+.trade-quick-actions>button:last-child>span{background:#0d3442!important;color:#42d7f4!important}
+.trade-quick-actions>button>b,.p2p-action-main b{color:#f1f8fb!important}
+.trade-quick-actions>button>small,.p2p-home-action small{color:#91a7b3!important}
+.trade-action-arrow,.trade-quick-actions>button:last-child .trade-action-arrow,.p2p-action-main svg{color:#35d1f1!important}
+.trade-market-strip,.home-market-rate,.trade-shortcuts>button{
+ border-color:#1d3b49!important;background:linear-gradient(145deg,#0e1e28,#09131b)!important;color:#a9bec8!important
+}
+.trade-market-strip>span b,.home-market-rate b{color:#42d6f5!important}
+.pulse-dot{background:#29d1f4!important;box-shadow:0 0 12px #29d1f4!important}
+.trade-section-title h2,.p2p-home-section-head h2{color:#f3f9fc!important}
+.trade-offer-row,.p2p-home-offer{
+ border-color:#1d3847!important;background:linear-gradient(145deg,#101e28,#09131b)!important;
+}
+.trade-offer-person b,.p2p-home-offer-user b{color:#edf7fb!important}
+.trade-avatar,.p2p-home-avatar,.referral-person-avatar{
+ border-color:#286076!important;background:linear-gradient(145deg,#16465a,#10232e)!important;color:#c5f3fc!important
+}
+.trade-offer-rate b,.p2p-home-rate b{color:#4bd8f4!important}
+.trade-offer-limits span,.trade-offer-rate small,.p2p-home-offer-user small,.p2p-home-rate small{color:#8ea5b1!important}
+.trade-offer-limits b{color:#e0edf2!important}
+.trade-take-button,.p2p-home-offer>button{
+ border-color:#19c5eb!important;background:linear-gradient(110deg,#16c9f1,#078ec8)!important;color:#00131b!important
+}
+.trade-empty,.p2p-home-empty{
+ border-color:#245064!important;background:#0b1720!important
+}
+.trade-empty-icon{border-color:#24566b!important;background:#102b37!important;color:#42d4f1!important}
+.trade-empty>b,.p2p-home-empty b{color:#edf7fb!important}
+.trade-empty>p,.p2p-home-empty p{color:#91a7b3!important}
+.trade-shortcuts>button>svg,.shortcut-icon{color:#39cfee!important}
+.trade-security-note{border-color:#1c3b4a!important;background:#0b1720!important;color:#9eb4bf!important}
+.trade-security-note>svg{color:#36d1f2!important}
+.trade-security-note b{color:#e8f6fb!important}
+.referral-link-card,.referral-progress-card,.referral-rules-card,.referral-metrics>div,.referral-person-card{
+ border-color:#1c3b4a!important;background:linear-gradient(145deg,#101e28,#09131b)!important
+}
+.referral-link-card>b,.referral-metrics small,.referral-progress-count,.referral-list-head>b{color:#43d5f3!important}
+.referral-link-card>b{border-color:#245064!important}
+.referral-progress-track span{background:linear-gradient(90deg,#078fc8,#48ddf5)!important}
+.referral-person-details{border-top-color:#1c3543!important}
+.referral-person-details small,.referral-person-identity>span{color:#8ea5b1!important}
+.referral-person-details b{color:#e4f0f4!important}
+.wallet-home-card,.wallet-action-page-card{
+ border-color:#1d4354!important;
+ background:radial-gradient(ellipse at 95% 0%,#079bc12b,transparent 42%),linear-gradient(145deg,#10212c,#08121a 80%)!important;
+ box-shadow:0 18px 38px #0006,inset 0 1px #ffffff0b!important;
+}
+.wallet-home-head b,.wallet-balance b{color:#f4fbff!important}
+.wallet-balance small,.wallet-balance span,.wallet-home-card>p{color:#91a7b3!important}
+.wallet-balance b{font-family:Manrope,sans-serif;font-size:30px!important;letter-spacing:-.045em}
+.wallet-status{border-color:#24586c!important;background:#0b202a!important;color:#4bd8f4!important}
+.wallet-actions button{border-color:#214b5e!important;background:#0c202a!important;color:#bcecf6!important}
+.wallet-actions button:first-child{background:linear-gradient(110deg,#16c9f1,#078ec8)!important;color:#00131b!important}
+.wallet-actions button small{color:#8faab6!important}
+.wallet-test-history{border-top-color:#1c3a49!important}
+.wallet-test-history>div{border-bottom-color:#1b3441!important}
+.wallet-test-history>div strong{color:#43d5f3!important}
+.wallet-action-page-card .wallet-action-symbol{border-color:#24586c!important;background:#0d2b39!important;color:#42d6f4!important}
+.wallet-demo-alert,.wallet-instruction,.wallet-network-row,.order-amount-rate{
+ border-color:#1c3c4b!important;background:#0b1922!important;color:#a8bdc7!important
+}
+.wallet-demo-alert>svg{color:#36d2f2!important}
+.wallet-action-page h2{color:#f1f8fb!important}
+.wallet-back-button{border-color:#254657!important;background:#101e28!important;color:#b9e7f2!important}
+.order-detail-shell,.order-detail-card,.order-detail-chat,.order-chat-messages,.order-detail-timeline{
+ border-color:#1c3b4a!important;background:linear-gradient(145deg,#101e28,#09131b)!important;color:#eaf5f9!important
+}
+.order-detail-heading h2,.order-chat-heading b{color:#f2f9fc!important}
+.order-detail-heading p,.order-chat-heading span,.order-detail-disclaimer{color:#91a7b3!important}
+.order-detail-values>div,.order-detail-info,.order-detail-payment,.order-detail-timeline{
+ border-color:#1c3948!important;background:#0b1720!important
+}
+.order-detail-values small,.order-detail-info small{color:#8fa7b3!important}
+.order-detail-values b,.order-detail-info b{color:#edf7fb!important}
+.order-action-primary{border-color:#16c6eb!important;background:linear-gradient(110deg,#16c9f1,#078ec8)!important;color:#00131b!important}
+.order-action-quiet{border-color:#25495a!important;background:#0e202a!important;color:#b9e8f2!important}
+.order-chat-compose{border-color:#1d3b49!important;background:#09151d!important}
+.order-chat-compose input{border-color:#234657!important;background:#0b1922!important;color:#eff8fc!important}
+.order-chat-message.mine{background:#103344!important}
+.order-chat-message.theirs{background:#17232c!important}
+.profile-card,.profile-hero,.profile-rank-card,.profile-kpi-grid>div,.profile-kpi-grid>button,.profile-menu-card,.menu-card{
+ border-color:#1c3b4a!important;background:linear-gradient(145deg,#101e28,#09131b)!important
+}
+.profile-card .avatar,.profile-avatar-large{border-color:#2a667b!important;background:linear-gradient(145deg,#1b9ec0,#0d526d)!important;color:#effcff!important}
+.profile-card b,.profile-identity h1,.profile-kpi-grid b{color:#f1f8fb!important}
+.profile-card span,.profile-card small,.profile-kpi-grid small,.profile-identity p{color:#8fa7b4!important}
+.menu-card button{border-bottom-color:#1b3441!important;color:#dcebf1!important}
+.menu-card button span svg{color:#37d1f2!important}
+.public-turnover-chart,.public-profile-reviews,.public-review{
+ border-color:#1c3b4a!important;background:#0b1720!important;color:#eaf5f9!important
+}
+.public-turnover-line{stroke:#27c9ef!important}
+.public-turnover-area{fill:#13bce822!important}
+.public-turnover-periods button.active{border-color:#20c6ea!important;background:#0d2a37!important;color:#54dff7!important}
+.zenvex-profile-modal,.zenvex-order-amount-modal{
+ border-color:#245064!important;background:linear-gradient(150deg,#10212c,#071119)!important;color:#eff8fc!important
+}
+.zenvex-modal-close{border-color:#244453!important;background:#0b1a23!important;color:#a9dce9!important}
+.toast-panel{border-color:#245064!important;background:#10212c!important;color:#e8f7fc!important}
+@media(max-width:390px){
+ .app-shell{padding-right:14px!important;padding-left:14px!important}
+ .trade-greeting{min-height:202px;padding:22px 17px!important}
+ .trade-coin{width:78px;height:78px}
+ .trade-coin span{font-size:39px}
+ .wallet-balance b{font-size:27px!important}
+}
