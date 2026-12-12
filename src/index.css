@@ -4451,3 +4451,38 @@ html,body,#root{background:#03080d;color:#f4f9fc}
     margin:1px 0 0!important;line-height:1!important;
   }
 }
+
+
+/* P2P Telegram WebApp: one continuous canvas from Telegram chrome to the bottom safe area. */
+html:has(.zenvex-p2p-screen),body:has(.zenvex-p2p-screen),#root:has(.zenvex-p2p-screen){
+  min-height:100dvh!important;
+  background:
+    radial-gradient(ellipse 120% 34% at 50% 26%,rgba(0,151,195,.13),transparent 72%),
+    radial-gradient(ellipse 90% 24% at 100% 53%,rgba(0,190,230,.09),transparent 70%),
+    linear-gradient(180deg,#03080d 0%,#041019 48%,#03090e 100%)!important;
+}
+.app-shell:has(.zenvex-p2p-screen){min-height:100dvh!important;background:transparent!important;border:0!important}
+.app-shell:has(.zenvex-p2p-screen)>.topbar.reference-topbar,
+.app-shell:has(.zenvex-p2p-screen)>.zenvex-p2p-screen{background:transparent!important;border-color:transparent!important}
+.app-shell:has(.zenvex-p2p-screen)>.zenvex-p2p-screen{overflow:visible!important}
+.app-shell:has(.zenvex-p2p-screen) .bottom-nav{
+  background:linear-gradient(180deg,rgba(8,24,36,.94),rgba(4,13,22,.98))!important;
+  border-color:#1c3b50!important;border-bottom:0!important;
+  box-shadow:0 -8px 32px rgba(0,130,180,.10)!important;
+  -webkit-backdrop-filter:blur(22px)!important;backdrop-filter:blur(22px)!important;
+}
+@media(max-width:600px){
+  html:has(.zenvex-p2p-screen),body:has(.zenvex-p2p-screen),#root:has(.zenvex-p2p-screen){
+    background:
+      radial-gradient(ellipse 135% 34% at 50% 25%,rgba(0,151,195,.14),transparent 72%),
+      radial-gradient(ellipse 100% 28% at 100% 56%,rgba(0,190,230,.10),transparent 70%),
+      linear-gradient(180deg,#03080d 0%,#041019 52%,#03090e 100%)!important;
+  }
+  .app-shell:has(.zenvex-p2p-screen){width:100%!important;max-width:none!important;padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
+  .app-shell:has(.zenvex-p2p-screen)>.topbar.reference-topbar,
+  .app-shell:has(.zenvex-p2p-screen)>.zenvex-p2p-screen{background:transparent!important}
+  .app-shell:has(.zenvex-p2p-screen) .bottom-nav{
+    background:linear-gradient(180deg,rgba(8,24,36,.94),rgba(4,13,22,.985))!important;
+    padding-bottom:calc(12px + env(safe-area-inset-bottom))!important;
+  }
+}
