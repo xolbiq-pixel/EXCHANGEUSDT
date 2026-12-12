@@ -1350,3 +1350,17 @@ html,body,#root{background:#03080d;color:#f2f8fb}
   }
   .zenvex-p2p-screen .p2p-offer-terms{display:none!important}
 }
+
+
+/* P2P card vertical rhythm: match reference content offsets */
+@media(max-width:700px){
+  .zenvex-p2p-screen .p2p-reference-card{
+    padding:15px 15px 16px!important;
+  }
+  .zenvex-p2p-screen .p2p-reference-top{
+    min-height:48px!important;
+  }
+  .zenvex-p2p-screen .p2p-reference-bottom{
+    margin-top:15px!important;
+  }
+}
