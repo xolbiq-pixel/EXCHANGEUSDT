@@ -4528,3 +4528,42 @@ body:has(.zenvex-p2p-screen),
 .app-shell:has(.zenvex-p2p-screen) .bottom-nav{
   background:linear-gradient(180deg,rgba(8,24,36,.88),rgba(4,13,22,.94))!important;
 }
+
+
+/* Final viewport-level correction: Telegram's WebView can expose body/root and the app
+   as separate painted surfaces. Give every surface the same continuous ZENVEX backdrop. */
+:root:has(.zenvex-p2p-screen),
+html:has(.zenvex-p2p-screen),
+body:has(.zenvex-p2p-screen),
+#root:has(.zenvex-p2p-screen){
+  min-height:100%!important;
+  background-color:#06131b!important;
+  background-image:
+    radial-gradient(ellipse 120% 26% at 50% 24%,rgba(0,151,195,.17),transparent 74%),
+    radial-gradient(ellipse 100% 27% at 100% 54%,rgba(0,190,230,.12),transparent 74%),
+    radial-gradient(ellipse 100% 22% at 0% 78%,rgba(0,128,190,.09),transparent 74%),
+    linear-gradient(180deg,#06131b 0%,#041019 48%,#06131b 100%)!important;
+  background-attachment:fixed!important;
+}
+.app-shell:has(.zenvex-p2p-screen){
+  min-height:100dvh!important;
+  background-color:transparent!important;
+  background-image:none!important;
+}
+.app-shell:has(.zenvex-p2p-screen)::before{
+  position:fixed!important;inset:0!important;
+  background:
+    radial-gradient(ellipse 120% 26% at 50% 24%,rgba(0,151,195,.17),transparent 74%),
+    radial-gradient(ellipse 100% 27% at 100% 54%,rgba(0,190,230,.12),transparent 74%),
+    radial-gradient(ellipse 100% 22% at 0% 78%,rgba(0,128,190,.09),transparent 74%),
+    linear-gradient(180deg,#06131b 0%,#041019 48%,#06131b 100%)!important;
+}
+.app-shell:has(.zenvex-p2p-screen) .bottom-nav{
+  background:linear-gradient(180deg,rgba(8,24,36,.78),rgba(4,13,22,.86))!important;
+  border-color:rgba(38,91,119,.75)!important;
+}
+@media(max-width:600px){
+  html:has(.zenvex-p2p-screen),body:has(.zenvex-p2p-screen),#root:has(.zenvex-p2p-screen){
+    background-attachment:scroll!important;
+  }
+}
