@@ -4299,3 +4299,104 @@ input,textarea,select{font-size:16px!important}
  .orders-page .bybit-order-row .order-card-actions{gap:7px!important}
  .orders-page .bybit-order-row .order-card-actions button{font-size:11px!important}
 }
+
+
+/* ZENVEX BLUE / MIDDLE — visual pass based on the approved mobile reference */
+:root{
+  color-scheme:dark;
+  --bg:#03080d;--panel:#0b141c;--panel2:#101d27;--line:#1d3443;
+  --purple:#08c8f4;--violet:#079bd0;--cyan:#16d9ff;--text:#f4f9fc;
+  --muted:#91a5b3;--green:#32d69b;
+}
+html,body,#root{background:#03080d;color:#f4f9fc}
+.app-shell{
+  width:min(100%,520px);padding:0 16px 104px;
+  background:radial-gradient(ellipse at 92% 17%,#00b9f51c,transparent 29%),
+    radial-gradient(ellipse at 4% 55%,#008ac00b,transparent 36%),
+    linear-gradient(180deg,#050b11 0%,#03080d 60%,#020609 100%);
+  border-inline:1px solid #ffffff08;
+}
+.ambient-one,.ambient-two{background:#00bff5;opacity:.12}
+.topbar{
+  position:relative;height:66px;justify-content:center;
+  border-bottom:1px solid #17303e;
+}
+.brand{position:absolute;left:50%;transform:translateX(-50%);gap:0}
+.brand-mark,.brand-mark-svg{display:none!important}
+.brand-wordmark{display:flex;align-items:center}
+.brand-wordmark b{font-family:Manrope,sans-serif;font-size:21px;letter-spacing:.04em;color:#f5fbff}
+.brand-wordmark small,.demo-pill{display:none!important}
+.top-actions{position:absolute;right:0;top:50%;transform:translateY(-50%)}
+.icon-button{border:0;background:transparent;color:#dcebf2}
+.notification-bell{position:relative}
+.page-section{padding-top:22px}
+.section-kicker,.eyebrow{color:#18c9f3;letter-spacing:.13em}
+.page-heading{margin-bottom:17px}
+.page-heading h1,.home-title h1{font-size:29px;letter-spacing:-.04em}
+.page-heading h1 span{color:#13cafa}
+.page-heading p{color:#9aabb7;font-size:13px}
+.p2p-market-tabs,.orders-tabs,.p2p-side-switch{
+  gap:4px;padding:4px;border:1px solid #1c3442;border-radius:14px;background:#0b141c;
+}
+.p2p-market-tabs button,.orders-tabs button,.p2p-side-switch button{
+  min-height:42px;border-radius:10px;color:#a8b8c2;font-size:12px;
+}
+.p2p-market-tabs button.active,.orders-tabs button.active,.p2p-side-switch button.active{
+  background:linear-gradient(110deg,#16c9f2,#078dc7);color:#00131c;
+  box-shadow:0 5px 18px #00bff533;
+}
+.market-search-input,.market-input,.market-amount-field>div{
+  min-height:44px;border:1px solid #1d3948!important;border-radius:12px!important;
+  background:#0b151e!important;color:#f4f9fc!important;
+}
+.bybit-market-filters{gap:9px}
+.bybit-market-filters label,.market-amount-field label{color:#a9bac5}
+.market-list-heading{margin:19px 2px 11px}
+.market-list-heading b{font-size:15px;color:#f4f9fc}
+.market-list-heading span{color:#8da2af;font-size:11px}
+.bybit-market-list{gap:10px}
+.bybit-maker-card,.zenvex-maker-card{
+  padding:15px;border:1px solid #1c3544;border-radius:17px;
+  background:linear-gradient(145deg,#101d27,#09121a 80%);
+  box-shadow:0 12px 28px #0005;
+}
+.bybit-maker-identity b,.maker-identity-copy b{color:#f4f9fc;font-size:13px}
+.bybit-maker-avatar{background:#1b2b36;border:1px solid #294454;color:#e5f5fc}
+.maker-identity-copy small,.maker-card-head small{color:#9aadb9}
+.maker-price-strip{border-color:#1b3442;background:#0a151e}
+.maker-price-strip b{color:#f6fbff;font-size:25px}
+.maker-price-strip small,.maker-facts-grid small,.maker-payment-tags small{color:#8ea4b2}
+.maker-pair-tag{border:1px solid #1d4051;background:#0c202a;color:#38d8fa}
+.maker-facts-grid{border-color:#1a303d}
+.maker-facts-grid b{color:#eaf5fa}
+.maker-payment-tags>div span,.maker-payment-tags>div i{
+  border-color:#234252;background:#0d202a;color:#b8dce8;
+}
+.primary-button,.home-market-open,.order-open-button,.maker-action-button{
+  border:1px solid #13c5ee;background:linear-gradient(110deg,#17c9f1,#078ec8);
+  color:#00131b;box-shadow:0 7px 20px #00bff526;
+}
+.secondary-button{border:1px solid #294454;background:#14232d;color:#d7e8ef}
+.bottom-nav{
+  left:0;right:0;bottom:0;width:100%;max-width:520px;margin:0 auto;
+  padding:9px 5px calc(9px + env(safe-area-inset-bottom));
+  border:1px solid #1b3442;border-bottom:0;border-radius:20px 20px 0 0;
+  background:#08121bF2;backdrop-filter:blur(18px);
+  box-shadow:0 -10px 30px #0007;
+}
+.bottom-nav button{gap:4px;color:#9aadb9;font-size:9px}
+.bottom-nav button.active{color:#13cff7}
+.bottom-nav button.active svg{filter:drop-shadow(0 0 7px #00c8f5)}
+.footer-note{display:none}
+.profile-card,.profile-hero,.profile-rank-card,.profile-menu-list,
+.bybit-page,.order-list,.summary-card,.inline-panel,.menu-card,.support-panel{
+  border-color:#1d3543;background:linear-gradient(145deg,#101d27,#09121a);
+}
+.profile-menu-list button,.profile-kpi-grid>div,.profile-kpi-grid>button{
+  border-color:#1b3442;background:#0b151e;color:#eef7fb;
+}
+.notification-panel{background:#08131c;border-color:#1d3948}
+.notification-panel header{border-color:#1d3948}
+@media(min-width:700px){
+  .app-shell{border-inline:1px solid #ffffff0a}
+}
