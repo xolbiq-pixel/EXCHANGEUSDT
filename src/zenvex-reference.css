@@ -1186,3 +1186,100 @@ html,body,#root{background:#03080d;color:#f2f8fb}
     border-radius:11px!important;font-size:10px!important;
   }
 }
+
+
+/* P2P first screen — card proportions and control alignment against supplied reference */
+@media(max-width:700px){
+  .zenvex-p2p-screen{
+    padding-left:12px!important;
+    padding-right:12px!important;
+    background:#050a0e!important;
+  }
+  .zenvex-p2p-screen .p2p-screen-heading{
+    margin:7px 2px 15px!important;
+  }
+  .zenvex-p2p-screen .p2p-screen-heading h1{
+    font-size:28px!important;
+    line-height:1.05!important;
+  }
+  .zenvex-p2p-screen .p2p-screen-heading .section-kicker{
+    font-size:10px!important;
+    letter-spacing:.01em!important;
+  }
+  .zenvex-p2p-screen .p2p-direction-switch{
+    min-height:46px!important;
+    margin-bottom:12px!important;
+    border-radius:13px!important;
+  }
+  .zenvex-p2p-screen .p2p-direction-switch button{
+    height:46px!important;
+    font-size:15px!important;
+    letter-spacing:-.01em!important;
+  }
+  .zenvex-p2p-screen .p2p-filter-row{
+    grid-template-columns:.82fr 1.35fr .82fr!important;
+    gap:7px!important;
+    margin-bottom:14px!important;
+  }
+  .zenvex-p2p-screen .p2p-filter-row .market-input{
+    height:40px!important;
+    min-height:40px!important;
+    padding:0 10px!important;
+    font-size:11px!important;
+    border-radius:22px!important;
+  }
+  .zenvex-p2p-screen .p2p-reference-card{
+    padding:15px 15px 14px!important;
+    min-height:0!important;
+    border:0!important;
+    border-radius:20px!important;
+    background:linear-gradient(145deg,#111d27 0%,#0b141c 100%)!important;
+    box-shadow:0 7px 20px #0006!important;
+  }
+  .zenvex-p2p-screen .p2p-reference-top{
+    min-height:48px!important;
+    gap:9px!important;
+  }
+  .zenvex-p2p-screen .p2p-reference-maker{gap:10px!important}
+  .zenvex-p2p-screen .p2p-maker-avatar{
+    width:42px!important;
+    height:42px!important;
+    flex-basis:42px!important;
+    font-size:18px!important;
+  }
+  .zenvex-p2p-screen .p2p-reference-identity>b{
+    font-size:14px!important;
+    line-height:1.2!important;
+  }
+  .zenvex-p2p-screen .p2p-reference-identity small{
+    margin-top:3px!important;
+    font-size:10px!important;
+    gap:5px!important;
+  }
+  .zenvex-p2p-screen .p2p-reference-price{
+    font-size:21px!important;
+    letter-spacing:-.025em!important;
+  }
+  .zenvex-p2p-screen .p2p-reference-bottom{
+    margin-top:13px!important;
+    gap:10px!important;
+    align-items:end!important;
+  }
+  .zenvex-p2p-screen .p2p-reference-terms b{
+    font-size:11px!important;
+    line-height:1.4!important;
+  }
+  .zenvex-p2p-screen .p2p-reference-terms small{
+    margin-top:5px!important;
+    font-size:10px!important;
+    line-height:1.35!important;
+  }
+  .zenvex-p2p-screen .p2p-action-buy,
+  .zenvex-p2p-screen .p2p-action-sell{
+    min-width:118px!important;
+    height:40px!important;
+    padding:0 12px!important;
+    border-radius:12px!important;
+    font-size:11px!important;
+  }
+}
