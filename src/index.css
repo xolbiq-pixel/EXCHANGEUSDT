@@ -4694,3 +4694,69 @@ body:has(.zenvex-p2p-screen),
   background:linear-gradient(180deg,rgba(8,24,36,.88),rgba(4,13,22,.96))!important;
   border-color:#1c3b50!important;
 }
+
+
+/* ZENVEX shared mobile canvas — single source of truth for P2P and Wallet.
+   Remove the competing fixed pseudo-layers that caused black bands in Telegram WebView. */
+html,body,#root{
+  min-height:100%!important;
+  background:
+    radial-gradient(ellipse 120% 34% at 50% 8%,rgba(8,123,255,.19),transparent 66%),
+    radial-gradient(ellipse 100% 34% at 100% 48%,rgba(0,201,255,.075),transparent 72%),
+    linear-gradient(180deg,#07172f 0%,#061329 48%,#040d1d 100%)!important;
+  background-color:#061329!important;
+}
+body{margin:0!important;min-height:100dvh!important}
+#root{width:100%!important;min-height:100dvh!important}
+.app-shell{
+  position:relative!important;
+  isolation:auto!important;
+  display:flex!important;
+  flex-direction:column!important;
+  width:100%!important;
+  max-width:none!important;
+  min-height:100dvh!important;
+  margin:0!important;
+  padding-left:14px!important;
+  padding-right:14px!important;
+  border:0!important;
+  box-shadow:none!important;
+  background:
+    radial-gradient(ellipse 120% 34% at 50% 8%,rgba(8,123,255,.19),transparent 66%),
+    radial-gradient(ellipse 100% 34% at 100% 48%,rgba(0,201,255,.075),transparent 72%),
+    linear-gradient(180deg,#07172f 0%,#061329 48%,#040d1d 100%)!important;
+  background-color:#061329!important;
+}
+.app-shell::before,.app-shell::after{display:none!important;content:none!important}
+.app-shell>.topbar.reference-topbar,
+.app-shell>.wallet-page,
+.app-shell>.page-section,
+.app-shell>.zenvex-p2p-screen,
+.app-shell>.wallet-page>.wallet-reference-page{
+  background:transparent!important;
+  background-color:transparent!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
+.app-shell>.wallet-page{
+  width:100%!important;max-width:none!important;
+  margin:0!important;padding:0!important;
+  flex:1 0 auto!important;
+}
+.app-shell .wallet-reference-page,
+.app-shell .zenvex-p2p-screen{
+  width:100%!important;max-width:760px!important;
+  margin-left:auto!important;margin-right:auto!important;
+  background:transparent!important;background-color:transparent!important;
+  border:0!important;box-shadow:none!important;
+}
+.app-shell .wallet-reference-page{padding-top:18px!important}
+.app-shell .zenvex-p2p-screen{padding-top:18px!important;min-height:calc(100dvh - 180px)!important}
+.app-shell .bottom-nav{
+  background:linear-gradient(180deg,rgba(7,23,47,.90),rgba(4,13,29,.97))!important;
+  border-color:rgba(35,91,139,.68)!important;
+  box-shadow:0 -8px 28px rgba(0,75,145,.13)!important;
+}
+@media(max-width:600px){
+  .app-shell{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
+}
