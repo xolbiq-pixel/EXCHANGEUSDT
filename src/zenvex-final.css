@@ -1,0 +1,210 @@
+/* ZENVEX — authoritative mobile UI layer.
+   Loaded last on purpose: neutralizes accumulated legacy overrides without touching exchange logic. */
+:root{
+  color-scheme:dark;
+  --zx-canvas:#03080d;
+  --zx-panel:#0d1b26;
+  --zx-panel-2:#152634;
+  --zx-border:#20394b;
+  --zx-cyan:#10b9e8;
+  --zx-cyan-soft:#69d9f2;
+  --zx-text:#f2f6fa;
+  --zx-muted:#91a5b5;
+}
+html,body,#root{
+  width:100%!important;min-height:100%!important;margin:0!important;
+  background:var(--zx-canvas)!important;color:var(--zx-text)!important;
+  overflow-x:hidden!important;
+}
+body{font-family:Inter,Manrope,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important}
+.app-shell,
+.app-shell:has(.zenvex-p2p-screen),
+.app-shell:has(.wallet-page){
+  position:relative!important;isolation:isolate!important;display:flex!important;flex-direction:column!important;
+  width:100%!important;max-width:520px!important;min-height:100dvh!important;
+  margin:0 auto!important;padding:0 14px calc(112px + env(safe-area-inset-bottom))!important;
+  overflow:visible!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+  background:var(--zx-canvas)!important;
+}
+.app-shell:before,.app-shell:after{pointer-events:none!important}
+.app-shell>.topbar.reference-topbar,
+.app-shell:has(.zenvex-p2p-screen)>.topbar.reference-topbar{
+  position:relative!important;z-index:5!important;flex:0 0 66px!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:100%!important;height:66px!important;min-height:66px!important;
+  margin:0!important;padding:0!important;border:0!important;border-bottom:1px solid rgba(30,67,88,.32)!important;
+  background:var(--zx-canvas)!important;box-shadow:none!important;
+}
+.app-shell>.topbar.reference-topbar:before,.app-shell>.topbar.reference-topbar:after{content:none!important;display:none!important}
+.brand,.brand-button{position:static!important;margin:0 auto!important;padding:0!important;border:0!important;background:transparent!important}
+.brand-wordmark{display:block!important;font-family:Manrope,Inter,sans-serif!important;font-size:20px!important;font-weight:500!important;letter-spacing:.24em!important;line-height:1!important;text-align:center!important}
+.brand-wordmark b{color:#f4f8fb!important;font-weight:500!important}
+.notification-bell{
+  position:absolute!important;right:0!important;top:10px!important;display:grid!important;place-items:center!important;
+  width:43px!important;height:43px!important;border:1px solid #1e485e!important;border-radius:15px!important;
+  background:linear-gradient(145deg,#102a39,#091722)!important;color:var(--zx-cyan-soft)!important;
+  box-shadow:0 0 18px rgba(0,182,230,.10)!important
+}
+.notification-bell svg{width:21px!important;height:21px!important}
+.notification-count{background:var(--zx-cyan)!important;color:#00121b!important}
+
+/* P2P canvas — full bleed; no inset black rectangle or blue side gutters. */
+.app-shell>.zenvex-p2p-screen{
+  position:relative!important;isolation:isolate!important;flex:1 0 auto!important;
+  width:calc(100% + 28px)!important;max-width:none!important;min-width:0!important;
+  margin:0 -14px!important;padding:18px 15px 34px!important;
+  overflow:hidden!important;border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;
+}
+.app-shell>.zenvex-p2p-screen:before{
+  content:""!important;display:block!important;position:absolute!important;z-index:-1!important;
+  pointer-events:none!important;top:-40px!important;left:-42%!important;width:184%!important;height:440px!important;
+  border-radius:50%!important;transform:rotate(-8deg)!important;
+  background:
+    radial-gradient(ellipse at 68% 50%,rgba(0,177,225,.10),transparent 54%),
+    radial-gradient(ellipse at 68% 50%,transparent 48%,rgba(0,180,232,.48) 49%,rgba(0,143,194,.22) 50%,transparent 52%)!important;
+  filter:blur(1px)!important;opacity:.88!important;
+  animation:zx-orbit 11s ease-in-out infinite alternate!important;
+}
+.app-shell>.zenvex-p2p-screen:after{content:none!important;display:none!important}
+.zenvex-p2p-screen .p2p-screen-heading{position:relative!important;z-index:1!important;margin:0 1px 14px!important;padding:0!important}
+.zenvex-p2p-screen .p2p-screen-heading h1{
+  margin:0 0 5px!important;color:var(--zx-text)!important;
+  font:800 30px/1.08 Manrope,Inter,sans-serif!important;letter-spacing:-.045em!important
+}
+.zenvex-p2p-screen .p2p-screen-heading p{
+  margin:0!important;color:var(--zx-muted)!important;
+  font:500 14px/1.35 Manrope,Inter,sans-serif!important;letter-spacing:0!important
+}
+.zenvex-p2p-screen .p2p-create-shortcut{width:38px!important;height:38px!important;border:1px solid var(--zx-border)!important;border-radius:12px!important;background:#10212d!important;color:var(--zx-cyan-soft)!important}
+.zenvex-p2p-screen .p2p-direction-switch{
+  display:grid!important;grid-template-columns:1fr 1fr!important;gap:4px!important;
+  height:66px!important;min-height:66px!important;margin:0 0 12px!important;padding:4px!important;
+  border:1px solid #263f53!important;border-radius:22px!important;background:#192735!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.025)!important
+}
+.zenvex-p2p-screen .p2p-direction-switch button{
+  height:56px!important;min-height:56px!important;padding:0 8px!important;border:0!important;border-radius:17px!important;
+  background:transparent!important;color:#e5edf4!important;font-size:14px!important;font-weight:800!important
+}
+.zenvex-p2p-screen .p2p-direction-switch button.active{
+  background:linear-gradient(110deg,#08bce2,#079bd0)!important;color:#031722!important;
+  box-shadow:0 5px 16px rgba(0,173,220,.16)!important
+}
+.zenvex-p2p-screen .p2p-quick-search.p2p-quick-search-bottom{
+  display:flex!important;align-items:center!important;gap:11px!important;
+  width:100%!important;height:44px!important;min-height:44px!important;margin:0 0 12px!important;padding:0 14px!important;
+  border:1px solid #263f53!important;border-radius:14px!important;
+  background:linear-gradient(145deg,#101e2a,#0a151e)!important;color:#91a8b8!important;
+  box-shadow:none!important
+}
+.zenvex-p2p-screen .p2p-quick-search-bottom>svg{width:19px!important;height:19px!important;flex:0 0 auto!important}
+.zenvex-p2p-screen .p2p-quick-search-bottom input{
+  width:100%!important;height:42px!important;min-width:0!important;padding:0!important;border:0!important;outline:0!important;
+  background:transparent!important;color:var(--zx-text)!important;font-size:14px!important
+}
+.zenvex-p2p-screen .p2p-quick-search-bottom input::placeholder{color:#91a7b6!important;opacity:1!important}
+.zenvex-p2p-screen .p2p-filter-row{
+  display:grid!important;grid-template-columns:1fr 1.55fr .9fr!important;gap:9px!important;
+  margin:0 0 16px!important;align-items:center!important
+}
+.zenvex-p2p-screen .p2p-filter-row label{display:block!important;height:46px!important;min-height:46px!important;max-height:46px!important;overflow:hidden!important}
+.zenvex-p2p-screen .p2p-filter-row .market-input{
+  display:block!important;width:100%!important;min-width:0!important;height:46px!important;min-height:46px!important;max-height:46px!important;
+  margin:0!important;padding:0 12px!important;border:1px solid #263f53!important;border-radius:25px!important;
+  background:#192735!important;color:#e5edf4!important;font-size:12px!important;line-height:1!important;
+  box-shadow:none!important;-webkit-appearance:none!important;appearance:none!important
+}
+.zenvex-p2p-screen .p2p-filter-row .market-input::placeholder{color:#91a5b6!important;opacity:1!important}
+.zenvex-p2p-screen .p2p-filter-row select.market-input{padding-right:23px!important;text-overflow:ellipsis!important}
+.zenvex-p2p-screen .p2p-market-caption{display:none!important}
+.zenvex-p2p-screen .p2p-offer-list{display:flex!important;flex-direction:column!important;gap:11px!important}
+.zenvex-p2p-screen .p2p-reference-card{
+  padding:15px!important;border:1px solid #20394c!important;border-radius:19px!important;
+  background:linear-gradient(145deg,#101f2a,#09151e)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.025),0 8px 20px rgba(0,0,0,.18)!important
+}
+.zenvex-p2p-screen .p2p-reference-top{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;margin-bottom:12px!important}
+.zenvex-p2p-screen .p2p-reference-maker{display:flex!important;align-items:center!important;gap:9px!important;min-width:0!important}
+.zenvex-p2p-screen .p2p-maker-avatar{
+  width:35px!important;height:35px!important;flex:0 0 35px!important;border:1px solid #385267!important;border-radius:50%!important;
+  background:#243646!important;color:#e8f1f7!important;font-size:16px!important
+}
+.zenvex-p2p-screen .p2p-reference-identity>b{color:#f0f4f8!important;font-size:15px!important;font-weight:800!important}
+.zenvex-p2p-screen .p2p-reference-identity small{margin-top:3px!important;color:#9aabba!important;font-size:10px!important;gap:5px!important}
+.zenvex-p2p-screen .p2p-reference-identity small span{color:#08b7df!important}
+.zenvex-p2p-screen .p2p-reference-price{color:#f2f5f8!important;font:800 25px/1 Manrope,Inter,sans-serif!important;letter-spacing:-.04em!important}
+.zenvex-p2p-screen .p2p-reference-bottom{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:end!important;gap:10px!important;margin-top:14px!important}
+.zenvex-p2p-screen .p2p-reference-terms{display:flex!important;flex-direction:column!important;gap:7px!important}
+.zenvex-p2p-screen .p2p-reference-terms b{color:#e0e8ef!important;font-size:12px!important;font-weight:750!important}
+.zenvex-p2p-screen .p2p-reference-terms small{color:#9aabba!important;font-size:11px!important;line-height:1.35!important}
+.zenvex-p2p-screen .p2p-reference-card .p2p-action-buy,.zenvex-p2p-screen .p2p-reference-card .p2p-action-sell{
+  min-width:120px!important;height:43px!important;min-height:43px!important;padding:0 13px!important;border:0!important;border-radius:13px!important;
+  background:linear-gradient(110deg,#08bce2,#079bd0)!important;color:#031722!important;font-size:12px!important;font-weight:800!important;
+  box-shadow:0 5px 16px rgba(0,174,220,.12)!important;white-space:nowrap!important
+}
+.zenvex-p2p-screen .p2p-safety-note,.zenvex-p2p-screen .p2p-manage-ads-link{border-color:#20394c!important;background:#0c1923!important;color:#91a5b7!important}
+
+/* Wallet, order desk and profile share the same canvas and component language. */
+.app-shell>.wallet-page{flex:1 0 auto!important;width:100%!important;min-width:0!important;margin:0!important;padding:0!important;background:transparent!important}
+.wallet-page>.wallet-reference-page{width:100%!important;margin:0!important;padding:20px 0 32px!important;background:transparent!important}
+.wallet-reference-heading{margin:0 4px 18px!important}
+.wallet-reference-heading h1{margin:0 0 5px!important;color:var(--zx-text)!important;font:800 31px/1.1 Manrope,Inter,sans-serif!important;letter-spacing:-.045em!important}
+.wallet-reference-heading p{margin:0!important;color:var(--zx-muted)!important;font-size:14px!important}
+.wallet-reference-card{
+  padding:17px!important;border:1px solid #25475b!important;border-radius:22px!important;
+  background:radial-gradient(ellipse at 95% 100%,rgba(0,160,206,.19),transparent 46%),linear-gradient(145deg,#102330,#081722 85%)!important
+}
+.wallet-reference-balance{min-height:145px!important}
+.wallet-reference-balance-top{gap:11px!important;margin-bottom:13px!important}
+.wallet-reference-token-icon{width:47px!important;height:47px!important;border-radius:15px!important;background:#06384a!important;color:#13c7eb!important}
+.wallet-reference-balance>strong{font-size:clamp(34px,8vw,47px)!important}
+.wallet-primary-actions{gap:10px!important;margin-bottom:10px!important}
+.p2p-wallet-button{min-height:72px!important;border-radius:16px!important}
+.wallet-internal-transfer{min-height:56px!important;border-radius:15px!important}
+.home-wallet-stats.wallet-reference-stats{margin-top:18px!important;padding:0 12px!important;border:1px solid #244357!important;border-radius:17px!important;background:rgba(10,25,36,.85)!important}
+.wallet-reference-history{margin-top:21px!important}
+.orders-page,.wallet-history-page,.clean-profile{padding-top:20px!important}
+.orders-page h1,.wallet-history-page h1,.clean-profile h1{color:var(--zx-text)!important}
+.clean-profile .profile-hero,.clean-profile .profile-rank-card,.clean-profile .profile-kpi-grid>div,.clean-profile .profile-kpi-grid>button,.clean-profile .profile-menu-list{
+  border:1px solid #244458!important;border-radius:17px!important;background:linear-gradient(145deg,#102330,#0a1721)!important
+}
+.clean-profile .profile-hero,.clean-profile .profile-rank-card{padding:15px!important}
+.clean-profile .profile-menu-list{overflow:hidden!important;margin-top:14px!important}
+.clean-profile .profile-menu-list>button{min-height:58px!important;border-bottom:1px solid #1e394b!important;background:transparent!important;color:#dbe8ef!important}
+.clean-profile .profile-menu-list>button:last-child{border-bottom:0!important}
+.clean-profile .profile-menu-icon{color:var(--zx-cyan-soft)!important}
+
+/* Fixed navigation stays within the device frame and respects the iPhone safe area. */
+.app-shell .bottom-nav{
+  position:fixed!important;z-index:999999!important;left:50%!important;right:auto!important;
+  bottom:max(2px,env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;
+  display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:0!important;
+  width:min(calc(100vw - 2px),518px)!important;max-width:none!important;min-height:86px!important;
+  margin:0!important;padding:8px 5px 9px!important;box-sizing:border-box!important;
+  border:1px solid rgba(35,91,139,.55)!important;border-radius:28px!important;
+  background:linear-gradient(180deg,rgba(5,17,31,.97),rgba(3,10,20,.99))!important;
+  box-shadow:0 -8px 28px rgba(0,75,145,.16)!important;
+  -webkit-backdrop-filter:blur(20px)!important;backdrop-filter:blur(20px)!important;
+}
+.app-shell .bottom-nav button{
+  display:flex!important;align-items:center!important;justify-content:center!important;flex-direction:column!important;
+  gap:5px!important;min-width:0!important;min-height:62px!important;padding:3px 1px!important;
+  border:0!important;background:transparent!important;color:#879caf!important
+}
+.app-shell .bottom-nav button svg{width:22px!important;height:22px!important;stroke-width:1.9!important}
+.app-shell .bottom-nav button span{max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;font-size:10px!important;line-height:1.2!important}
+.app-shell .bottom-nav button.active{color:#59d7f2!important}
+.app-shell .bottom-nav button.active svg{filter:drop-shadow(0 0 7px rgba(31,202,240,.42))!important}
+.footer-note{display:none!important}
+@keyframes zx-orbit{0%{transform:translate3d(-1.5%,0,0) rotate(-8deg);opacity:.7}100%{transform:translate3d(2%,6px,0) rotate(-5deg);opacity:.96}}
+@media(prefers-reduced-motion:reduce){.app-shell>.zenvex-p2p-screen:before{animation:none!important}}
+@media(max-width:380px){
+  .app-shell{padding-right:12px!important;padding-left:12px!important}
+  .zenvex-p2p-screen .p2p-reference-price{font-size:22px!important}
+  .app-shell .bottom-nav button span{font-size:8px!important}
+}
+@media(min-width:521px){
+  .app-shell{border-inline:1px solid #18384b!important}
+  .app-shell .bottom-nav{width:min(calc(100vw - 2px),518px)!important}
+}
