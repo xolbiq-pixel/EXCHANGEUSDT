@@ -764,3 +764,48 @@ html,body,#root{background:#03080d;color:#f2f8fb}
   .profile-menu-list button b{font-size:10px!important}
   .profile-menu-list button small{font-size:8px!important}
 }
+
+
+/* P2P reference pass 2 — tighter exchange-style hierarchy */
+.zenvex-p2p-screen{max-width:560px}
+.p2p-screen-heading{align-items:center;margin-bottom:12px}
+.p2p-screen-heading h1{font-size:23px;letter-spacing:-.035em}
+.p2p-screen-heading .section-kicker{font-size:8px;letter-spacing:.13em}
+.p2p-create-shortcut{width:34px;height:34px;border-radius:10px}
+.p2p-direction-switch{margin-bottom:9px}
+.p2p-quick-search{height:38px;margin-bottom:8px}
+.p2p-filter-row{margin-bottom:10px}
+.p2p-market-caption{margin-bottom:7px}
+.p2p-offer-list{gap:7px}
+.p2p-reference-card{border-radius:11px;box-shadow:none}
+.p2p-reference-top{min-height:32px}
+.p2p-reference-bottom{align-items:center}
+.p2p-reference-price{white-space:nowrap}
+.p2p-safety-note{border:1px solid #18384c;background:#0a1926}
+.p2p-manage-ads-link{border:1px solid #1b3c50;background:#0b1b29}
+@media(max-width:600px){
+ .zenvex-p2p-screen{padding:8px 0 90px!important;max-width:none}
+ .p2p-screen-heading{margin:0 1px 9px!important}
+ .p2p-screen-heading h1{font-size:20px!important}
+ .p2p-screen-heading .section-kicker{font-size:7px!important;letter-spacing:.12em}
+ .p2p-create-shortcut{width:31px;height:31px}
+ .p2p-direction-switch{margin-bottom:7px!important}
+ .p2p-direction-switch button{height:30px!important;font-size:10px!important}
+ .p2p-quick-search{height:33px!important;margin-bottom:6px!important}
+ .p2p-filter-row{margin-bottom:8px!important}
+ .p2p-market-caption{margin-bottom:6px!important}
+ .p2p-market-caption b{font-size:10px!important}
+ .p2p-market-caption span{font-size:7px!important}
+ .p2p-market-caption select{height:26px!important;width:116px!important;max-width:116px!important;font-size:8px!important}
+ .p2p-offer-list{gap:5px!important}
+ .p2p-reference-card{padding:7px 8px!important;border-radius:9px!important}
+ .p2p-reference-price{font-size:13px!important}
+ .p2p-reference-bottom{margin-top:5px!important}
+ .p2p-reference-terms b{font-size:7px!important}
+ .p2p-reference-terms small{font-size:6px!important}
+ .p2p-reference-card .p2p-action-buy,.p2p-reference-card .p2p-action-sell{height:25px!important;min-width:76px!important;font-size:7px!important}
+ .p2p-offer-terms{font-size:7px!important}
+ .p2p-empty{padding:17px 9px!important}
+ .p2p-safety-note{padding:7px!important;font-size:8px!important}
+ .p2p-manage-ads-link{padding:8px!important;font-size:9px!important}
+}
