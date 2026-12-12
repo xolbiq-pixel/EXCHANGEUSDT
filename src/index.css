@@ -4400,3 +4400,39 @@ html,body,#root{background:#03080d;color:#f4f9fc}
 @media(min-width:700px){
   .app-shell{border-inline:1px solid #ffffff0a}
 }
+
+
+/* P2P header: keep the centered wordmark clear and place notifications at right */
+@media(max-width:600px){
+  .app-shell:has(.zenvex-p2p-screen)>.topbar.reference-topbar{
+    position:relative!important;display:flex!important;align-items:center!important;
+    justify-content:center!important;height:46px!important;min-height:46px!important;
+    padding:0 36px!important;margin:0!important;box-sizing:border-box!important;
+  }
+  .app-shell:has(.zenvex-p2p-screen)>.topbar.reference-topbar>.brand.brand-button{
+    position:static!important;left:auto!important;top:auto!important;
+    transform:none!important;margin:0 auto!important;padding:0!important;
+    display:flex!important;align-items:center!important;justify-content:center!important;
+    width:auto!important;max-width:calc(100% - 54px)!important;
+  }
+  .app-shell:has(.zenvex-p2p-screen)>.topbar.reference-topbar .brand-wordmark b{
+    font-size:13px!important;letter-spacing:.12em!important;line-height:1!important;
+  }
+  .app-shell:has(.zenvex-p2p-screen)>.topbar.reference-topbar>.notification-bell{
+    position:absolute!important;left:auto!important;right:2px!important;top:50%!important;
+    transform:translateY(-50%)!important;margin:0!important;padding:0!important;
+    display:grid!important;place-items:center!important;width:30px!important;
+    min-width:30px!important;height:30px!important;z-index:5!important;
+    border:1px solid #24475d!important;border-radius:9px!important;
+    background:#0b1c29!important;color:#79dafa!important;
+  }
+  .app-shell:has(.zenvex-p2p-screen)>.topbar.reference-topbar>.notification-bell svg{
+    width:16px!important;height:16px!important;
+  }
+  .app-shell:has(.zenvex-p2p-screen)>.topbar.reference-topbar .notification-count{
+    top:-3px!important;right:-3px!important;
+  }
+  .app-shell:has(.zenvex-p2p-screen)>.topbar.reference-topbar + .zenvex-p2p-screen{
+    padding-top:5px!important;
+  }
+}
