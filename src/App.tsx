@@ -245,7 +245,7 @@ function App() {
     }
     setTab(n.type==='deposit'||n.type==='withdrawal'||n.type.includes('transfer')?'История':'Обмен')
     if(n.type==='deposit'||n.type==='withdrawal'||n.type.includes('transfer'))showNotice('Открыл историю операций по балансу.')
-    else if(n.type==='offer_created')setTab('Объявления')
+    else if(n.type==='offer_created')setTab('Обмен')
   }
   useEffect(()=>{if(authStatus!=='verified')return;void loadNotifications();const timer=window.setInterval(()=>{if(document.visibilityState==='visible')void loadNotifications()},12000);return()=>window.clearInterval(timer)},[authStatus])
   useEffect(() => {
@@ -746,12 +746,12 @@ function App() {
           <span className="home-market-live"><i/> LIVE</span>
         </div>
         <div className="home-market-rates">
-          <button type="button" className="home-market-rate buy-rate" onClick={()=>{setMarketSide('sell');setTab('Объявления')}}>
+          <button type="button" className="home-market-rate buy-rate" onClick={()=>{setMarketSide('sell');setTab('Обмен')}}>
             <span>ЛУЧШИЙ КУРС ПОКУПКИ</span>
             <b>{offers.some(o=>o.side==='sell')?money(Math.min(...offers.filter(o=>o.side==='sell').map(o=>Number(o.price))))+' ₽':'—'}</b>
             <small>Покупка USDT · открыть рынок <ChevronRight size={14}/></small>
           </button>
-          <button type="button" className="home-market-rate sell-rate" onClick={()=>{setMarketSide('buy');setTab('Объявления')}}>
+          <button type="button" className="home-market-rate sell-rate" onClick={()=>{setMarketSide('buy');setTab('Обмен')}}>
             <span>ЛУЧШИЙ КУРС ПРОДАЖИ</span>
             <b>{offers.some(o=>o.side==='buy')?money(Math.max(...offers.filter(o=>o.side==='buy').map(o=>Number(o.price))))+' ₽':'—'}</b>
             <small>Продажа USDT · открыть рынок <ChevronRight size={14}/></small>
@@ -761,7 +761,7 @@ function App() {
           <div><small>АКТИВНЫЕ ОБЪЯВЛЕНИЯ</small><b>{offers.length}</b></div>
           <div><small>ДОСТУПНО НА РЫНКЕ</small><b>{money(offers.reduce((sum,o)=>sum+Number(o.available_amount||0),0),2)} <em>USDT</em></b></div>
         </div>
-        <button type="button" className="home-market-open" onClick={()=>setTab('Объявления')}>Перейти к P2P-рынку <ArrowRight size={17}/></button>
+        <button type="button" className="home-market-open" onClick={()=>setTab('Обмен')}>Перейти к P2P-рынку <ArrowRight size={17}/></button>
       </section>
       <section className="zenvex-home-faq">
         <div className="zenvex-section-label"><span>HELP CENTER / 04</span><i>ANSWERS</i></div>
