@@ -3362,3 +3362,119 @@ body{min-width:320px}
   .maker-price-strip b{font-size:19px}
   .maker-card-footer button{min-width:112px}
 }
+
+
+/* ZENVEX four-screen reference rebuild: shared shell */
+:root{color-scheme:dark;--zen-bg:#020811;--zen-panel:#0b1b28;--zen-panel-soft:#122635;--zen-line:#29465d;--zen-cyan:#10b9df;--zen-muted:#91a5b8;--zen-white:#f2f6fb}
+html,body,#root{background:#020811!important;color:var(--zen-white)!important}
+.app-shell{width:100%!important;max-width:760px!important;min-height:100dvh!important;padding:0 12px calc(112px + env(safe-area-inset-bottom))!important;background:linear-gradient(180deg,#061321 0%,#030b14 48%,#020811 100%)!important}
+.topbar.zenvex-reference-topbar{height:74px!important;min-height:74px!important;margin:0 -12px!important;padding:0 18px!important;background:#040e19!important;border-bottom:1px solid #142b3c!important}
+.zenvex-reference-topbar .brand-wordmark b{font-size:19px!important;letter-spacing:.28em!important}
+.zenvex-reference-topbar .icon-button{width:38px!important;height:38px!important;border-radius:13px!important}
+.page-heading h1,.clean-profile h1{color:#f3f7fb!important}
+.bottom-nav{height:92px!important;min-height:92px!important;border-radius:25px 25px 0 0!important;background:rgba(3,12,22,.985)!important;border-color:#29465d!important}
+.bottom-nav button{color:#8197aa!important}
+.bottom-nav button.active,.bottom-nav button.active svg{color:#63d8f3!important}
+
+/* Wallet — compact reference screen */
+.zenvex-wallet-page{padding-top:18px!important}
+.wallet-page-heading{margin:0 0 17px!important}
+.wallet-page-heading h1{margin:0 0 5px!important;font-size:27px!important;font-weight:800!important;letter-spacing:-.045em!important}
+.wallet-page-heading p{margin:0!important;color:var(--zen-muted)!important;font-size:12px!important}
+.zenvex-wallet-balance{padding:16px!important;border:1px solid var(--zen-line)!important;border-radius:18px!important;background:linear-gradient(145deg,#102635,#091925)!important;box-shadow:0 10px 24px #0003!important}
+.wallet-balance-heading{display:flex;align-items:center;justify-content:space-between;color:#a6bacb;font-size:11px}
+.wallet-balance-heading button{display:grid;place-items:center;width:28px;height:28px;border:0;background:transparent;color:#9bb2c5}
+.zenvex-wallet-balance>strong{display:block;margin:7px 0 2px;color:#f4f8fc;font-size:27px;font-weight:800;letter-spacing:-.045em}
+.zenvex-wallet-balance>small{color:#8fa6b9;font-size:10px}
+.wallet-primary-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:15px 0 14px}
+.wallet-primary{display:flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:0 10px;border:1px solid #2b536c;border-radius:11px;background:#0b9fce;color:#052334;font-size:12px;font-weight:800}
+.wallet-primary.withdraw{background:#172c3c;color:#e8f1f8}
+.wallet-balance-breakdown{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:12px;border-top:1px solid #294257}
+.wallet-balance-breakdown>div{display:flex;flex-direction:column;gap:5px}
+.wallet-balance-breakdown span{color:#8fa5b7;font-size:10px}
+.wallet-balance-breakdown b{color:#eaf1f7;font-size:11px}
+.wallet-history-heading{display:flex;align-items:center;justify-content:space-between;margin:21px 1px 9px}
+.wallet-history-heading>b{font-size:14px}
+.wallet-history-heading>button{display:flex;align-items:center;gap:2px;border:0;background:transparent;color:#61d6f2;font-size:11px}
+.wallet-history-list{display:flex;flex-direction:column;overflow:hidden;border:1px solid #213d51;border-radius:16px;background:#091722}
+.wallet-history-row{display:flex;align-items:center;gap:10px;width:100%;min-height:59px;padding:9px 11px;border:0;border-bottom:1px solid #1c3446;background:transparent;text-align:left}
+.wallet-history-row:last-child{border-bottom:0}
+.wallet-history-icon{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border-radius:50%;background:#102d3a;color:#52d4a0}
+.wallet-history-icon.pending{background:#1b2b39;color:#91a6b8}
+.wallet-history-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.wallet-history-copy b{color:#eaf1f7;font-size:11px}
+.wallet-history-copy small{color:#8ea4b7;font-size:9px}
+.wallet-history-value{font-size:10px;font-weight:750;white-space:nowrap}
+.wallet-history-value.positive{color:#51d69b}.wallet-history-value.negative{color:#e8eff5}
+.wallet-history-empty{padding:25px 12px;color:#8fa5b7;text-align:center;font-size:11px}
+.wallet-network-note{display:flex;align-items:center;gap:7px;margin-top:13px;color:#8198ab;font-size:10px}
+.wallet-network-note svg{color:#61d7f3}
+
+/* Orders list and expanded order view */
+.orders-page{padding-top:18px!important}
+.orders-page .page-heading{margin-bottom:15px!important}
+.orders-page .page-heading h1{margin:0 0 5px!important;font-size:27px!important}
+.orders-page .page-heading p{font-size:12px!important}
+.order-detail-backdrop{position:fixed!important;inset:0!important;z-index:100000!important;display:flex!important;align-items:stretch!important;justify-content:center!important;padding:0!important;background:#020811!important;backdrop-filter:none!important}
+.zenvex-order-detail.order-chat-first{width:100%!important;max-width:760px!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;padding:0 16px calc(22px + env(safe-area-inset-bottom))!important;overflow-y:auto!important;border:0!important;border-radius:0!important;background:linear-gradient(180deg,#071827,#020811 75%)!important;box-shadow:none!important}
+.order-chat-topbar{position:sticky!important;top:0!important;z-index:3!important;display:flex!important;align-items:center!important;justify-content:space-between!important;min-height:66px!important;margin:0 -16px 13px!important;padding:10px 16px!important;border-bottom:1px solid #203c50!important;background:rgba(5,17,29,.97)!important}
+.order-chat-order-heading{display:flex!important;flex-direction:column!important;gap:3px!important}
+.order-chat-order-heading small{color:#7fa0b8!important;font-size:9px!important;letter-spacing:.14em!important}
+.order-chat-order-heading b{color:#f1f6fa!important;font-size:17px!important}
+.order-chat-order-heading em{color:#5bd2ee!important;font-size:10px!important;font-style:normal!important}
+.order-chat-close{position:static!important;flex:0 0 34px!important;width:34px!important;height:34px!important;border:1px solid #29465d!important;border-radius:50%!important;background:#142b3a!important;color:#dbe8f1!important}
+.order-detail-summary{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important;margin:0 0 11px!important}
+.order-detail-summary>div{padding:11px 8px!important;border:1px solid #29465d!important;border-radius:12px!important;background:#0d1d2b!important}
+.order-detail-summary small{color:#8fa6b9!important;font-size:9px!important}
+.order-detail-summary b{color:#f0f5fa!important;font-size:11px!important}
+.order-detail-participants,.order-detail-timeline{margin:9px 0!important;padding:13px!important;border:1px solid #29465d!important;border-radius:13px!important;background:#0b1b28!important}
+.order-detail-participants span,.order-detail-timeline p{color:#91a7ba!important;font-size:11px!important}
+.order-detail-participants b,.order-detail-timeline b{color:#eff5fa!important;font-size:12px!important}
+.order-detail-actions{display:flex!important;flex-direction:column!important;gap:8px!important;margin:12px 0!important}
+.order-detail-actions>button{min-height:42px!important;border-radius:11px!important;font-size:12px!important}
+.order-action-primary{background:linear-gradient(110deg,#12c1e2,#079bd0)!important;color:#032334!important;border:0!important}
+.order-action-danger{background:#321c28!important;color:#ffb3c0!important;border:1px solid #754252!important}
+.order-action-quiet{background:#172b3a!important;color:#dce7ef!important;border:1px solid #29465d!important}
+.order-detail-chat{margin-top:14px!important;padding:12px!important;border:1px solid #29465d!important;border-radius:14px!important;background:#091722!important}
+.order-chat-heading b{color:#f1f6fa!important;font-size:13px!important}
+.order-chat-heading span{color:#8fa5b8!important;font-size:9px!important}
+.order-chat-messages{min-height:150px!important;max-height:34vh!important}
+.order-chat-message.mine{background:#0b4760!important}
+.order-chat-message.theirs{background:#142b3a!important}
+.order-chat-compose input{background:#0b1b28!important;border-color:#29465d!important;color:#f2f6fb!important}
+.order-detail-disclaimer{color:#8399aa!important;font-size:10px!important}
+
+/* Profile reference screen */
+.clean-profile{padding-top:18px!important}
+.profile-hero{display:flex!important;align-items:center!important;gap:12px!important;padding:15px!important;border:1px solid #29465d!important;border-radius:17px!important;background:linear-gradient(145deg,#102635,#091925)!important}
+.profile-avatar-large{display:grid!important;place-items:center!important;flex:0 0 48px!important;width:48px!important;height:48px!important;border:1px solid #385b73!important;border-radius:50%!important;background:#20394c!important;color:#eaf4fb!important;font-size:20px!important}
+.profile-identity{min-width:0!important}
+.profile-title-row h1{margin:0!important;color:#f2f6fb!important;font-size:16px!important}
+.profile-user-id{margin:4px 0 0!important;color:#91a6b9!important;font-size:9px!important}
+.uid-copy-button{padding:5px 7px!important;border:1px solid #29465d!important;border-radius:8px!important;background:#0b1b28!important;color:#b9d1e2!important;font-size:9px!important}
+.profile-rank-card{display:flex!important;align-items:center!important;justify-content:space-between!important;margin:11px 0!important;padding:13px!important;border:1px solid #29465d!important;border-radius:14px!important;background:#0d1d2b!important}
+.profile-rank-card .section-kicker{color:#8fa6b9!important;font-size:8px!important}
+.profile-rank-card b{display:block!important;margin-top:4px!important;color:#f1f6fa!important;font-size:13px!important}
+.profile-rank-card small{display:block!important;margin-top:3px!important;color:#8fa6b9!important;font-size:9px!important}
+.rank-symbol{color:#58d4ef!important;font-size:25px!important}
+.profile-kpi-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin:10px 0 16px!important}
+.profile-kpi-grid>div,.profile-kpi-grid>button{min-width:0!important;padding:12px!important;border:1px solid #29465d!important;border-radius:13px!important;background:#0b1b28!important;text-align:left!important}
+.profile-kpi-grid small{color:#8fa6b9!important;font-size:9px!important}
+.profile-kpi-grid b{display:block!important;margin:5px 0!important;color:#f2f6fb!important;font-size:18px!important}
+.profile-kpi-grid span{color:#8198aa!important;font-size:9px!important}
+.clean-section-head{margin:18px 0 8px!important}
+.clean-section-head h2{margin:3px 0!important;color:#f2f6fb!important;font-size:15px!important}
+.profile-menu-list{overflow:hidden;border:1px solid #29465d!important;border-radius:15px!important;background:#091722!important}
+.profile-menu-list>button{display:flex!important;align-items:center!important;gap:10px!important;min-height:55px!important;padding:9px 12px!important;border:0!important;border-bottom:1px solid #1c3446!important;background:transparent!important;color:#e9f1f7!important}
+.profile-menu-list>button:last-child{border-bottom:0!important}
+.profile-menu-list>button>span:nth-child(2){display:flex!important;flex:1!important;flex-direction:column!important;gap:3px!important}
+.profile-menu-list b{font-size:11px!important}.profile-menu-list small{color:#8fa5b8!important;font-size:9px!important}
+.profile-menu-icon{display:grid!important;place-items:center!important;width:32px!important;height:32px!important;border-radius:10px!important;background:#142d3d!important;color:#64d9f4!important}
+@media(max-width:390px){
+ .app-shell{padding-left:12px!important;padding-right:12px!important}
+ .zenvex-wallet-balance{padding:13px!important}
+ .zenvex-wallet-balance>strong{font-size:24px!important}
+ .wallet-history-value{font-size:9px!important}
+ .profile-kpi-grid b{font-size:16px!important}
+ .bottom-nav button span{font-size:9px!important}
+}
