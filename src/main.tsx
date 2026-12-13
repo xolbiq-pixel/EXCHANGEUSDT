@@ -5,6 +5,7 @@ import './index.css'
 import './reference-overrides.css'
 import './zenvex-pixel-match.css'
 import './zenvex-four-screen.css'
+import './zenvex-visual-lock.css'
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
