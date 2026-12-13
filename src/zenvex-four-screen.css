@@ -251,3 +251,6 @@
 .app-shell.z2-app-shell .clean-profile .profile-kpi-grid>button,
 .app-shell.z2-app-shell .clean-profile .profile-kpi-grid>div{min-width:0!important}
 .app-shell.z2-app-shell .clean-profile .profile-kpi-grid b{white-space:nowrap!important}
+
+.app-shell.z2-app-shell .clean-profile>.profile-reference-heading{margin:0 0 11px!important}
+.app-shell.z2-app-shell .clean-profile>.profile-reference-heading h1{font-size:27px!important;line-height:1.08!important;letter-spacing:-.04em!important}
