@@ -76,3 +76,62 @@ html body #root .app-shell.z2-app-shell .z2-card-footer button{
     min-width:82px!important;height:27px!important;min-height:27px!important;font-size:8.5px!important;
   }
 }
+
+
+/* Reference correction pass — profile and orders, staging only. */
+.app-shell.z2-app-shell .clean-profile>.profile-reference-heading{
+  margin:0 0 12px!important;padding:0!important;min-height:0!important;
+  border:0!important;border-radius:0!important;background:transparent!important;
+  box-shadow:none!important;
+}
+.app-shell.z2-app-shell .clean-profile>.profile-reference-heading h1{
+  margin:0!important;padding:0!important;font-size:26px!important;line-height:1.12!important;
+  letter-spacing:-.035em!important;color:#f0f5fb!important;
+}
+.app-shell.z2-app-shell .clean-profile .profile-rank-card{display:none!important}
+.app-shell.z2-app-shell .clean-profile .profile-hero{
+  min-height:0!important;gap:11px!important;padding:11px!important;
+  border:1px solid #294c63!important;border-radius:15px!important;
+  background:linear-gradient(145deg,#102635 0%,#091925 100%)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.035)!important;
+}
+.app-shell.z2-app-shell .clean-profile .profile-avatar-large{
+  width:54px!important;height:54px!important;flex:0 0 54px!important;border-radius:14px!important;
+}
+.app-shell.z2-app-shell .clean-profile .profile-identity{gap:5px!important;min-width:0!important}
+.app-shell.z2-app-shell .clean-profile .profile-identity>.section-kicker{
+  font-size:9px!important;letter-spacing:.14em!important;line-height:1.2!important;
+}
+.app-shell.z2-app-shell .clean-profile .profile-identity h1{font-size:20px!important;line-height:1.1!important}
+.app-shell.z2-app-shell .clean-profile .profile-user-id{font-size:9px!important;line-height:1.2!important}
+.app-shell.z2-app-shell .clean-profile .uid-copy-button{
+  height:26px!important;min-height:26px!important;padding:0 8px!important;border-radius:8px!important;
+}
+.app-shell.z2-app-shell .clean-profile .profile-kpi-grid{
+  margin-top:9px!important;gap:7px!important;
+}
+.app-shell.z2-app-shell .clean-profile .profile-kpi-grid>button,
+.app-shell.z2-app-shell .clean-profile .profile-kpi-grid>div{
+  min-height:74px!important;padding:8px 8px!important;border-radius:12px!important;
+}
+.app-shell.z2-app-shell .clean-profile .clean-section-head{margin:13px 2px 7px!important}
+.app-shell.z2-app-shell .clean-profile .clean-section-head h2{font-size:13px!important}
+.app-shell.z2-app-shell .clean-profile .profile-menu-list>button{min-height:48px!important}
+
+/* The reference order view is compact: remove the oversized editorial intro. */
+.app-shell.z2-app-shell .orders-page>.page-heading{display:none!important}
+.app-shell.z2-app-shell .orders-page .orders-tabs{margin-top:0!important}
+.app-shell.z2-app-shell .orders-page .home-info-note{display:none!important}
+.app-shell.z2-app-shell .orders-page .z2-preview-order-card{
+  min-height:0!important;padding:13px!important;border-radius:15px!important;
+  background:linear-gradient(145deg,#102635 0%,#091722 100%)!important;
+}
+.app-shell.z2-app-shell .orders-page .z2-preview-order-top b{font-size:13px!important}
+.app-shell.z2-app-shell .orders-page .z2-preview-order-main strong{font-size:22px!important}
+.z2-preview-order-detail .order-chat-order-heading small,
+.z2-preview-order-detail>.order-detail-disclaimer{display:none!important}
+@media(max-width:390px){
+  .app-shell.z2-app-shell .clean-profile .profile-kpi-grid{gap:5px!important}
+  .app-shell.z2-app-shell .clean-profile .profile-kpi-grid>button,
+  .app-shell.z2-app-shell .clean-profile .profile-kpi-grid>div{padding:7px 5px!important}
+}
