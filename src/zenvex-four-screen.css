@@ -245,3 +245,9 @@
 .z2-preview-timeline>div.current{color:#eaf5fa!important}
 .z2-preview-timeline>div.current i{border-color:#19bfe5!important;box-shadow:0 0 0 4px #19bfe522!important}
 .z2-preview-timeline>div small{display:block!important;margin-top:3px!important;color:#7792a7!important;font-size:9px!important}
+
+.app-shell.z2-app-shell .clean-profile .profile-avatar-large{overflow:hidden!important}
+.app-shell.z2-app-shell .clean-profile .profile-avatar-large img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;border-radius:inherit!important}
+.app-shell.z2-app-shell .clean-profile .profile-kpi-grid>button,
+.app-shell.z2-app-shell .clean-profile .profile-kpi-grid>div{min-width:0!important}
+.app-shell.z2-app-shell .clean-profile .profile-kpi-grid b{white-space:nowrap!important}
