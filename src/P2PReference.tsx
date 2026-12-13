@@ -49,7 +49,7 @@ export default function P2PReferenceScreen({
   marketLoading, onCreateOrder, onVerified
 }: Props) {
   const isPreview = !marketLoading && offers.length === 0
-  const visibleOffers = isPreview ? previewOffers : offers
+  const visibleOffers = isPreview ? previewOffers.map(offer => ({ ...offer, side: marketSide === 'sell' ? 'sell' as const : 'buy' as const })) : offers
 
   return <section className="z2-market-screen">
     <div className="z2-heading">
