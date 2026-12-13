@@ -731,8 +731,8 @@ function App() {
 
   return <main className={"app-shell z2-app-shell"+(walletInputFocused?" wallet-input-active":"")}><header className="topbar zenvex-reference-topbar"><button className="brand brand-button" onClick={()=>setTab('Объявления')}><span className="brand-wordmark"><b>ZENVEX</b></span></button><div className="top-actions"><button className="icon-button" aria-label="Уведомления" onClick={()=>setTab('Уведомления')}><Bell size={20}/></button></div></header>
     {tab==='Обмен'&&(walletAction?renderWalletAction():renderExchange())}{tab==='Ордера'&&renderOrders()}{tab==='Объявления'&&renderMarket()}{tab==='Рефералы'&&renderReferrals()}{tab==='Уведомления'&&renderNotifications()}{tab==='Профиль'&&renderProfile()}
-    {!walletInputFocused&&<footer className="footer-note">ZENVEX <span>•</span> USDT / RUB</footer>}
-    {!walletInputFocused&&<nav className="bottom-nav" aria-label="Основная навигация">{navItems.map(({label,icon:Icon})=><button key={label} className={tab===label?'active':''} aria-current={tab===label?'page':undefined} onClick={()=>{setTab(label);setWalletAction(null);setShowFaq(false)}}><Icon size={19}/><span>{label==='Объявления'?'P2P':label==='Обмен'?'Кошелёк':label==='Ордера'?'История':label==='Рефералы'?'Уведомления':label}</span></button>)}</nav>}
+    {!walletInputFocused&&!selectedOrder&&!previewOrderOpen&&<footer className="footer-note">ZENVEX <span>•</span> USDT / RUB</footer>}
+    {!walletInputFocused&&!selectedOrder&&!previewOrderOpen&&<nav className="bottom-nav" aria-label="Основная навигация">{navItems.map(({label,icon:Icon})=><button key={label} className={tab===label?'active':''} aria-current={tab===label?'page':undefined} onClick={()=>{setTab(label);setWalletAction(null);setShowFaq(false)}}><Icon size={19}/><span>{label==='Объявления'?'P2P':label==='Обмен'?'Кошелёк':label==='Ордера'?'История':label}</span></button>)}</nav>}
 
 
     {orderOffer&&createPortal(<div className="zenvex-modal-backdrop order-amount-backdrop" onClick={()=>setOrderOffer(null)}><section className="zenvex-order-amount-modal" onClick={e=>e.stopPropagation()}>
