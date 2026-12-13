@@ -33,7 +33,6 @@ type Props = {
 }
 
 const rub = (value: number) => value.toLocaleString('ru-RU', { maximumFractionDigits: 0 })
-const usdt = (value: number) => value.toLocaleString('ru-RU', { maximumFractionDigits: 2 })
 
 // Visual fallback only. It is never submitted as a real offer or used to create an order.
 const previewOffers: Offer[] = [
