@@ -647,17 +647,14 @@ function App() {
     <div className="market-list-heading"><b>{marketSide==='sell'?'Купить USDT':marketSide==='buy'?'Продать USDT':'Все предложения'}</b><span>{visibleOffers.length} объявлений</span></div>
     {marketLoading?<div className="empty-state">Загружаем P2P-объявления…</div>:visibleOffers.length===0?<div className="empty-state">Объявлений по этим условиям пока нет</div>:<div className="bybit-market-list">{visibleOffers.map(o=><article className="bybit-maker-card zenvex-maker-card" key={o.id}>
        <div className="zenvex-offer-top">
-        <div className="bybit-maker-identity">
-         <span className="bybit-maker-avatar">{(o.owner_name||'U').slice(0,1).toUpperCase()}</span>
-         <div className="maker-identity-copy"><b>{o.owner_name||'Участник ZENVEX'}</b><small>★ {Number(o.owner_rating||0)>0?Number(o.owner_rating).toFixed(2):'—'} <i>·</i> {o.owner_total_orders||0} сделок <i>·</i> {o.owner_completion_rate||0}% выполнено</small></div>
-         {o.verified_maker&&<button className="verified-maker-icon badge-trigger" onClick={()=>setBadgeInfo('verified')} title="Проверенный мейкер"><VerifiedIcon size={16}/></button>}
-         {o.owner_role==='superadmin'&&<button className="staff-badge staff-admin badge-trigger" onClick={()=>setBadgeInfo('admin')}><AdminIcon/> ADMIN</button>}
-         {['admin','operator'].includes(o.owner_role||'')&&<button className="staff-badge staff-operator badge-trigger" onClick={()=>setBadgeInfo('team')}>◆ TEAM</button>}
-        </div>
-        <div className="zenvex-offer-price"><small>ZEN VEX / P2P</small><b>{money(Number(o.price),2)} ₽</b></div>
+         <div className="bybit-maker-identity zenvex-offer-identity">
+           <span className="bybit-maker-avatar">{(o.owner_name||'U').slice(0,1).toUpperCase()}</span>
+           <div className="maker-identity-copy"><b>{o.owner_name||'Участник ZENVEX'}</b><small><span className="zenvex-rating-star">★</span> {Number(o.owner_rating||0)>0?Number(o.owner_rating).toFixed(2):'—'} <i>·</i> {o.owner_total_orders||0} сделок <i>·</i> {o.owner_completion_rate||0}% выполнено</small></div>
+           {o.verified_maker&&<button className="verified-maker-icon badge-trigger zenvex-verified" onClick={()=>setBadgeInfo('verified')} title="Проверенный мейкер"><VerifiedIcon size={19}/></button>}
+         </div>
+         <div className="zenvex-offer-price"><small>ZENVEX / P2P</small><b>{money(Number(o.price),0)} ₽</b></div>
        </div>
-       <div className="zenvex-offer-limit"><b>Лимит: {money(Number(o.min_amount)*Number(o.price),0)} – {money(Number(o.max_amount)*Number(o.price),0)} ₽</b><span>≈ {money(Number(o.min_amount),2)} – {money(Number(o.max_amount),2)} USDT</span></div>
-       {o.terms&&<div className="maker-terms-panel"><small>УСЛОВИЯ ПРОДАВЦА</small><p>{o.terms}</p></div>}
+       <div className="zenvex-offer-limit"><b>Лимит: {money(Number(o.min_amount)*Number(o.price),0)} – {money(Number(o.max_amount)*Number(o.price),0)} ₽</b></div>
        <div className="zenvex-offer-footer"><span>Оплата: {(o.payment_methods||[]).join(', ')||'Любой банк'}</span><button className={o.side==='sell'?'buy-ad':'sell-ad'} onClick={()=>createServerOrder(o)}>{o.side==='sell'?'Купить USDT':'Продать USDT'}</button></div>
      </article>)}</div>}
      <div className="home-info-note"><ShieldCheck size={17}/><span>Проверяй ник контрагента и условия до создания ордера. Платформа не принимает банковские платежи и не выполняет автоматический перевод USDT.</span></div>
