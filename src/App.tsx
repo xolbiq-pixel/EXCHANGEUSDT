@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import P2PReferenceScreen from './P2PReference'
-import { ArrowDownToLine, ArrowUpFromLine, ArrowDownUp, ArrowRight, Bell, BookUser, Check, ChevronRight, CircleHelp, ClipboardList, Copy, Eye, Headphones, Home, LogOut, Plus, ShieldCheck, Users, Wallet, X } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpFromLine, ArrowDownUp, ArrowRight, Bell, BookUser, Check, ChevronRight, ClipboardList, Copy, Eye, Headphones, Home, LogOut, Plus, ShieldCheck, Users, Wallet, X } from 'lucide-react'
 
 declare global {
   interface Window {
