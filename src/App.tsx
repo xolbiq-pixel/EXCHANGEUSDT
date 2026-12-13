@@ -654,8 +654,9 @@ function App() {
          </div>
          <div className="zenvex-offer-price"><small>ZENVEX / P2P</small><b>{money(Number(o.price),0)} ₽</b></div>
        </div>
-       <div className="zenvex-offer-limit"><b>Лимит: {money(Number(o.min_amount)*Number(o.price),0)} – {money(Number(o.max_amount)*Number(o.price),0)} ₽</b></div>
-       <div className="zenvex-offer-footer"><span>Оплата: {(o.payment_methods||[]).join(', ')||'Любой банк'}</span><button className={o.side==='sell'?'buy-ad':'sell-ad'} onClick={()=>createServerOrder(o)}>{o.side==='sell'?'Купить USDT':'Продать USDT'}</button></div>
+       {o.owner_role==='admin'&&<div className="zenvex-admin-line"><span className="zenvex-admin-pill"><span>◇</span> ADMIN</span></div>}
+       <div className="zenvex-offer-limit"><b>Лимит: {money(Number(o.min_amount)*Number(o.price),0)} – {money(Number(o.max_amount)*Number(o.price),0)} ₽</b><small>≈ {money(Number(o.min_amount),2)} – {money(Number(o.max_amount),2)} USDT</small></div>
+       <div className="zenvex-offer-footer"><span>Оплата: {(o.payment_methods||[]).length?(o.payment_methods||[]).join(', '):'Любой банк'}</span><button className={o.side==='sell'?'buy-ad':'sell-ad'} onClick={()=>createServerOrder(o)}>{o.side==='sell'?'Купить USDT':'Продать USDT'}</button></div>
      </article>)}</div>}
      <div className="home-info-note"><ShieldCheck size={17}/><span>Проверяй ник контрагента и условия до создания ордера. Платформа не принимает банковские платежи и не выполняет автоматический перевод USDT.</span></div>
     </>}
