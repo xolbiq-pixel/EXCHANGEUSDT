@@ -1,0 +1,169 @@
+/* ZENVEX — final four-screen mobile reference pass.
+   Loaded after legacy styles so these dimensions are authoritative. */
+:root,html,body,#root{min-height:100dvh!important;background:#020b14!important}
+.app-shell.z2-app-shell{
+  width:100%!important;max-width:430px!important;min-height:100dvh!important;
+  margin:0 auto!important;padding:0 12px calc(104px + env(safe-area-inset-bottom))!important;
+  overflow-x:hidden!important;overflow-y:visible!important;
+  background:
+    radial-gradient(ellipse 115% 26% at 52% 9%,rgba(0,125,190,.18),transparent 72%),
+    linear-gradient(180deg,#03101c 0%,#020b14 58%,#020a13 100%)!important;
+  color:#f0f5fb!important;
+}
+.app-shell.z2-app-shell:before{
+  content:""!important;position:absolute!important;z-index:-1!important;pointer-events:none!important;
+  width:560px!important;height:560px!important;left:-385px!important;top:570px!important;
+  border:1px solid rgba(8,121,160,.22)!important;border-radius:50%!important;
+  box-shadow:0 0 0 35px rgba(8,121,160,.075),0 0 0 72px rgba(8,121,160,.055),0 0 0 112px rgba(8,121,160,.035)!important;
+}
+.app-shell.z2-app-shell>.topbar.zenvex-reference-topbar{
+  height:68px!important;min-height:68px!important;margin:0 -12px!important;padding:0 24px!important;
+  border-bottom:1px solid #153246!important;background:#04101c!important;
+}
+.app-shell.z2-app-shell .brand-wordmark b{font-size:19px!important;letter-spacing:.31em!important;font-weight:500!important}
+.app-shell.z2-app-shell .top-actions{position:absolute!important;right:24px!important;top:12px!important}
+.app-shell.z2-app-shell .icon-button{
+  width:42px!important;height:42px!important;border:1px solid #1c526b!important;border-radius:13px!important;
+  background:#061b29!important;color:#65d8f3!important;box-shadow:0 0 16px rgba(0,184,229,.1)!important;
+}
+.app-shell.z2-app-shell .bottom-nav{
+  position:fixed!important;z-index:90!important;left:50%!important;right:auto!important;bottom:0!important;
+  transform:translateX(-50%)!important;width:min(100%,430px)!important;min-height:88px!important;
+  padding:9px 7px calc(9px + env(safe-area-inset-bottom))!important;
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:0!important;
+  border:1px solid #29475d!important;border-bottom:0!important;border-radius:25px 25px 0 0!important;
+  background:rgba(2,12,22,.97)!important;box-shadow:0 -9px 28px rgba(0,0,0,.4)!important;
+  backdrop-filter:blur(20px)!important;-webkit-backdrop-filter:blur(20px)!important;
+}
+.app-shell.z2-app-shell .bottom-nav button{
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+  gap:4px!important;min-width:0!important;min-height:64px!important;padding:2px 1px!important;
+  border:0!important;background:transparent!important;color:#879caf!important;
+}
+.app-shell.z2-app-shell .bottom-nav button svg{width:22px!important;height:22px!important;stroke-width:1.9!important}
+.app-shell.z2-app-shell .bottom-nav button span{font-size:10px!important;line-height:1.15!important}
+.app-shell.z2-app-shell .bottom-nav button.active{color:#5ed8f4!important}
+.app-shell.z2-app-shell .footer-note{display:none!important}
+
+/* Screen 1 — P2P: compact rows, no artificial blank area inside an offer. */
+.app-shell.z2-app-shell .z2-market-screen{padding:17px 0 26px!important}
+.app-shell.z2-app-shell .z2-heading{margin:0 0 15px!important}
+.app-shell.z2-app-shell .z2-heading h1{font-size:31px!important;line-height:1.05!important}
+.app-shell.z2-app-shell .z2-heading p{font-size:13px!important;margin-top:5px!important}
+.app-shell.z2-app-shell .z2-side-switch{height:65px!important;margin:0 0 12px!important;border-radius:26px!important}
+.app-shell.z2-app-shell .z2-side-switch button{font-size:14px!important}
+.app-shell.z2-app-shell .z2-filters{
+  grid-template-columns:minmax(0,.84fr) minmax(0,1.5fr) minmax(0,1.06fr)!important;
+  gap:7px!important;margin:0 0 12px!important;
+}
+.app-shell.z2-app-shell .z2-filter{height:44px!important;min-height:44px!important;padding:0 9px!important;border-radius:24px!important}
+.app-shell.z2-app-shell .z2-filter input,
+.app-shell.z2-app-shell .z2-filter select{
+  min-width:0!important;padding:0 11px 0 1px!important;font-size:10px!important;
+  line-height:1.1!important;text-overflow:ellipsis!important;overflow:hidden!important;
+}
+.app-shell.z2-app-shell .z2-filter>svg{width:12px!important;height:12px!important;flex-basis:12px!important}
+.app-shell.z2-app-shell .z2-offers{gap:8px!important}
+.app-shell.z2-app-shell .z2-offer-card{
+  display:flex!important;min-height:0!important;height:auto!important;flex:none!important;
+  padding:9px 10px 8px!important;border-radius:15px!important;
+  background:linear-gradient(145deg,#102331 0%,#091925 100%)!important;
+  box-shadow:0 5px 14px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.035)!important;
+}
+.app-shell.z2-app-shell .z2-offer-top{align-items:center!important;gap:6px!important}
+.app-shell.z2-app-shell .z2-maker{gap:7px!important}
+.app-shell.z2-app-shell .z2-avatar{width:29px!important;height:29px!important;flex-basis:29px!important;font-size:12px!important}
+.app-shell.z2-app-shell .z2-maker-info strong{font-size:11px!important}
+.app-shell.z2-app-shell .z2-maker-info span{font-size:8px!important;line-height:1.2!important}
+.app-shell.z2-app-shell .z2-maker-info span b{font-size:11px!important}
+.app-shell.z2-app-shell .z2-verified{width:19px!important;height:19px!important;flex-basis:19px!important}
+.app-shell.z2-app-shell .z2-verified svg{width:18px!important;height:18px!important}
+.app-shell.z2-app-shell .z2-price{min-width:62px!important;gap:2px!important}
+.app-shell.z2-app-shell .z2-price span{font-size:7px!important}
+.app-shell.z2-app-shell .z2-price strong{font-size:17px!important}
+.app-shell.z2-app-shell .z2-admin-row{height:23px!important;margin:3px 0 0 36px!important}
+.app-shell.z2-app-shell .z2-admin-pill{height:21px!important;padding:0 8px!important;font-size:8px!important}
+.app-shell.z2-app-shell .z2-limit{gap:1px!important;margin:5px 0 0!important}
+.app-shell.z2-app-shell .z2-limit strong{font-size:10px!important;line-height:1.25!important}
+.app-shell.z2-app-shell .z2-limit span{font-size:9px!important}
+.app-shell.z2-app-shell .z2-card-footer{
+  flex:0 0 auto!important;gap:7px!important;margin-top:7px!important;padding-top:7px!important;
+}
+.app-shell.z2-app-shell .z2-card-footer>span{font-size:9px!important}
+.app-shell.z2-app-shell .z2-card-footer button{min-width:88px!important;height:29px!important;min-height:29px!important;font-size:9px!important;border-radius:9px!important}
+
+/* Screen 2 — order detail, full-height phone sheet. */
+.order-detail-backdrop{padding:0!important;background:#020b14!important}
+.order-detail-backdrop .zenvex-order-detail.order-chat-first{
+  width:min(100%,430px)!important;max-width:430px!important;height:100dvh!important;max-height:100dvh!important;
+  padding:0 13px calc(96px + env(safe-area-inset-bottom))!important;border:0!important;border-radius:0!important;
+  background:radial-gradient(ellipse 110% 24% at 50% 0%,rgba(0,105,173,.2),transparent 75%),#020b14!important;
+}
+.order-detail-backdrop .order-chat-topbar{min-height:65px!important;border-bottom:1px solid #17354a!important}
+.order-detail-backdrop .order-detail-summary{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;
+  margin:14px 0!important;padding:13px!important;border:1px solid #244358!important;border-radius:15px!important;
+  background:linear-gradient(145deg,#102330,#091620)!important;
+}
+.order-detail-backdrop .order-detail-summary>div{display:flex!important;flex-direction:column!important;gap:5px!important;min-width:0!important}
+.order-detail-backdrop .order-detail-summary small{color:#91a5b6!important;font-size:9px!important}
+.order-detail-backdrop .order-detail-summary b{font-size:12px!important;overflow-wrap:anywhere!important}
+.order-detail-backdrop .order-detail-participants,
+.order-detail-backdrop .order-detail-timeline{border-color:#203d50!important;border-radius:13px!important;background:#0a1924!important}
+.order-detail-backdrop .order-detail-actions{gap:7px!important}
+.order-detail-backdrop .order-detail-actions button{min-height:42px!important;border-radius:11px!important;font-size:12px!important}
+.order-detail-backdrop .order-detail-chat{min-height:160px!important;margin-top:9px!important}
+
+/* Screen 3 — wallet: balance, two actions, compact ledger history. */
+.app-shell.z2-app-shell .zenvex-wallet-page{padding-top:18px!important}
+.app-shell.z2-app-shell .zenvex-wallet-page .wallet-page-heading{margin:0 0 13px!important}
+.app-shell.z2-app-shell .zenvex-wallet-page .wallet-page-heading h1{font-size:28px!important}
+.app-shell.z2-app-shell .zenvex-wallet-balance{
+  padding:15px!important;border:1px solid #25465b!important;border-radius:17px!important;
+  background:radial-gradient(ellipse at 92% 0%,rgba(0,170,215,.15),transparent 45%),linear-gradient(145deg,#102735,#091722)!important;
+}
+.app-shell.z2-app-shell .wallet-balance-heading{font-size:11px!important;color:#9bb2c5!important}
+.app-shell.z2-app-shell .zenvex-wallet-balance>strong{font-size:25px!important;line-height:1.12!important}
+.app-shell.z2-app-shell .wallet-primary-actions{gap:8px!important;margin:12px 0!important}
+.app-shell.z2-app-shell .wallet-primary{min-height:38px!important;border-radius:10px!important;font-size:11px!important}
+.app-shell.z2-app-shell .wallet-balance-breakdown{padding-top:9px!important}
+.app-shell.z2-app-shell .wallet-history-heading{margin:15px 1px 8px!important}
+.app-shell.z2-app-shell .wallet-history-heading>b{font-size:13px!important}
+.app-shell.z2-app-shell .wallet-history-list{border-radius:14px!important}
+.app-shell.z2-app-shell .wallet-history-row{min-height:51px!important;padding:8px 10px!important}
+
+/* Screen 4 — profile: compact identity and three stats, matching reference. */
+.app-shell.z2-app-shell .clean-profile{padding-top:18px!important}
+.app-shell.z2-app-shell .clean-profile .profile-hero{
+  gap:10px!important;padding:12px!important;border-radius:16px!important;
+  background:linear-gradient(145deg,#102735,#091722)!important;
+}
+.app-shell.z2-app-shell .clean-profile .profile-avatar-large{
+  width:48px!important;height:48px!important;flex-basis:48px!important;font-size:19px!important;
+}
+.app-shell.z2-app-shell .clean-profile .profile-identity h1{font-size:20px!important}
+.app-shell.z2-app-shell .clean-profile .profile-kpi-grid{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important;margin-top:10px!important;
+}
+.app-shell.z2-app-shell .clean-profile .profile-kpi-grid>:nth-child(4){display:none!important}
+.app-shell.z2-app-shell .clean-profile .profile-kpi-grid>div,
+.app-shell.z2-app-shell .clean-profile .profile-kpi-grid>button{
+  min-height:72px!important;padding:9px 7px!important;border-radius:12px!important;
+}
+.app-shell.z2-app-shell .clean-profile .profile-kpi-grid small{font-size:7px!important;letter-spacing:.05em!important}
+.app-shell.z2-app-shell .clean-profile .profile-kpi-grid b{font-size:14px!important}
+.app-shell.z2-app-shell .clean-profile .profile-kpi-grid span{font-size:8px!important;line-height:1.2!important}
+.app-shell.z2-app-shell .clean-profile .clean-section-head{margin:16px 2px 8px!important}
+.app-shell.z2-app-shell .clean-profile .clean-section-head h2{font-size:14px!important}
+.app-shell.z2-app-shell .clean-profile .profile-menu-list{border-radius:14px!important}
+.app-shell.z2-app-shell .clean-profile .profile-menu-list>button{min-height:49px!important;padding:7px 10px!important}
+.app-shell.z2-app-shell .clean-profile .profile-menu-list b{font-size:11px!important}
+.app-shell.z2-app-shell .clean-profile .profile-menu-list small{font-size:9px!important}
+@media(max-width:380px){
+ .app-shell.z2-app-shell{padding-right:10px!important;padding-left:10px!important}
+ .app-shell.z2-app-shell .z2-filter input,.app-shell.z2-app-shell .z2-filter select{font-size:9px!important}
+ .app-shell.z2-app-shell .z2-maker-info span{font-size:7.5px!important}
+ .app-shell.z2-app-shell .z2-price strong{font-size:16px!important}
+ .app-shell.z2-app-shell .clean-profile .profile-kpi-grid{gap:4px!important}
+ .app-shell.z2-app-shell .clean-profile .profile-kpi-grid>div,.app-shell.z2-app-shell .clean-profile .profile-kpi-grid>button{padding:7px 4px!important}
+}
