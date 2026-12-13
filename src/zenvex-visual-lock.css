@@ -300,3 +300,35 @@ html body #root .app-shell.z2-app-shell .bottom-nav{z-index:200!important}
   html body #root main.app-shell.z2-app-shell .clean-profile .profile-kpi-grid>button,
   html body #root main.app-shell.z2-app-shell .clean-profile .profile-kpi-grid>div{padding:7px 5px!important}
 }
+
+
+/* Pixel pass against the four-phone ZENVEX reference: P2P offer row proportions. */
+html body #root main.app-shell.z2-app-shell .z2-offers{gap:8px!important}
+html body #root main.app-shell.z2-app-shell .z2-offer-card{
+  min-height:0!important;padding:9px 10px 8px!important;border-radius:14px!important;
+}
+html body #root main.app-shell.z2-app-shell .z2-offer-top{
+  min-height:31px!important;align-items:center!important;gap:6px!important;
+}
+html body #root main.app-shell.z2-app-shell .z2-avatar{
+  width:30px!important;height:30px!important;flex-basis:30px!important;font-size:12px!important;
+}
+html body #root main.app-shell.z2-app-shell .z2-maker-info strong{font-size:11.5px!important}
+html body #root main.app-shell.z2-app-shell .z2-maker-info span{font-size:8px!important}
+html body #root main.app-shell.z2-app-shell .z2-price{min-width:70px!important;gap:1px!important}
+html body #root main.app-shell.z2-app-shell .z2-price strong{font-size:19px!important}
+html body #root main.app-shell.z2-app-shell .z2-limit{margin:4px 0 0!important;gap:0!important}
+html body #root main.app-shell.z2-app-shell .z2-limit strong{font-size:10px!important;line-height:1.2!important}
+html body #root main.app-shell.z2-app-shell .z2-card-footer{
+  margin:4px 0 0!important;padding:0!important;border:0!important;gap:6px!important;
+}
+html body #root main.app-shell.z2-app-shell .z2-card-footer>span{
+  max-width:calc(100% - 96px)!important;font-size:9px!important;line-height:1.15!important;
+}
+html body #root main.app-shell.z2-app-shell .z2-card-footer button{
+  min-width:88px!important;height:29px!important;min-height:29px!important;padding:0 8px!important;
+  border-radius:9px!important;font-size:9px!important;
+}
+html body #root main.app-shell.z2-app-shell .bottom-nav{
+  border-radius:26px 26px 26px 26px!important;
+}
