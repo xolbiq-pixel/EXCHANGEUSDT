@@ -28,15 +28,14 @@ type Props = {
   marketSort: 'price' | 'orders'
   setMarketSort: (value: 'price' | 'orders') => void
   marketLoading: boolean
-  onCreateOrder: (offer: any) => void
+  onCreateOrder: (offer: Offer) => void
   onVerified: () => void
 }
 
 const rub = (value: number) => value.toLocaleString('ru-RU', { maximumFractionDigits: 0 })
 const usdt = (value: number) => value.toLocaleString('ru-RU', { maximumFractionDigits: 2 })
 
-// Static visual reference for the staging bot only. These rows are illustrative,
-// do not represent live offers, and cannot create orders.
+// Visual fallback only. It is never submitted as a real offer or used to create an order.
 const previewOffers: Offer[] = [
   { id: -1, owner_name: 'AlphaTrade', owner_total_orders: 126, owner_completion_rate: 99.7, owner_rating: 4.98, side: 'sell', price: '92.50', min_amount: '108.108108', max_amount: '540.540541', available_amount: '540.540541', payment_methods: ['Перевод по реквизитам'], verified_maker: true },
   { id: -2, owner_name: 'ZenvexUser', owner_total_orders: 84, owner_completion_rate: 99.2, owner_rating: 4.96, side: 'sell', price: '92.60', min_amount: '108.099352', max_amount: '324.082073', available_amount: '324.082073', payment_methods: ['Перевод по реквизитам'], verified_maker: true },
@@ -44,14 +43,15 @@ const previewOffers: Offer[] = [
 ]
 
 export default function P2PReferenceScreen({
-  marketSide, setMarketSide, marketAmountFilter, setMarketAmountFilter,
+  offers, marketSide, setMarketSide, marketAmountFilter, setMarketAmountFilter,
   marketPaymentFilter, setMarketPaymentFilter, marketSort, setMarketSort,
-  onVerified
+  marketLoading, onCreateOrder, onVerified
 }: Props) {
-  const visibleOffers = previewOffers.map(offer => ({
-    ...offer,
-    side: marketSide === 'sell' ? 'sell' as const : 'buy' as const
-  }))
+  const hasLiveOffers = offers.length > 0
+  const sourceOffers = hasLiveOffers ? offers : previewOffers
+  const visibleOffers = sourceOffers
+    .filter(offer => marketSide === 'all' || (marketSide === 'sell' ? offer.side === 'sell' : offer.side === 'buy'))
+    .map(offer => hasLiveOffers ? offer : ({ ...offer, side: marketSide === 'buy' ? 'buy' as const : 'sell' as const }))
 
   return <section className="z2-market-screen">
     <div className="z2-heading">
@@ -85,13 +85,13 @@ export default function P2PReferenceScreen({
     </div>
 
     <div className="z2-offers">
-      {visibleOffers.map(offer => <article className="z2-offer-card" key={offer.id}>
+      {marketLoading ? <div className="z2-empty-offers">Загружаем объявления…</div> : visibleOffers.length === 0 ? <div className="z2-empty-offers">Объявлений по этим условиям пока нет</div> : visibleOffers.map(offer => <article className="z2-offer-card" key={offer.id}>
         <div className="z2-offer-top">
           <div className="z2-maker">
             <div className="z2-avatar">{offer.owner_name.slice(0, 1).toUpperCase()}</div>
             <div className="z2-maker-info">
               <strong>{offer.owner_name}</strong>
-              <span><b>★</b> {Number(offer.owner_rating).toFixed(2)} <i>·</i> {offer.owner_total_orders} сделок <i>·</i> {offer.owner_completion_rate}% выполнено</span>
+              <span><b>★</b> {Number(offer.owner_rating || 0).toFixed(2)} <i>·</i> {offer.owner_total_orders || 0} сделок <i>·</i> {Number(offer.owner_completion_rate || 0).toLocaleString('ru-RU')}% выполнено</span>
             </div>
             {offer.verified_maker && <button className="z2-verified" type="button" onClick={onVerified} aria-label="Проверенный мейкер"><BadgeCheck size={25}/></button>}
           </div>
@@ -107,8 +107,8 @@ export default function P2PReferenceScreen({
         </div>
 
         <div className="z2-card-footer">
-          <span>Оплата: Перевод по реквизитам</span>
-          <button type="button" disabled>Купить USDT</button>
+          <span>Оплата: {(offer.payment_methods || []).join(', ') || 'Способ оплаты не указан'}</span>
+          <button type="button" disabled={!hasLiveOffers} onClick={() => hasLiveOffers && onCreateOrder(offer)}>{offer.side === 'sell' ? 'Купить USDT' : 'Продать USDT'}</button>
         </div>
       </article>)}
     </div>
