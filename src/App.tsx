@@ -640,7 +640,7 @@ function App() {
     })
   }
   const visibleOffers = offers.filter(o=>(marketSide==='all'||(marketSide==='sell'?o.side==='sell':o.side==='buy')) && (marketPaymentFilter==='all'||(o.payment_methods||[]).some(method=>method.toLocaleLowerCase('ru').includes(marketPaymentFilter))) && (!marketSearch.trim() || matchesOfferSearch(o,marketSearch)) && (!marketAmountFilter||Number(o.min_amount)*Number(o.price)<=Number(marketAmountFilter.replace(',','.'))&&Number(o.max_amount)*Number(o.price)>=Number(marketAmountFilter.replace(',','.')))).sort((a,b)=>marketSort==='price'?(marketSide==='sell'?Number(a.price)-Number(b.price):Number(b.price)-Number(a.price)):Number(b.owner_total_orders||0)-Number(a.owner_total_orders||0))
-    void [Plus, setMarketSearch, myOffers, offerComposerOpen, offerManagerTab, publishOffer, editOffer, openNewOffer, cancelOfferEdit, deleteOffer]
+    void [Plus, setMarketSearch, setOwnTurnoverOpen, myOffers, offerComposerOpen, offerManagerTab, publishOffer, editOffer, openNewOffer, cancelOfferEdit, deleteOffer]
   const renderMarket = () => <P2PReferenceScreen
     offers={visibleOffers}
     marketSide={marketSide}
