@@ -1236,10 +1236,11 @@ async function route(req, res) {
     }
     if (req.method === 'GET' && req.url === '/api/profile/stats') {
       const result = await pool.query(
-        `SELECT COALESCE(SUM(amount*price),0)::numeric(24,2) AS turnover_rub,
-                COALESCE(SUM(amount),0)::numeric(24,4) AS turnover_usdt,
-                COUNT(*) FILTER (WHERE status='completed')::int AS completed_orders
-         FROM ex24_orders WHERE status='completed' AND (buyer_id=$1 OR seller_id=$1)`,
+        `SELECT COALESCE(SUM(amount*price) FILTER (WHERE status='completed'),0)::numeric(24,2) AS turnover_rub,
+                COALESCE(SUM(amount) FILTER (WHERE status='completed'),0)::numeric(24,4) AS turnover_usdt,
+                COUNT(*) FILTER (WHERE status='completed')::int AS completed_orders,
+                COUNT(*)::int AS total_orders
+         FROM ex24_orders WHERE buyer_id=$1 OR seller_id=$1`,
         [user.id]
       )
       const referrals = await pool.query("SELECT COUNT(*)::int AS invited,COUNT(*) FILTER (WHERE activity.has_offer AND activity.turnover_rub>0)::int AS active FROM ex24_users u LEFT JOIN LATERAL (SELECT EXISTS(SELECT 1 FROM ex24_offers o WHERE o.owner_id=u.telegram_id AND o.deleted_at IS NULL) AS has_offer,COALESCE((SELECT SUM(ord.amount*ord.price) FROM ex24_orders ord WHERE ord.status='completed' AND (ord.buyer_id=u.telegram_id OR ord.seller_id=u.telegram_id)),0)::numeric(24,2) AS turnover_rub) activity ON true WHERE u.referred_by=$1",[user.id])
@@ -1248,7 +1249,8 @@ async function route(req, res) {
       const level = levelResult.rows[0]?.level_override || (turnover > 10000000 ? 'VIP' : turnover >= 5000000 ? 'Эксперт' : turnover >= 1000000 ? 'Опытный' : 'Новичок')
       const rating = await pool.query('SELECT COALESCE(AVG(score),0)::numeric(3,2) AS average, COUNT(*)::int AS count FROM ex24_order_ratings WHERE rated_user_id=$1 AND deleted_at IS NULL',[user.id])
       const activeReferrals=Number(referrals.rows[0]?.active||0)
-      return send(res,200,{ok:true,turnover_rub:turnover,turnover_usdt:Number(result.rows[0]?.turnover_usdt||0),completed_orders:result.rows[0]?.completed_orders||0,referrals:Number(referrals.rows[0]?.invited||0),active_referrals:activeReferrals,level,role:levelResult.rows[0]?.role||user.role,verified_maker:activeReferrals>=25||!!levelResult.rows[0]?.verified_maker_override,rating_average:Number(rating.rows[0]?.average||0),rating_count:rating.rows[0]?.count||0})
+      const completedOrders=Number(result.rows[0]?.completed_orders||0), totalOrders=Number(result.rows[0]?.total_orders||0)
+      return send(res,200,{ok:true,turnover_rub:turnover,turnover_usdt:Number(result.rows[0]?.turnover_usdt||0),completed_orders:completedOrders,total_orders:totalOrders,completion_rate:totalOrders?Math.round(completedOrders*1000/totalOrders)/10:0,referrals:Number(referrals.rows[0]?.invited||0),active_referrals:activeReferrals,level,role:levelResult.rows[0]?.role||user.role,verified_maker:activeReferrals>=25||!!levelResult.rows[0]?.verified_maker_override,rating_average:Number(rating.rows[0]?.average||0),rating_count:rating.rows[0]?.count||0})
     }
     if (req.method === 'GET' && req.url === '/api/referrals') {
       const result = await pool.query(
