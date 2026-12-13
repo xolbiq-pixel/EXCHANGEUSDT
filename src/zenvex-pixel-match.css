@@ -323,3 +323,32 @@ html body #root .app-shell .bybit-market .zenvex-offer-footer>button{
  html body #root .app-shell .bybit-market .zenvex-admin-line{margin-left:43px!important}
  html body #root .app-shell .bybit-market .zenvex-offer-footer>button{min-width:100px!important;padding-inline:10px!important}
 }
+
+
+/* Final P2P mobile calibration — overrides legacy global form/card rules */
+html body #root .app-shell.z2-app-shell .z2-heading{margin-bottom:13px!important}
+html body #root .app-shell.z2-app-shell .z2-heading h1{font-size:32px!important;line-height:1.04!important;margin:0 0 2px!important}
+html body #root .app-shell.z2-app-shell .z2-heading p{font-size:13px!important;line-height:1.25!important;margin:4px 0 0!important;letter-spacing:0!important}
+html body #root .app-shell.z2-app-shell .z2-side-switch{height:68px!important;margin-bottom:12px!important}
+html body #root .app-shell.z2-app-shell .z2-filters{grid-template-columns:minmax(0,.82fr) minmax(0,1.42fr) minmax(0,1.08fr)!important;gap:7px!important;margin-bottom:14px!important}
+html body #root .app-shell.z2-app-shell .z2-filter{height:47px!important;min-width:0!important;padding:0 8px!important;gap:3px!important}
+html body #root .app-shell.z2-app-shell .z2-filter input,
+html body #root .app-shell.z2-app-shell .z2-filter select{display:block!important;min-width:0!important;width:100%!important;padding:0 13px 0 3px!important;font:600 10px/1.2 Arial,sans-serif!important;letter-spacing:0!important;text-overflow:clip!important;overflow:hidden!important}
+html body #root .app-shell.z2-app-shell .z2-filter>svg{flex:0 0 12px!important;width:12px!important;height:12px!important}
+html body #root .app-shell.z2-app-shell .z2-offer-card{min-height:178px!important;padding:12px 12px 10px!important;border-radius:20px!important}
+html body #root .app-shell.z2-app-shell .z2-maker-info strong{font-size:13px!important}
+html body #root .app-shell.z2-app-shell .z2-maker-info span{font-size:9px!important;letter-spacing:0!important}
+html body #root .app-shell.z2-app-shell .z2-verified{flex-basis:26px!important;width:26px!important;height:26px!important;color:#159cff!important;filter:drop-shadow(0 0 6px #168fffaa)!important}
+html body #root .app-shell.z2-app-shell .z2-price{min-width:76px!important}
+html body #root .app-shell.z2-app-shell .z2-price strong{font-size:23px!important}
+html body #root .app-shell.z2-app-shell .z2-limit{margin-top:8px!important}
+html body #root .app-shell.z2-app-shell .z2-card-footer{padding-top:8px!important}
+html body #root .app-shell.z2-app-shell .z2-card-footer>span{font-size:10px!important}
+html body #root .app-shell.z2-app-shell .z2-card-footer button{height:36px!important;min-height:36px!important;font-size:11px!important}
+@media(max-width:390px){
+ html body #root .app-shell.z2-app-shell .z2-filters{grid-template-columns:minmax(0,.82fr) minmax(0,1.45fr) minmax(0,1.1fr)!important;gap:6px!important}
+ html body #root .app-shell.z2-app-shell .z2-filter{padding:0 7px!important}
+ html body #root .app-shell.z2-app-shell .z2-filter input,
+ html body #root .app-shell.z2-app-shell .z2-filter select{font-size:9.5px!important;padding-right:11px!important}
+ html body #root .app-shell.z2-app-shell .z2-maker-info span{font-size:8px!important}
+}
