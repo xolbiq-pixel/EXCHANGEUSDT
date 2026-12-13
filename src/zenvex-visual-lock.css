@@ -135,3 +135,168 @@ html body #root .app-shell.z2-app-shell .z2-card-footer button{
   .app-shell.z2-app-shell .clean-profile .profile-kpi-grid>button,
   .app-shell.z2-app-shell .clean-profile .profile-kpi-grid>div{padding:7px 5px!important}
 }
+
+
+/* Final reference lock: compact four-screen proportions and usable live offers. */
+html body #root main.app-shell.z2-app-shell .z2-market-screen{
+  padding:16px 0 22px!important;
+}
+html body #root main.app-shell.z2-app-shell .z2-heading{margin:0 0 13px!important}
+html body #root main.app-shell.z2-app-shell .z2-heading h1{
+  font-size:32px!important;line-height:1.04!important;letter-spacing:-.045em!important;
+}
+html body #root main.app-shell.z2-app-shell .z2-heading p{
+  margin:5px 0 0!important;font-size:13px!important;line-height:1.25!important;
+}
+html body #root main.app-shell.z2-app-shell .z2-side-switch{
+  height:66px!important;min-height:66px!important;margin:0 0 11px!important;
+  border-radius:25px!important;
+}
+html body #root main.app-shell.z2-app-shell .z2-side-switch button{
+  font-size:14px!important;font-weight:800!important;
+}
+html body #root main.app-shell.z2-app-shell .z2-filters{
+  grid-template-columns:minmax(0,.82fr) minmax(0,1.42fr) minmax(0,1.08fr)!important;
+  gap:7px!important;margin:0 0 13px!important;
+}
+html body #root main.app-shell.z2-app-shell .z2-filter{
+  height:46px!important;min-height:46px!important;padding:0 9px!important;border-radius:24px!important;
+}
+html body #root main.app-shell.z2-app-shell .z2-filter input,
+html body #root main.app-shell.z2-app-shell .z2-filter select{
+  min-width:0!important;width:100%!important;font:600 10px/1.2 Arial,sans-serif!important;
+  padding:0 12px 0 2px!important;text-overflow:ellipsis!important;
+}
+html body #root main.app-shell.z2-app-shell .z2-offers{
+  display:flex!important;flex-direction:column!important;gap:8px!important;
+}
+html body #root main.app-shell.z2-app-shell .z2-offers .z2-offer-card{
+  display:flex!important;flex:0 0 auto!important;flex-direction:column!important;
+  width:100%!important;min-height:0!important;height:auto!important;max-height:none!important;
+  padding:10px 11px 9px!important;gap:0!important;overflow:hidden!important;
+  border:1px solid #29465d!important;border-radius:16px!important;
+  background:linear-gradient(145deg,#102635 0%,#091925 100%)!important;
+  box-shadow:0 5px 14px #0004,inset 0 1px #ffffff08!important;
+}
+html body #root main.app-shell.z2-app-shell .z2-offer-top{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  min-height:34px!important;margin:0!important;gap:7px!important;
+}
+html body #root main.app-shell.z2-app-shell .z2-maker{display:flex!important;align-items:center!important;gap:7px!important;min-width:0!important}
+html body #root main.app-shell.z2-app-shell .z2-avatar{
+  width:31px!important;height:31px!important;flex:0 0 31px!important;font-size:13px!important;
+}
+html body #root main.app-shell.z2-app-shell .z2-maker-info{display:flex!important;flex-direction:column!important;gap:2px!important;min-width:0!important}
+html body #root main.app-shell.z2-app-shell .z2-maker-info strong{font-size:12px!important;line-height:1.15!important}
+html body #root main.app-shell.z2-app-shell .z2-maker-info span{
+  font-size:8px!important;line-height:1.2!important;white-space:nowrap!important;
+}
+html body #root main.app-shell.z2-app-shell .z2-verified{
+  display:grid!important;place-items:center!important;width:21px!important;height:21px!important;
+  flex:0 0 21px!important;margin-left:1px!important;color:#159cff!important;
+  filter:drop-shadow(0 0 5px #168fff99)!important;
+}
+html body #root main.app-shell.z2-app-shell .z2-price{
+  display:flex!important;flex:0 0 auto!important;flex-direction:column!important;
+  align-items:flex-end!important;gap:2px!important;min-width:72px!important;
+}
+html body #root main.app-shell.z2-app-shell .z2-price span{
+  font-size:7px!important;letter-spacing:.08em!important;
+}
+html body #root main.app-shell.z2-app-shell .z2-price strong{
+  font-size:20px!important;line-height:1.05!important;white-space:nowrap!important;
+}
+html body #root main.app-shell.z2-app-shell .z2-limit{
+  display:flex!important;flex-direction:column!important;gap:1px!important;
+  min-height:0!important;margin:6px 0 0!important;
+}
+html body #root main.app-shell.z2-app-shell .z2-limit strong{font-size:11px!important;line-height:1.25!important}
+html body #root main.app-shell.z2-app-shell .z2-limit span{font-size:9px!important;line-height:1.2!important}
+html body #root main.app-shell.z2-app-shell .z2-card-footer{
+  display:flex!important;flex:0 0 auto!important;align-items:center!important;
+  justify-content:space-between!important;gap:8px!important;margin:7px 0 0!important;
+  padding:7px 0 0!important;border-top:1px solid #20394c!important;
+}
+html body #root main.app-shell.z2-app-shell .z2-card-footer>span{
+  min-width:0!important;font-size:9px!important;line-height:1.2!important;
+}
+html body #root main.app-shell.z2-app-shell .z2-card-footer button{
+  flex:0 0 auto!important;min-width:91px!important;width:auto!important;height:32px!important;
+  min-height:32px!important;padding:0 10px!important;border-radius:9px!important;
+  font-size:10px!important;font-weight:850!important;
+}
+html body #root main.app-shell.z2-app-shell .z2-empty-offers{
+  display:grid!important;place-items:center!important;min-height:96px!important;padding:18px!important;
+  border:1px dashed #315d7b!important;border-radius:16px!important;
+  background:#0b1e2c!important;color:#a8bed0!important;text-align:center!important;font-size:12px!important;
+}
+
+/* Wallet and profile stay on the same narrow, centered reference frame. */
+html body #root main.app-shell.z2-app-shell .zenvex-wallet-page{padding-top:17px!important}
+html body #root main.app-shell.z2-app-shell .zenvex-wallet-page .wallet-page-heading{margin:0 0 12px!important}
+html body #root main.app-shell.z2-app-shell .zenvex-wallet-page .wallet-page-heading h1{font-size:25px!important}
+html body #root main.app-shell.z2-app-shell .zenvex-wallet-balance{
+  padding:13px!important;border:1px solid #294d67!important;border-radius:15px!important;
+  background:radial-gradient(ellipse at 88% 0%,#087eaa55,transparent 45%),linear-gradient(145deg,#102b3c,#091a27)!important;
+}
+html body #root main.app-shell.z2-app-shell .zenvex-wallet-balance>strong{font-size:23px!important}
+html body #root main.app-shell.z2-app-shell .wallet-primary-actions{gap:7px!important;margin:10px 0!important}
+html body #root main.app-shell.z2-app-shell .wallet-primary{min-height:35px!important;font-size:10px!important}
+html body #root main.app-shell.z2-app-shell .wallet-balance-breakdown{padding-top:8px!important}
+html body #root main.app-shell.z2-app-shell .wallet-history-heading{margin:13px 1px 7px!important}
+html body #root main.app-shell.z2-app-shell .wallet-history-list{border:1px solid #203d50!important;border-radius:13px!important}
+html body #root main.app-shell.z2-app-shell .wallet-history-row{min-height:48px!important;padding:7px 9px!important}
+
+html body #root main.app-shell.z2-app-shell .clean-profile{padding-top:16px!important}
+html body #root main.app-shell.z2-app-shell .clean-profile>.profile-reference-heading{margin:0 0 10px!important}
+html body #root main.app-shell.z2-app-shell .clean-profile>.profile-reference-heading h1{
+  font-size:25px!important;line-height:1.1!important;
+}
+html body #root main.app-shell.z2-app-shell .clean-profile .profile-hero{
+  min-height:0!important;padding:10px!important;gap:9px!important;border-radius:15px!important;
+  border:1px solid #294d67!important;background:linear-gradient(145deg,#102635,#091925)!important;
+}
+html body #root main.app-shell.z2-app-shell .clean-profile .profile-avatar-large{
+  width:49px!important;height:49px!important;flex:0 0 49px!important;border-radius:13px!important;
+}
+html body #root main.app-shell.z2-app-shell .clean-profile .profile-identity>.section-kicker{
+  font-size:9px!important;letter-spacing:.13em!important;
+}
+html body #root main.app-shell.z2-app-shell .clean-profile .profile-identity h1{font-size:19px!important}
+html body #root main.app-shell.z2-app-shell .clean-profile .profile-user-id{font-size:8px!important}
+html body #root main.app-shell.z2-app-shell .clean-profile .uid-copy-button{height:25px!important;min-height:25px!important}
+html body #root main.app-shell.z2-app-shell .clean-profile .profile-kpi-grid{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:6px!important;margin:9px 0 12px!important;
+}
+html body #root main.app-shell.z2-app-shell .clean-profile .profile-kpi-grid>button,
+html body #root main.app-shell.z2-app-shell .clean-profile .profile-kpi-grid>div{
+  min-height:78px!important;padding:8px 7px!important;border-radius:11px!important;
+}
+html body #root main.app-shell.z2-app-shell .clean-profile .profile-kpi-grid small{font-size:7px!important}
+html body #root main.app-shell.z2-app-shell .clean-profile .profile-kpi-grid b{margin:12px 0 4px!important;font-size:13px!important}
+html body #root main.app-shell.z2-app-shell .clean-profile .profile-kpi-grid span{font-size:7px!important}
+html body #root main.app-shell.z2-app-shell .clean-profile .clean-section-head{
+  margin:12px 1px 7px!important;padding:10px 11px!important;border-radius:12px!important;
+}
+html body #root main.app-shell.z2-app-shell .clean-profile .clean-section-head h2{font-size:12px!important}
+html body #root main.app-shell.z2-app-shell .clean-profile .profile-menu-list>button{
+  min-height:46px!important;padding:7px 9px!important;
+}
+html body #root main.app-shell.z2-app-shell .clean-profile .profile-menu-icon{
+  width:28px!important;height:28px!important;border-radius:9px!important;
+}
+html body #root main.app-shell.z2-app-shell .clean-profile .profile-menu-list b{font-size:10px!important}
+html body #root main.app-shell.z2-app-shell .clean-profile .profile-menu-list small{font-size:8px!important}
+
+/* Keep the persistent five-item navigation visible on the order-detail screen. */
+html body #root .app-shell.z2-app-shell .bottom-nav{z-index:200!important}
+@media(max-width:390px){
+  html body #root main.app-shell.z2-app-shell .z2-filters{gap:6px!important}
+  html body #root main.app-shell.z2-app-shell .z2-maker-info span{font-size:7.5px!important}
+  html body #root main.app-shell.z2-app-shell .z2-price strong{font-size:19px!important}
+  html body #root main.app-shell.z2-app-shell .z2-card-footer button{min-width:84px!important}
+  html body #root main.app-shell.z2-app-shell .clean-profile .profile-kpi-grid{gap:4px!important}
+  html body #root main.app-shell.z2-app-shell .clean-profile .profile-kpi-grid>button,
+  html body #root main.app-shell.z2-app-shell .clean-profile .profile-kpi-grid>div{padding:7px 5px!important}
+}
