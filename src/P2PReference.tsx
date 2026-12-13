@@ -1,4 +1,4 @@
-import { ChevronDown, ShieldCheck } from 'lucide-react'
+import { BadgeCheck, ChevronDown } from 'lucide-react'
 import './zenvex-rebuild.css'
 
 type Offer = {
@@ -80,7 +80,7 @@ export default function P2PReferenceScreen({
               <strong>{offer.owner_name || 'Участник ZENVEX'}</strong>
               <span><b>★</b> {Number(offer.owner_rating || 0) > 0 ? Number(offer.owner_rating).toFixed(2) : '—'} <i>·</i> {offer.owner_total_orders || 0} сделок <i>·</i> {offer.owner_completion_rate || 0}% выполнено</span>
             </div>
-            {offer.verified_maker && <button className="z2-verified" type="button" onClick={onVerified} aria-label="Проверенный мейкер"><ShieldCheck size={23}/></button>}
+            {offer.verified_maker && <button className="z2-verified" type="button" onClick={onVerified} aria-label="Проверенный мейкер"><BadgeCheck size={25}/></button>}
           </div>
           <div className="z2-price">
             <span>ZENVEX / P2P</span>
