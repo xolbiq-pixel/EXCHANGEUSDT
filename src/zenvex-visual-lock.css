@@ -1,0 +1,78 @@
+/* Final visual lock for the staging P2P reference screen.
+   This intentionally overrides the older pixel-match min-height rule. */
+html body #root .app-shell.z2-app-shell .z2-market-screen{
+  padding-top:17px!important;
+}
+html body #root .app-shell.z2-app-shell .z2-offers{
+  display:flex!important;flex-direction:column!important;gap:8px!important;
+}
+html body #root .app-shell.z2-app-shell .z2-offer-card{
+  display:flex!important;flex:0 0 auto!important;flex-direction:column!important;
+  min-height:0!important;height:auto!important;max-height:none!important;
+  padding:9px 10px 8px!important;border-radius:14px!important;
+  background:linear-gradient(145deg,#102331 0%,#091925 100%)!important;
+  border:1px solid #29465d!important;
+  box-shadow:0 5px 14px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.035)!important;
+  gap:0!important;
+}
+html body #root .app-shell.z2-app-shell .z2-offer-top{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:6px!important;margin:0!important;min-height:30px!important;
+}
+html body #root .app-shell.z2-app-shell .z2-maker{gap:7px!important;min-width:0!important}
+html body #root .app-shell.z2-app-shell .z2-avatar{
+  width:29px!important;height:29px!important;flex:0 0 29px!important;font-size:12px!important;
+}
+html body #root .app-shell.z2-app-shell .z2-maker-info{gap:2px!important;min-width:0!important}
+html body #root .app-shell.z2-app-shell .z2-maker-info strong{
+  font-size:11px!important;line-height:1.1!important;
+}
+html body #root .app-shell.z2-app-shell .z2-maker-info span{
+  font-size:8px!important;line-height:1.2!important;letter-spacing:0!important;
+}
+html body #root .app-shell.z2-app-shell .z2-maker-info span b{font-size:11px!important}
+html body #root .app-shell.z2-app-shell .z2-verified{
+  width:19px!important;height:19px!important;flex:0 0 19px!important;margin-left:0!important;
+}
+html body #root .app-shell.z2-app-shell .z2-verified svg{width:18px!important;height:18px!important}
+html body #root .app-shell.z2-app-shell .z2-price{
+  min-width:61px!important;gap:2px!important;align-items:flex-end!important;
+}
+html body #root .app-shell.z2-app-shell .z2-price span{
+  font-size:7px!important;letter-spacing:.08em!important;
+}
+html body #root .app-shell.z2-app-shell .z2-price strong{
+  font-size:17px!important;line-height:1.1!important;
+}
+html body #root .app-shell.z2-app-shell .z2-limit{
+  display:flex!important;flex-direction:column!important;gap:1px!important;
+  margin:5px 0 0!important;min-height:0!important;
+}
+html body #root .app-shell.z2-app-shell .z2-limit strong{
+  font-size:10px!important;line-height:1.25!important;
+}
+html body #root .app-shell.z2-app-shell .z2-limit span{
+  font-size:9px!important;line-height:1.2!important;
+}
+html body #root .app-shell.z2-app-shell .z2-card-footer{
+  display:flex!important;flex:0 0 auto!important;align-items:center!important;
+  justify-content:space-between!important;gap:7px!important;
+  margin:6px 0 0!important;padding:6px 0 0!important;
+  border-top:1px solid #20394c!important;
+}
+html body #root .app-shell.z2-app-shell .z2-card-footer>span{
+  font-size:9px!important;line-height:1.2!important;
+}
+html body #root .app-shell.z2-app-shell .z2-card-footer button{
+  min-width:88px!important;width:auto!important;height:29px!important;min-height:29px!important;
+  padding:0 9px!important;border-radius:9px!important;font-size:9px!important;
+  opacity:1!important;cursor:default!important;
+}
+@media(max-width:390px){
+  html body #root .app-shell.z2-app-shell .z2-offer-card{padding:8px 9px 7px!important}
+  html body #root .app-shell.z2-app-shell .z2-maker-info span{font-size:7.5px!important}
+  html body #root .app-shell.z2-app-shell .z2-price strong{font-size:16px!important}
+  html body #root .app-shell.z2-app-shell .z2-card-footer button{
+    min-width:82px!important;height:27px!important;min-height:27px!important;font-size:8.5px!important;
+  }
+}
