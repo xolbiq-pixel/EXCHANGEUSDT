@@ -50,7 +50,7 @@ export default function P2PReferenceScreen({
   const hasLiveOffers = offers.length > 0
   const sourceOffers = hasLiveOffers ? offers : previewOffers
   const visibleOffers = sourceOffers
-    .filter(offer => marketSide === 'all' || (marketSide === 'sell' ? offer.side === 'sell' : offer.side === 'buy'))
+    .filter(offer => !hasLiveOffers || marketSide === 'all' || (marketSide === 'sell' ? offer.side === 'sell' : offer.side === 'buy'))
     .map(offer => hasLiveOffers ? offer : ({ ...offer, side: marketSide === 'buy' ? 'buy' as const : 'sell' as const }))
 
   return <section className="z2-market-screen">
