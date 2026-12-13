@@ -124,3 +124,102 @@ html,body,#root{background:var(--zx-bg)!important;color:var(--zx-text)!important
  .bybit-market .bybit-market-filters label{padding:0 7px!important}
  .bybit-market .bybit-market-filters .market-input{font-size:9px!important}
 }
+
+/* Reference-driven P2P offer card: explicit two-column header, limit row and footer. */
+.bybit-market .bybit-maker-card.zenvex-maker-card{
+ box-sizing:border-box!important;display:flex!important;flex-direction:column!important;
+ width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
+ flex:none!important;align-self:stretch!important;position:relative!important;
+ margin:0!important;padding:12px!important;gap:0!important;overflow:hidden!important;
+ border:1px solid #29465d!important;border-radius:17px!important;
+ background:linear-gradient(145deg,#102331 0%,#091722 100%)!important;
+ box-shadow:0 4px 14px rgba(0,0,0,.16)!important;
+}
+.bybit-market .zenvex-offer-top{
+ box-sizing:border-box!important;display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;
+ align-items:center!important;column-gap:8px!important;width:100%!important;min-height:38px!important;
+}
+.bybit-market .zenvex-offer-top .bybit-maker-identity{
+ display:grid!important;grid-template-columns:34px minmax(0,1fr) 22px!important;
+ align-items:center!important;gap:8px!important;min-width:0!important;width:100%!important;
+}
+.bybit-market .zenvex-offer-top .bybit-maker-avatar{
+ display:flex!important;width:34px!important;height:34px!important;min-width:34px!important;
+ align-items:center!important;justify-content:center!important;border-radius:50%!important;
+ font-size:13px!important;font-weight:700!important;
+}
+.bybit-market .zenvex-offer-top .maker-identity-copy{
+ display:flex!important;flex-direction:column!important;justify-content:center!important;
+ min-width:0!important;gap:3px!important;overflow:hidden!important;
+}
+.bybit-market .zenvex-offer-top .maker-identity-copy b{
+ display:block!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+ font-size:13px!important;line-height:16px!important;font-weight:750!important;color:#f0f5f9!important;
+}
+.bybit-market .zenvex-offer-top .maker-identity-copy small{
+ display:block!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+ font-size:10px!important;line-height:13px!important;color:#91a7ba!important;
+}
+.bybit-market .zenvex-offer-top .maker-identity-copy i{font-style:normal!important;padding:0 2px!important}
+.bybit-market .zenvex-offer-top .verified-maker-icon{
+ position:static!important;inset:auto!important;display:flex!important;align-items:center!important;justify-content:center!important;
+ width:22px!important;height:22px!important;min-width:22px!important;padding:0!important;margin:0!important;
+ background:transparent!important;border:0!important;box-shadow:none!important;
+}
+.bybit-market .zenvex-offer-top .verified-maker-icon svg{width:20px!important;height:20px!important}
+.bybit-market .zenvex-offer-top .staff-badge{position:static!important;grid-column:2/-1!important;justify-self:start!important}
+.bybit-market .zenvex-offer-price{
+ display:flex!important;flex-direction:column!important;align-items:flex-end!important;justify-content:center!important;
+ min-width:72px!important;gap:2px!important;white-space:nowrap!important;
+}
+.bybit-market .zenvex-offer-price small{
+ display:block!important;font-size:8px!important;line-height:10px!important;letter-spacing:.11em!important;
+ color:#47758f!important;font-weight:800!important;
+}
+.bybit-market .zenvex-offer-price b{
+ display:block!important;font-size:20px!important;line-height:23px!important;font-weight:800!important;
+ color:#f4f7fa!important;white-space:nowrap!important;
+}
+.bybit-market .zenvex-offer-limit{
+ display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:2px!important;
+ min-height:0!important;margin:10px 0 0!important;padding:0!important;border:0!important;
+}
+.bybit-market .zenvex-offer-limit b{
+ display:block!important;font-size:12px!important;line-height:16px!important;font-weight:750!important;
+ color:#e4edf4!important;white-space:normal!important;
+}
+.bybit-market .zenvex-offer-limit span{
+ display:block!important;font-size:9px!important;line-height:12px!important;color:#839caf!important;
+}
+.bybit-market .zenvex-offer-footer{
+ box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:space-between!important;
+ gap:8px!important;width:100%!important;min-height:36px!important;margin:10px 0 0!important;padding:8px 0 0!important;
+ border-top:1px solid rgba(47,77,98,.58)!important;
+}
+.bybit-market .zenvex-offer-footer>span{
+ display:block!important;flex:1 1 auto!important;min-width:0!important;overflow:hidden!important;
+ color:#91a7ba!important;font-size:9px!important;line-height:13px!important;white-space:nowrap!important;text-overflow:ellipsis!important;
+}
+.bybit-market .zenvex-offer-footer>button{
+ display:flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;
+ width:auto!important;min-width:98px!important;height:34px!important;min-height:34px!important;
+ margin:0!important;padding:0 12px!important;border:0!important;border-radius:10px!important;
+ background:linear-gradient(110deg,#10c0e2,#079bd0)!important;color:#032235!important;
+ font-size:11px!important;line-height:14px!important;font-weight:800!important;white-space:nowrap!important;
+}
+.bybit-market .zenvex-offer-footer>button svg{display:none!important}
+.bybit-market .zenvex-offer-top~.maker-terms-panel{display:none!important}
+@media(max-width:390px){
+ .bybit-market .bybit-maker-card.zenvex-maker-card{padding:10px!important;border-radius:16px!important}
+ .bybit-market .zenvex-offer-top{grid-template-columns:minmax(0,1fr) auto!important;column-gap:5px!important}
+ .bybit-market .zenvex-offer-top .bybit-maker-identity{grid-template-columns:31px minmax(0,1fr) 20px!important;gap:6px!important}
+ .bybit-market .zenvex-offer-top .bybit-maker-avatar{width:31px!important;height:31px!important;min-width:31px!important}
+ .bybit-market .zenvex-offer-top .maker-identity-copy b{font-size:12px!important}
+ .bybit-market .zenvex-offer-top .maker-identity-copy small{font-size:9px!important}
+ .bybit-market .zenvex-offer-price{min-width:66px!important}
+ .bybit-market .zenvex-offer-price b{font-size:19px!important}
+ .bybit-market .zenvex-offer-limit{margin-top:9px!important}
+ .bybit-market .zenvex-offer-limit b{font-size:11px!important}
+ .bybit-market .zenvex-offer-footer{margin-top:9px!important}
+ .bybit-market .zenvex-offer-footer>button{min-width:92px!important;padding:0 9px!important;font-size:10px!important}
+}
