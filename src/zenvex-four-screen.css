@@ -190,3 +190,17 @@
   position:absolute!important;right:24px!important;top:50%!important;
   transform:translateY(-50%)!important;
 }
+
+/* Demo listings are visual-only when the staging market has no live offers. */
+.app-shell.z2-app-shell .z2-demo-note{
+  margin:0 1px 7px!important;
+  color:#6f91a8!important;
+  font-size:8px!important;
+  line-height:1.2!important;
+  letter-spacing:.075em!important;
+  text-transform:uppercase!important;
+}
+.app-shell.z2-app-shell .z2-offer-card .z2-card-footer button:disabled{
+  opacity:1!important;
+  cursor:default!important;
+}
