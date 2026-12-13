@@ -97,7 +97,7 @@ export default function P2PReferenceScreen({
           </div>
           <div className="z2-price">
             <span>ZENVEX / P2P</span>
-            <strong>{rub(Number(offer.price))},50 ₽</strong>
+            <strong>{Number(offer.price).toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₽</strong>
           </div>
         </div>
 
