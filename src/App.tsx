@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import P2PReferenceScreen from './P2PReference'
 import { ArrowDownToLine, ArrowUpFromLine, ArrowDownUp, ArrowRight, Bell, BookUser, Check, ChevronRight, CircleHelp, ClipboardList, Copy, Headphones, Home, LogOut, Plus, ShieldCheck, Users, Wallet, X } from 'lucide-react'
 
 declare global {
@@ -637,59 +638,20 @@ function App() {
     })
   }
   const visibleOffers = offers.filter(o=>(marketSide==='all'||(marketSide==='sell'?o.side==='sell':o.side==='buy')) && (marketPaymentFilter==='all'||(o.payment_methods||[]).some(method=>method.toLocaleLowerCase('ru').includes(marketPaymentFilter))) && (!marketSearch.trim() || matchesOfferSearch(o,marketSearch)) && (!marketAmountFilter||Number(o.min_amount)*Number(o.price)<=Number(marketAmountFilter.replace(',','.'))&&Number(o.max_amount)*Number(o.price)>=Number(marketAmountFilter.replace(',','.')))).sort((a,b)=>marketSort==='price'?(marketSide==='sell'?Number(a.price)-Number(b.price):Number(b.price)-Number(a.price)):Number(b.owner_total_orders||0)-Number(a.owner_total_orders||0))
-  const renderMarket = () => <section className="page-section bybit-market">
-    <div className="page-heading"><span className="section-kicker">ZENVEX · P2P MARKET</span><h1>P2P</h1><p>ПОКУПКА И ПРОДАЖА USDT ЗА RUB</p></div>
-    {offerManagerTab==='market'&&<>
-
-    <div className="p2p-market-tabs"><button className={marketSide==='sell'?'active':''} onClick={()=>setMarketSide('sell')}>Купить USDT</button><button className={marketSide==='buy'?'active':''} onClick={()=>setMarketSide('buy')}>Продать USDT</button></div>
-    <input className="market-search-input" value={marketSearch} onChange={e=>setMarketSearch(e.target.value)} placeholder="Поиск по ключевым словам"/>
-    <div className="bybit-market-filters"><label><input className="market-input" inputMode="decimal" value={marketAmountFilter} onChange={e=>setMarketAmountFilter(e.target.value)} placeholder="Сумма"/></label><label><select className="market-input" value={marketPaymentFilter} onChange={e=>setMarketPaymentFilter(e.target.value)}><option value="all">Способ оплаты</option><option value="сбер">Сбербанк</option><option value="т-банк">Т-Банк</option><option value="сбп">СБП</option></select></label><label><select className="market-input" value={marketSort} onChange={e=>setMarketSort(e.target.value as 'price'|'orders')}><option value="price">Лучший курс</option><option value="orders">По сделкам</option></select></label></div>
-    <div className="market-list-heading"><b>{marketSide==='sell'?'Купить USDT':marketSide==='buy'?'Продать USDT':'Все предложения'}</b><span>{visibleOffers.length} объявлений</span></div>
-    {marketLoading?<div className="empty-state">Загружаем P2P-объявления…</div>:visibleOffers.length===0?<div className="empty-state">Объявлений по этим условиям пока нет</div>:<div className="bybit-market-list">{visibleOffers.map(o=><article className="bybit-maker-card zenvex-maker-card" key={o.id}>
-       <div className="zenvex-offer-top">
-         <div className="bybit-maker-identity zenvex-offer-identity">
-           <span className="bybit-maker-avatar">{(o.owner_name||'U').slice(0,1).toUpperCase()}</span>
-           <div className="maker-identity-copy"><b>{o.owner_name||'Участник ZENVEX'}</b><small><span className="zenvex-rating-star">★</span> {Number(o.owner_rating||0)>0?Number(o.owner_rating).toFixed(2):'—'} <i>·</i> {o.owner_total_orders||0} сделок <i>·</i> {o.owner_completion_rate||0}% выполнено</small></div>
-           {o.verified_maker&&<button className="verified-maker-icon badge-trigger zenvex-verified" onClick={()=>setBadgeInfo('verified')} title="Проверенный мейкер"><VerifiedIcon size={19}/></button>}
-         </div>
-         <div className="zenvex-offer-price"><small>ZENVEX / P2P</small><b>{money(Number(o.price),0)} ₽</b></div>
-       </div>
-       {o.owner_role==='admin'&&<div className="zenvex-admin-line"><span className="zenvex-admin-pill"><span>◇</span> ADMIN</span></div>}
-       <div className="zenvex-offer-limit"><b>Лимит: {money(Number(o.min_amount)*Number(o.price),0)} – {money(Number(o.max_amount)*Number(o.price),0)} ₽</b><small>≈ {money(Number(o.min_amount),2)} – {money(Number(o.max_amount),2)} USDT</small></div>
-       <div className="zenvex-offer-footer"><span>Оплата: {(o.payment_methods||[]).length?(o.payment_methods||[]).join(', '):'Любой банк'}</span><button className={o.side==='sell'?'buy-ad':'sell-ad'} onClick={()=>createServerOrder(o)}>{o.side==='sell'?'Купить USDT':'Продать USDT'}</button></div>
-     </article>)}</div>}
-     <div className="home-info-note"><ShieldCheck size={17}/><span>Проверяй ник контрагента и условия до создания ордера. Платформа не принимает банковские платежи и не выполняет автоматический перевод USDT.</span></div>
-    </>}
-    {offerManagerTab!=='market'&&<section className="order-ads-management market-own-ads">
-      <div className="list-heading offer-management-heading"><b>Мои объявления</b><div><span>{myOffers.length}</span><button className="offer-create-button" onClick={openNewOffer} aria-label="Создать объявление"><Plus size={18}/></button></div></div>
-      <div className="offer-management-list">{myOffers.map(o=><article className="offer-management-card offer-detail-card" key={o.id}>
-        <div className="offer-detail-head"><b className={o.side==='buy'?'order-buy-label':'order-sell-label'}>{o.side==='buy'?'Покупка':'Продажа'} USDT</b><span className={'order-state '+(o.status==='active'?'state-active':o.status==='paused'?'state-cancelled':'state-completed')}>{o.status==='active'?'Активно':o.status==='paused'?'Пауза':'Закрыто'}</span></div>
-        <div className="offer-detail-date">{o.created_at?dateTime(new Date(o.created_at).getTime()):'Объявление ZENVEX'}</div>
-        <div className="offer-detail-rows">
-          <div><span>Цена</span><b>{money(Number(o.price),2)} RUB/USDT</b></div>
-          <div><span>Общее количество</span><b>{money(Number(o.max_amount),4)} USDT</b></div>
-          <div><span>Доступно сейчас</span><b>{money(Number(o.available_amount),4)} USDT</b></div>
-          <div><span>Лимиты</span><b>{money(Number(o.min_amount)*Number(o.price),0)} – {money(Number(o.max_amount)*Number(o.price),0)} RUB</b></div>
-          <div className="offer-detail-id"><span>ID объявления</span><b>{o.id}</b><button type="button" onClick={()=>{void navigator.clipboard?.writeText(String(o.id));showNotice('ID объявления скопирован')}} aria-label="Скопировать ID"><Copy size={16}/></button></div>
-        </div>
-        <div className="offer-detail-payments"><span>Способ оплаты</span><b>{(o.payment_methods||[]).length?(o.payment_methods||[]).join(' · '):'По договорённости'}</b></div>
-        {o.terms&&<div className="offer-terms-visible"><small>УСЛОВИЯ ОБЪЯВЛЕНИЯ</small><p>{o.terms}</p></div>}
-        <div className="offer-management-actions"><button className="secondary-button" disabled={o.status==="closed"} onClick={()=>editOffer(o)}>Редактировать</button><select aria-label="Статус объявления" value={o.status||'active'} onChange={e=>apiRequest('/api/offers/'+o.id+'/status','POST',{status:e.target.value}).then(async()=>{const [m,f]=await Promise.all([apiRequest('/api/offers?mine=1'),apiRequest('/api/offers')]);setMyOffers(m.offers||[]);setOffers(f.offers||[]);showNotice('Статус объявления обновлён')}).catch(err=>showNotice('Не удалось изменить объявление: '+err.message))}><option value="active">Активно</option><option value="paused">Пауза</option><option value="closed">Закрыть</option></select><button className="delete-offer-button" onClick={()=>deleteOffer(o)}><LogOut size={14}/> Удалить</button></div>
-      </article>)}</div>
-    </section>}
-    {offerComposerOpen&&createPortal(<div className="zenvex-modal-backdrop offer-composer-backdrop" onClick={()=>setOfferComposerOpen(false)}><section className="zenvex-order-detail offer-composer-modal" onClick={e=>e.stopPropagation()}>
-      <div className="order-detail-header"><div><span className="section-kicker">ZENVEX · P2P AD</span><h2>{editingOfferId?'Редактировать объявление':'Новое объявление'}</h2><small>Заполни параметры и опубликуй предложение</small></div><button className="zenvex-modal-close" onClick={()=>setOfferComposerOpen(false)} aria-label="Закрыть"><X size={18}/></button></div>
-      <div className="p2p-create-panel">
-        <div className="p2p-side-switch"><button className={offerSide==='buy'?'active':''} onClick={()=>setOfferSide('buy')}>Покупаю USDT</button><button className={offerSide==='sell'?'active':''} onClick={()=>setOfferSide('sell')}>Продаю USDT</button></div>
-        <label>Цена за 1 USDT · RUB</label><input className="market-input" value={offerPrice} onChange={e=>setOfferPrice(e.target.value)} inputMode="decimal" placeholder="Укажи свой курс"/>
-        <div className="offer-form-grid"><div><label>Мин. сумма · RUB</label><input className="market-input" value={offerMin} onChange={e=>setOfferMin(e.target.value)} inputMode="decimal" placeholder="Минимум ₽"/><small className="amount-convert-hint">≈ {Number(offerPrice)>0&&Number(offerMin)>0?money(Number(offerMin.replace(',','.'))/Number(offerPrice))+' USDT':'— USDT'}</small></div><div><label>Макс. сумма · RUB</label><input className="market-input" value={offerMax} onChange={e=>setOfferMax(e.target.value)} inputMode="decimal" placeholder="Максимум ₽"/><small className="amount-convert-hint">≈ {Number(offerPrice)>0&&Number(offerMax)>0?money(Number(offerMax.replace(',','.'))/Number(offerPrice))+' USDT':'— USDT'}</small></div></div>
-        <label>Объём объявления · RUB</label><input className="market-input" value={offerAvailable} onChange={e=>setOfferAvailable(e.target.value)} inputMode="decimal" placeholder="Сколько рублей доступно"/><small className="amount-convert-hint">Объём в USDT: {Number(offerPrice)>0&&Number(offerAvailable)>0?money(Number(offerAvailable.replace(',','.'))/Number(offerPrice))+' USDT':'—'}</small>
-        <label>Условия сделки</label><textarea className="market-input" rows={3} value={offerTerms} onChange={e=>setOfferTerms(e.target.value)} placeholder="Опиши условия обмена и важные детали"/>
-        <div className="offer-form-actions"><button className="primary-button" onClick={publishOffer}>{editingOfferId?'Сохранить изменения':'Опубликовать объявление'} <ArrowRight size={16}/></button>{editingOfferId&&<button className="secondary-button" onClick={cancelOfferEdit}>Отмена</button>}</div>
-      </div>
-    </section></div>,document.body)}
-  
-  </section>
+  const renderMarket = () => <P2PReferenceScreen
+    offers={visibleOffers}
+    marketSide={marketSide}
+    setMarketSide={setMarketSide}
+    marketAmountFilter={marketAmountFilter}
+    setMarketAmountFilter={setMarketAmountFilter}
+    marketPaymentFilter={marketPaymentFilter}
+    setMarketPaymentFilter={setMarketPaymentFilter}
+    marketSort={marketSort}
+    setMarketSort={setMarketSort}
+    marketLoading={marketLoading}
+    onCreateOrder={createServerOrder}
+    onVerified={() => setBadgeInfo('verified')}
+  />
 
   const renderReferrals = () => <section className="page-section referrals-page">
     <div className="page-heading"><span className="section-kicker">ZENVEX PARTNER PROGRAM</span><h1>Твоя сеть.<br/><span>Твой статус.</span></h1><p>Приглашай активных участников в P2P-маркет ZENVEX и отслеживай их прогресс.</p></div>
@@ -762,7 +724,7 @@ function App() {
       {adminReviewUser&&!adminReviews.length&&!adminReviewsLoading&&<div className="empty-state">У этого пользователя пока нет опубликованных отзывов.</div>}
     </div><div className="admin-section-heading"><div><span className="section-kicker">CUSTOMER CARE</span><h3>Поддержка · входящие</h3></div><span className="admin-section-count">{supportInbox.length}</span></div><div className="list-heading"><b>Диалоги</b><span>{supportInbox.length} ДИАЛОГОВ</span></div><div className="support-admin-tools"><input className="market-input" value={supportSearch} onChange={e=>setSupportSearch(e.target.value)} onKeyDown={e=>e.key==='Enter'&&loadSupportInbox()} placeholder="Telegram ID или имя"/><button className="secondary-button" onClick={()=>loadSupportInbox()} disabled={supportAdminLoading}>{supportAdminLoading?'Загрузка…':'Найти'}</button><button className="secondary-button" onClick={()=>loadSupportInbox('')}>Все</button></div><div className="support-inbox-list">{supportInbox.map(c=><button className={'support-conversation '+(supportTarget?.telegram_id===c.telegram_id?'selected':'')} key={c.telegram_id} onClick={()=>openSupportThread(c)}><span><b>{c.first_name||'Пользователь'}</b><small>ID: {c.telegram_id} · {c.message_count} сообщ.</small><small>{c.last_direction==='in'?'Входящее: ':'Ответ: '}{c.last_message}</small></span><ChevronRight size={16}/></button>)}{supportInbox.length===0&&<div className="empty-state">Загрузи входящие обращения или найди пользователя по ID или имени.</div>}</div>{supportTarget&&<div className="support-thread"><div className="support-thread-head"><b>Диалог: {supportTarget.first_name}</b><small>ID: {supportTarget.telegram_id}</small></div><div className="support-thread-messages">{supportThread.map(m=><div className={'support-bubble '+(m.direction==='out'?'out':'in')} key={m.id}><small>{m.direction==='out'?'Поддержка':'Пользователь'} · {dateTime(new Date(m.created_at).getTime())}</small><p>{m.message}</p></div>)}</div><textarea className="market-input" rows={3} value={supportReply} onChange={e=>setSupportReply(e.target.value)} placeholder="Напиши ответ пользователю…"/><button className="primary-button" disabled={!supportReply.trim()} onClick={sendSupportReply}>Ответить в Telegram</button><button className="secondary-button" onClick={()=>copy('/reply '+supportTarget.telegram_id+' ','Команду ответа')}>Скопировать команду для бота</button></div>}<div className="admin-section-heading"><div><span className="section-kicker">TRADE MONITOR</span><h3>Последние ордера</h3></div><span className="admin-section-count">{adminOrders.length}</span></div>{adminOrders.map(o=><div className="admin-order-row" key={o.id}><b>#{o.id} · {money(Number(o.amount))} USDT</b><span>{o.buyer_name||o.buyer_id} → {o.seller_name||o.seller_id}</span><small>{money(Number(o.price))} ₽ · {o.status} · {dateTime(new Date(o.created_at).getTime())}</small><select value={o.status} onChange={e=>apiRequest('/api/orders/'+o.id+'/status','POST',{status:e.target.value}).then(()=>apiRequest('/api/admin/orders')).then(r=>{setAdminOrders(r.orders||[]);showNotice('Статус ордера обновлён')}).catch(err=>showNotice('Ошибка ордера: '+err.message))}><option value="created">Создан</option><option value="accepted">В работе</option><option value="completed">Завершён</option><option value="cancelled">Отменён</option><option value="disputed">Спор</option></select></div>)}</div>}<div className="disclaimer-card"><LogOut size={18}/><p>Не вводи seed-фразы, пароли, данные банковских карт или другую платёжную информацию.</p></div></section>
 
-  return <main className={"app-shell"+(walletInputFocused?" wallet-input-active":"")}><header className="topbar zenvex-reference-topbar"><button className="brand brand-button" onClick={()=>setTab('Объявления')}><span className="brand-wordmark"><b>ZENVEX</b></span></button><div className="top-actions"><button className="icon-button" aria-label="Уведомления" onClick={()=>setTab('Уведомления')}><Bell size={20}/></button></div></header>
+  return <main className={"app-shell"+(walletInputFocused?" wallet-input-active":"")+(tab==='Объявления'?" z2-app-shell":"")}><header className="topbar zenvex-reference-topbar"><button className="brand brand-button" onClick={()=>setTab('Объявления')}><span className="brand-wordmark"><b>ZENVEX</b></span></button><div className="top-actions"><button className="icon-button" aria-label="Уведомления" onClick={()=>setTab('Уведомления')}><Bell size={20}/></button></div></header>
     {tab==='Обмен'&&(walletAction?renderWalletAction():renderExchange())}{tab==='Ордера'&&renderOrders()}{tab==='Объявления'&&renderMarket()}{tab==='Рефералы'&&renderReferrals()}{tab==='Уведомления'&&renderNotifications()}{tab==='Профиль'&&renderProfile()}
     {!walletInputFocused&&<footer className="footer-note">ZENVEX <span>•</span> USDT / RUB</footer>}
     {!walletInputFocused&&<nav className="bottom-nav" aria-label="Основная навигация">{navItems.map(({label,icon:Icon})=><button key={label} className={tab===label?'active':''} aria-current={tab===label?'page':undefined} onClick={()=>{setTab(label);setWalletAction(null);setShowFaq(false)}}><Icon size={19}/><span>{label==='Объявления'?'P2P':label==='Обмен'?'Кошелёк':label==='Ордера'?'История':label==='Рефералы'?'Уведомления':label}</span></button>)}</nav>}
