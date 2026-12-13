@@ -28,7 +28,7 @@ type Props = {
   marketSort: 'price' | 'orders'
   setMarketSort: (value: 'price' | 'orders') => void
   marketLoading: boolean
-  onCreateOrder: (offer: Offer) => void
+  onCreateOrder: (offer: any) => void
   onVerified: () => void
 }
 
