@@ -1,5 +1,5 @@
-import { ChevronDown, Bell, Home, Wallet, ClipboardList, Users, ShieldCheck } from 'lucide-react'
-import './zenvex-reference.css'
+import { ChevronDown, ShieldCheck } from 'lucide-react'
+import './zenvex-rebuild.css'
 
 type Offer = {
   id: number
