@@ -322,3 +322,39 @@ a{color:inherit}
 .app-shell.z2-app-shell{max-width:430px!important;padding:0 12px calc(112px + env(safe-area-inset-bottom))!important;background:radial-gradient(ellipse at 55% 14%,#06304a66 0%,transparent 34%),linear-gradient(180deg,#03101c 0%,#020b14 58%,#020a13 100%)!important}
 .app-shell.z2-app-shell>.topbar.zenvex-reference-topbar{height:76px!important;min-height:76px!important;margin:0 -12px!important;padding:0 27px!important;border-bottom:1px solid #153246!important;background:#04101c!important}
 .app-shell.z2-app-shell .bottom-nav{width:min(100%,430px)!important;left:50%!important;transform:translateX(-50%)!important;min-height:91px!important;padding:12px 9px calc(12px + env(safe-area-inset-bottom))!important;border:1px solid #29475d!important;border-bottom:0!important;border-radius:27px 27px 0 0!important;background:rgba(2,12,22,.97)!important}
+
+
+/* Compact P2P offer rows — match the first phone in the supplied four-screen reference */
+.z2-offers{gap:8px!important}
+.z2-offer-card{
+  min-height:0!important;
+  padding:9px 10px 8px!important;
+  border-radius:14px!important;
+  box-shadow:0 5px 14px #0003,inset 0 1px #ffffff08!important;
+}
+.z2-offer-top{align-items:center!important;gap:6px!important;margin:0!important}
+.z2-maker{gap:7px!important}
+.z2-avatar{flex-basis:28px!important;width:28px!important;height:28px!important;font-size:12px!important}
+.z2-maker-info{gap:2px!important}
+.z2-maker-info strong{font-size:11px!important;line-height:1.1!important}
+.z2-maker-info span{font-size:8px!important;line-height:1.2!important}
+.z2-maker-info span b{font-size:11px!important}
+.z2-verified{flex-basis:19px!important;width:19px!important;height:19px!important}
+.z2-verified svg{width:18px!important;height:18px!important}
+.z2-price{min-width:61px!important;gap:2px!important}
+.z2-price span{font-size:7px!important;letter-spacing:.08em!important}
+.z2-price strong{font-size:17px!important}
+.z2-admin-row{height:24px!important;margin:3px 0 0 35px!important}
+.z2-admin-pill{height:21px!important;padding:0 8px!important;font-size:8px!important}
+.z2-limit{gap:1px!important;margin:5px 0 0!important}
+.z2-limit strong{font-size:10px!important;line-height:1.25!important}
+.z2-limit span{font-size:9px!important;line-height:1.2!important}
+.z2-card-footer{gap:7px!important;margin-top:6px!important;padding-top:6px!important}
+.z2-card-footer>span{font-size:9px!important;line-height:1.2!important}
+.z2-card-footer button{min-width:88px!important;height:29px!important;padding:0 9px!important;border-radius:9px!important;font-size:9px!important}
+@media(max-width:390px){
+  .z2-offer-card{padding:8px 9px 7px!important}
+  .z2-maker-info span{font-size:7.5px!important}
+  .z2-price strong{font-size:16px!important}
+  .z2-card-footer button{min-width:82px!important;height:27px!important;font-size:8.5px!important}
+}
