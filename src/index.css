@@ -235,3 +235,61 @@
  .order-card-data b{font-size:13px}
  .order-card-action{height:40px;font-size:13px}
 }
+
+/* Match secondary mobile screens to the enlarged P2P scale */
+@media(max-width:620px){
+ .order-screen .order-title h2{font-size:21px}
+ .order-screen .waiting{padding:16px;border-radius:17px;margin-bottom:14px}
+ .order-screen .wait-row{gap:12px}
+ .order-screen .mini-icon{width:40px;height:40px}
+ .order-screen .wait-copy b{font-size:16px}
+ .order-screen .wait-copy small{font-size:13px}
+ .order-screen .wait-row>strong{font-size:26px}
+ .order-screen .summary{padding:12px;gap:10px}
+ .order-screen .summary div{font-size:14px}
+ .order-screen .counterparty{height:68px;padding:12px;gap:12px;margin-bottom:16px}
+ .order-screen .counterparty .avatar{width:42px;height:42px}
+ .order-screen .counterparty b{font-size:16px}
+ .order-screen .counterparty small{font-size:12px}
+ .order-screen .subheading{font-size:17px;margin-bottom:10px}
+ .order-screen .details{padding:14px;gap:14px;margin-bottom:15px}
+ .order-screen .details div{font-size:14px}
+ .order-screen .primary,.order-screen .secondary{height:50px;font-size:16px;border-radius:14px}
+ .order-screen .step{padding:0 0 16px 25px}
+ .order-screen .step b{font-size:14px}
+ .order-screen .step small{font-size:12px}
+ .orders-screen .orders-tabs{gap:8px;padding:6px;margin-bottom:18px}
+ .orders-screen .orders-tabs button{height:48px;font-size:15px}
+ .orders-screen .orders-list{gap:16px}
+ .orders-screen .order-card{padding:19px;border-radius:19px}
+ .orders-screen .order-card-head{margin-bottom:17px}
+ .orders-screen .order-card-head>b{font-size:16px}
+ .orders-screen .order-card-head>span{font-size:12px;padding:7px 10px}
+ .orders-screen .order-card-type{gap:13px;margin-bottom:16px}
+ .orders-screen .order-card-icon{width:46px;height:46px}
+ .orders-screen .order-card-type b{font-size:16px}
+ .orders-screen .order-card-type small{font-size:13px}
+ .orders-screen .order-card-data{padding:14px 0;gap:10px}
+ .orders-screen .order-card-data small{font-size:12px}
+ .orders-screen .order-card-data b{font-size:15px}
+ .orders-screen .order-card-action{height:46px;font-size:15px}
+ .notifications-screen .notification-list{gap:15px}
+ .notifications-screen .notification-item{padding:18px;border-radius:18px;gap:15px}
+ .notifications-screen .notification-icon{width:48px;height:48px}
+ .notifications-screen .notification-icon svg{width:25px;height:25px}
+ .notifications-screen .notification-item b{font-size:16px}
+ .notifications-screen .notification-item p{font-size:14px;line-height:1.5}
+ .notifications-screen .notification-item small{font-size:12px}
+ .profile-screen .profile-card{padding:18px;border-radius:18px;margin-bottom:17px}
+ .profile-screen .profile-main{height:76px;gap:14px}
+ .profile-screen .profile-avatar{width:68px;height:68px}
+ .profile-screen .profile-avatar svg{width:38px;height:38px}
+ .profile-screen .profile-name b{font-size:16px}
+ .profile-screen .profile-name small{font-size:13px}
+ .profile-screen .profile-stats{margin-top:15px;padding-top:15px}
+ .profile-screen .profile-stats b{font-size:21px}
+ .profile-screen .profile-stats small{font-size:12px}
+ .profile-screen .profile-menu{padding:0 15px;border-radius:18px}
+ .profile-screen .profile-menu button{height:68px;gap:14px;font-size:16px}
+ .profile-screen .profile-menu button>svg{width:23px;height:23px}
+}
