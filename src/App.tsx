@@ -526,7 +526,7 @@ function App() {
 
   if (!window.Telegram?.WebApp || (authStatus === 'failed' && authError === 'Telegram не передал initData')) return <main className="telegram-only-screen"><div className="telegram-only-card"><div className="brand-mark">Z</div><div className="eyebrow">ZENVEX · DIGITAL ASSETS</div><h1>Твоя площадка для свободного P2P-обмена</h1><p>ZENVEX — P2P-биржа USDT для прямой торговли между участниками. Прямые сделки и посредников, с гибкими условиями объявлений и контролем каждой сделки. Чтобы начать, открой мини-приложение через Telegram-бота @ZENVEXagent.</p><a className="secondary-button" href="https://t.me/ZENVEXagent">Открыть основной бот</a><button className="secondary-button auth-retry" onClick={()=>{setAuthStatus('checking');setAuthError('');setAuthRetry(x=>x+1)}}>Повторить вход</button><span className="demo-pill"><span /> TELEGRAM MINI APP</span></div></main>
 
-  const visibleOrders = serverOrders.filter(o=>orderFilter==='open'?['created','accepted','paid'].includes(o.status):orderFilter==='completed'?['completed','cancelled'].includes(o.status):o.status==='disputed')
+  const visibleOrders = serverOrders.filter(o=>orderFilter==='open'?['created','accepted','paid','disputed'].includes(o.status):orderFilter==='closed'?['completed','cancelled'].includes(o.status):true)
   const renderWalletAction = () => <section className="page-section trading-home wallet-action-page">
     <button type="button" className="secondary-button wallet-back-button" onClick={()=>setWalletAction(null)}><ArrowRight size={16} style={{transform:'rotate(180deg)'}}/> Назад в кошелёк</button>
     <section className="wallet-action-page-card" onFocusCapture={()=>setWalletInputFocused(true)} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setWalletInputFocused(false)}}>
@@ -612,7 +612,7 @@ function App() {
     <div className="page-heading"><span className="section-kicker">ZENVEX · P2P DESK</span><h1>Ордера<span>.</span></h1><p>Все твои сделки, сообщения и статусы в одном месте.</p></div>
 
 
-    <div className="orders-tabs bybit-status-tabs"><button className={orderFilter==='open'?'active':''} onClick={()=>setOrderFilter('open')}>Открытые <i>{serverOrders.filter(o=>['created','accepted','paid'].includes(o.status)).length}</i></button><button className={orderFilter==='completed'?'active':''} onClick={()=>setOrderFilter('completed')}>Завершённые <i>{serverOrders.filter(o=>['completed','cancelled'].includes(o.status)).length}</i></button><button className={orderFilter==='appeals'?'active':''} onClick={()=>setOrderFilter('appeals')}>На апелляции <i>{serverOrders.filter(o=>o.status==='disputed').length}</i></button></div>
+    <div className="orders-tabs bybit-status-tabs"><button className={orderFilter==='open'?'active':''} onClick={()=>setOrderFilter('open')}>Открытые <i>{serverOrders.filter(o=>['created','accepted','paid','disputed'].includes(o.status)).length}</i></button><button className={orderFilter==='closed'?'active':''} onClick={()=>setOrderFilter('closed')}>Закрытые <i>{serverOrders.filter(o=>['completed','cancelled'].includes(o.status)).length}</i></button><button className={orderFilter==='all'?'active':''} onClick={()=>setOrderFilter('all')}>Все <i>{serverOrders.length}</i></button></div>
     {visibleOrders.length>0?<div className="order-list bybit-order-list">{visibleOrders.map(o=>{
       const isBuyer=o.buyer_id===authUser?.id
       const nick=o.counterparty_name||'Контрагент'
@@ -623,7 +623,7 @@ function App() {
         <div className="bybit-order-meta"><span>Ордер №{o.id}</span><span className="order-counterparty">{nick}</span><time>{dateTime(new Date(o.created_at).getTime())}</time></div>
         <div className="order-card-actions"><button className="order-card-profile" onClick={e=>{e.stopPropagation();void openPublicProfile(o.counterparty_id)}}>Профиль</button>{o.status==='completed'&&!o.rated_by_me&&<button className="order-card-review" onClick={e=>{e.stopPropagation();openRatingModal(o)}} onPointerUp={e=>{e.stopPropagation();openRatingModal(o)}}>Оставить отзыв ★</button>}{o.status==='completed'&&o.rated_by_me&&<button type="button" className="order-card-review order-card-review-done" disabled>Отзыв оставлен ✓</button>}<button className="order-open-button" onClick={e=>{e.stopPropagation();void openOrder(o)}}>Открыть ордер <ChevronRight size={14}/></button></div>
       </article>
-    })}</div>:<div className="orders-empty-state">{orderFilter==='open'?'Пока нет открытых ордеров':orderFilter==='completed'?'Завершённых и отменённых ордеров пока нет':'Апелляций пока нет'}</div>}
+    })}</div>:<div className="orders-empty-state">{orderFilter==='open'?'Пока нет открытых ордеров':orderFilter==='closed'?'Закрытых ордеров пока нет':'Ордеров пока нет'}</div>}
     <div className="home-info-note"><ShieldCheck size={17}/><span>Чат доступен только участникам сделки. Не переходи в сторонние мессенджеры и не сообщай коды Telegram.</span></div>
     
   </section>
