@@ -295,10 +295,11 @@
 }
 
 
-/* Wallet: compact balance card, larger action buttons only */
+/* Wallet balance card: explicit mobile height to ensure visible sizing */
 @media(max-width:620px){
   .wallet-screen .balance-card{
-    min-height:0;
+    box-sizing:border-box;
+    min-height:157px;
     padding:25px 20px 23px;
     margin-bottom:15px;
   }
