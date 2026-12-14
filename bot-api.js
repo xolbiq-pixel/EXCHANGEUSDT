@@ -30,7 +30,7 @@ const SMTP_PORT = Number(process.env.SMTP_PORT || 465)
 const SMTP_USER = process.env.SMTP_USER || SUPPORT_EMAIL
 const SMTP_PASS = process.env.SMTP_PASS || ''
 let supportMailTransporter = null
-const ALLOWED_ORIGINS = new Set([new URL(APP_URL).origin, 'https://exchangeusdt-demo.onrender.com'])
+const ALLOWED_ORIGINS = new Set([new URL(APP_URL).origin, 'https://exchangeusdt-demo.onrender.com', 'https://zenvex-staging-web.onrender.com'])
 const pool = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.DATABASE_URL.includes('render.com') ? { rejectUnauthorized: false } : undefined, max: 5 }) : null
 
 if (!TOKEN) {
