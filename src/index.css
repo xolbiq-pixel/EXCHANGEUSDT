@@ -382,3 +382,19 @@
  .referral-terms summary{font-size:15px}
  .referral-terms p{font-size:13px;line-height:1.55}
 }
+
+
+/* P2P functional controls */
+.p2p-search{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin:10px 0 14px;padding:0 13px;border:1px solid rgba(148,166,185,.14);border-radius:16px;background:#111e2a;color:#9eafbf}
+.p2p-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#edf3fa;font:inherit;font-size:14px}
+.p2p-search input::placeholder{color:#8292a3}
+.p2p-search button{display:flex;align-items:center;justify-content:center;border:0;background:transparent;color:#9eafbf;padding:4px}
+.filters select{min-width:0;max-width:100%;padding:0 9px;border:1px solid rgba(148,166,185,.12);border-radius:14px;background:#172330;color:#dce5ef;font:inherit;font-size:12px;outline:none}
+.profile-trigger{border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
+.profile-trigger b{display:flex;align-items:center;gap:5px}
+.uid-line{display:flex;align-items:center;gap:7px}
+.uid-line button{display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;color:#58c9ee;padding:2px;cursor:pointer}
+.public-profile{display:flex;flex-direction:column;gap:14px}
+.public-profile>p{margin:0;color:#aab8c7;font-size:13px}
+.bell{border:0;cursor:pointer}
+@media(max-width:420px){.filters select{font-size:11px;padding:0 6px}.p2p-search{min-height:42px}}
