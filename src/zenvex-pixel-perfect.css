@@ -463,3 +463,43 @@ button{cursor:pointer}
   .app-shell.z2-app-shell .z2-price strong{font-size:19px!important}
   .app-shell.z2-app-shell .z2-card-footer button{min-width:104px!important;padding:0 9px!important}
 }
+
+
+/* Reference parity: the order view has its own compact back/share header.
+   The P2P, wallet and profile views keep the centered ZENVEX + bell header. */
+body:has(.app-shell.z2-app-shell .z2-order-screen) .app-shell.z2-app-shell>.topbar.zenvex-reference-topbar{
+  display:none!important;
+}
+.app-shell.z2-app-shell .z2-order-screen .z2-order-reference-topbar{
+  display:grid!important;
+  grid-template-columns:38px minmax(0,1fr) 38px!important;
+  align-items:center!important;
+  height:42px!important;
+  min-height:42px!important;
+  margin:0 0 10px!important;
+  padding:0 1px!important;
+  border:0!important;
+  background:transparent!important;
+}
+.app-shell.z2-app-shell .z2-order-screen .z2-order-reference-topbar>button{
+  display:grid!important;
+  place-items:center!important;
+  width:34px!important;
+  height:34px!important;
+  padding:0!important;
+  border:1px solid #294b63!important;
+  border-radius:12px!important;
+  background:#102536!important;
+  color:#c5d5e1!important;
+}
+.app-shell.z2-app-shell .z2-order-screen .z2-order-reference-topbar .brand-wordmark{
+  justify-self:center!important;
+  color:#edf5fb!important;
+  font-family:Inter,Arial,sans-serif!important;
+  font-size:15px!important;
+  font-weight:550!important;
+  letter-spacing:.28em!important;
+}
+.app-shell.z2-app-shell .z2-order-screen .z2-order-reference-topbar>button:last-child{
+  justify-self:end!important;
+}
