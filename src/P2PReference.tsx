@@ -90,7 +90,7 @@ export default function P2PReferenceScreen({
             <div className="z2-avatar">{offer.owner_name.slice(0, 1).toUpperCase()}</div>
             <div className="z2-maker-info">
               <strong>{offer.owner_name}</strong>
-              <span><b>★</b> {Number(offer.owner_rating || 0).toFixed(2)} <i>·</i> {Number(offer.owner_completion_rate || 0).toLocaleString('ru-RU')}% сделок</span>
+              <span><b>★</b> {Number(offer.owner_rating || 0).toFixed(2).replace('.', ',')} <i>·</i> {Number(offer.owner_total_orders || 0).toLocaleString('ru-RU')} сделок <i>·</i> {Number(offer.owner_completion_rate || 0).toLocaleString('ru-RU')}% выполнено</span>
             </div>
             {offer.verified_maker && <button className="z2-verified" type="button" onClick={onVerified} aria-label="Проверенный мейкер"><BadgeCheck size={25}/></button>}
           </div>
