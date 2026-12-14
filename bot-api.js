@@ -655,9 +655,9 @@ async function handleUpdate(update) {
     }
     const parts = text.split(/\s+/)
     const action = parts[1] || 'menu'
-    const keyboard = { keyboard: [[{text:'/admin stats'},{text:'/admin users'}],[{text:'/admin verify'},{text:'/admin level'}],[{text:'/admin role'},{text:'/admin close'}]], resize_keyboard:true, is_persistent:true }
+    const keyboard = { keyboard: [[{text:'/admin stats'},{text:'/admin users'}],[{text:'/admin reviews'},{text:'/admin verify'}],[{text:'/admin level'},{text:'/admin role'}],[{text:'/admin close'}]], resize_keyboard:true, is_persistent:true }
     if (action === 'menu') {
-      await telegram('sendMessage', { chat_id:message.chat.id, text:'🛡 ZENVEX · ПАНЕЛЬ ГЛАВНОГО АДМИНИСТРАТОРА\n\nВыберите раздел или используйте команды:\n/admin stats — статистика\n/admin users — последние пользователи\n/admin verify UID on|off — галочка мейкера\n/admin level UID уровень|auto — уровень профиля\n/admin role UID user|operator — роль сотрудника\n/grantadmin TELEGRAM_ID — выдать администратора', reply_markup:keyboard })
+      await telegram('sendMessage', { chat_id:message.chat.id, text:'🛡 ZENVEX · ПАНЕЛЬ ГЛАВНОГО АДМИНИСТРАТОРА\n\nВыберите раздел или используйте команды:\n/admin stats — статистика\n/admin users — последние пользователи\n/admin verify UID on|off — галочка мейкера\n/admin level UID уровень|auto — уровень профиля\n/admin role UID user|operator — роль сотрудника\n/admin reviews [UID] — отзывы пользователя или последние отзывы\n/admin review_delete ID — удалить отзыв и пересчитать рейтинг\n/grantadmin TELEGRAM_ID — выдать администратора', reply_markup:keyboard })
       return
     }
     if (action === 'close') {
@@ -678,6 +678,39 @@ async function handleUpdate(update) {
       const result = await pool.query("SELECT uid,telegram_id,first_name,role,verified_maker_override FROM ex24_users ORDER BY created_at DESC LIMIT 12")
       const lines = result.rows.map(u=>'UID '+u.uid+' · '+(u.first_name||'Пользователь')+' · '+u.role+' · '+(u.verified_maker_override?'галочка вручную':'авто/нет')+'\nTG: '+u.telegram_id)
       await telegram('sendMessage',{chat_id:message.chat.id,text:'👥 ПОСЛЕДНИЕ ПОЛЬЗОВАТЕЛИ\n\n'+(lines.join('\n\n')||'Пользователей пока нет.'),reply_markup:keyboard})
+      return
+    }
+    if (action === 'reviews') {
+      const targetUid=parts[2]&&/^\d{1,20}$/.test(parts[2])?Number(parts[2]):null
+      const target=targetUid?await pool.query('SELECT telegram_id,uid,first_name FROM ex24_users WHERE uid=$1 LIMIT 1',[targetUid]):null
+      if(targetUid&&!target?.rowCount){await telegram('sendMessage',{chat_id:message.chat.id,text:'Пользователь с таким UID не найден.',reply_markup:keyboard});return}
+      const result=await pool.query(`SELECT r.id,r.score,r.comment,r.order_id,r.created_at,u.uid AS rated_uid,u.first_name AS rated_name,
+        CASE WHEN r.is_anonymous THEN 'Анонимный пользователь' ELSE COALESCE(a.first_name,a.username,'Участник') END AS author
+        FROM ex24_order_ratings r
+        JOIN ex24_users u ON u.telegram_id=r.rated_user_id
+        JOIN ex24_users a ON a.telegram_id=r.rater_id
+        WHERE r.deleted_at IS NULL AND ($1::text IS NULL OR r.rated_user_id=$1)
+        ORDER BY r.created_at DESC LIMIT 15`,[target?.rows[0]?.telegram_id||null])
+      const lines=result.rows.map(r=>'#'+r.id+' · '+r.score+'/5 · UID '+r.rated_uid+' '+(r.rated_name||'Пользователь')+'\nАвтор: '+r.author+' · ордер #'+r.order_id+'\n'+(String(r.comment||'').trim()||'Без комментария')+'\nУдалить: /admin review_delete '+r.id)
+      await telegram('sendMessage',{chat_id:message.chat.id,text:'⭐ ZENVEX · ОТЗЫВЫ'+(target?' · UID '+targetUid:'')+'\n\n'+(lines.join('\n\n')||'Отзывов пока нет.'),reply_markup:keyboard})
+      return
+    }
+    if (action === 'review_delete') {
+      const reviewId=parts[2]
+      if(!/^\d+$/.test(reviewId||'')){await telegram('sendMessage',{chat_id:message.chat.id,text:'Формат: /admin review_delete ID\nСначала откройте /admin reviews.',reply_markup:keyboard});return}
+      const client=await pool.connect()
+      try {
+        await client.query('BEGIN')
+        const found=await client.query('SELECT * FROM ex24_order_ratings WHERE id=$1 AND deleted_at IS NULL FOR UPDATE',[reviewId])
+        if(!found.rowCount){await client.query('ROLLBACK');await telegram('sendMessage',{chat_id:message.chat.id,text:'Отзыв не найден или уже удалён.',reply_markup:keyboard});return}
+        const review=found.rows[0]
+        await client.query('UPDATE ex24_order_ratings SET deleted_at=now() WHERE id=$1',[review.id])
+        await client.query('INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,$2,$3,$4)',[OWNER_ID,'review_deleted',String(review.id),JSON.stringify({rated_user_id:review.rated_user_id,rater_id:review.rater_id,order_id:review.order_id,score:review.score,comment:review.comment,source:'telegram_admin'})])
+        const summary=await client.query('SELECT COALESCE(AVG(score),0)::numeric(3,2) AS rating_average,COUNT(*)::int AS rating_count FROM ex24_order_ratings WHERE rated_user_id=$1 AND deleted_at IS NULL',[review.rated_user_id])
+        const target=await client.query('SELECT uid,first_name FROM ex24_users WHERE telegram_id=$1',[review.rated_user_id])
+        await client.query('COMMIT')
+        await telegram('sendMessage',{chat_id:message.chat.id,text:'✅ Отзыв #'+review.id+' удалён.\nПользователь: '+(target.rows[0]?.first_name||'Пользователь')+' · UID '+(target.rows[0]?.uid||'—')+'\nНовый рейтинг: '+Number(summary.rows[0]?.rating_average||0).toFixed(2)+' · отзывов: '+Number(summary.rows[0]?.rating_count||0),reply_markup:keyboard})
+      } catch(error) {await client.query('ROLLBACK');throw error} finally {client.release()}
       return
     }
     if (action === 'verify' || action === 'level' || action === 'role') {
@@ -828,11 +861,12 @@ async function route(req, res) {
       const target = await pool.query('SELECT telegram_id,uid,first_name,username,created_at,verified_maker_override FROM ex24_users WHERE uid=$1 LIMIT 1',[publicUidProfileMatch[1]])
       if (!target.rowCount) return send(res,404,{ok:false,code:'USER_NOT_FOUND',message:'Пользователь не найден'})
       const telegramId=target.rows[0].telegram_id
-      const [activity,rating,offers,referrals]=await Promise.all([
+      const [activity,rating,offers,referrals,reviews]=await Promise.all([
         pool.query("SELECT COUNT(*)::int AS total_orders,COUNT(*) FILTER (WHERE status='completed')::int AS completed_orders FROM ex24_orders WHERE buyer_id=$1 OR seller_id=$1",[telegramId]),
         pool.query("SELECT COALESCE(AVG(score),0)::numeric(3,2) AS rating_average,COUNT(*)::int AS rating_count FROM ex24_order_ratings WHERE rated_user_id=$1 AND deleted_at IS NULL",[telegramId]),
         pool.query("SELECT COUNT(*)::int AS active_offers FROM ex24_offers WHERE owner_id=$1 AND status='active' AND deleted_at IS NULL",[telegramId]),
-        pool.query("SELECT COUNT(*)::int AS active_referrals FROM ex24_users ref WHERE ref.referred_by=$1 AND EXISTS(SELECT 1 FROM ex24_offers ro WHERE ro.owner_id=ref.telegram_id AND ro.deleted_at IS NULL) AND EXISTS(SELECT 1 FROM ex24_orders rr WHERE rr.status='completed' AND (rr.buyer_id=ref.telegram_id OR rr.seller_id=ref.telegram_id) AND rr.amount*rr.price>0)",[telegramId])
+        pool.query("SELECT COUNT(*)::int AS active_referrals FROM ex24_users ref WHERE ref.referred_by=$1 AND EXISTS(SELECT 1 FROM ex24_offers ro WHERE ro.owner_id=ref.telegram_id AND ro.deleted_at IS NULL) AND EXISTS(SELECT 1 FROM ex24_orders rr WHERE rr.status='completed' AND (rr.buyer_id=ref.telegram_id OR rr.seller_id=ref.telegram_id) AND rr.amount*rr.price>0)",[telegramId]),
+        pool.query("SELECT r.id,r.score,r.comment,r.created_at,r.order_id,CASE WHEN r.is_anonymous THEN 'Анонимный пользователь' ELSE COALESCE(u.first_name,u.username,'Участник') END AS rater_name,CASE WHEN r.is_anonymous THEN NULL ELSE u.username END AS rater_username,r.is_anonymous FROM ex24_order_ratings r JOIN ex24_users u ON u.telegram_id=r.rater_id WHERE r.rated_user_id=$1 AND r.deleted_at IS NULL ORDER BY r.created_at DESC LIMIT 100",[telegramId])
       ])
       const total=Number(activity.rows[0]?.total_orders||0),completed=Number(activity.rows[0]?.completed_orders||0)
       const activeReferrals=Number(referrals.rows[0]?.active_referrals||0)
@@ -841,7 +875,7 @@ async function route(req, res) {
         created_at:target.rows[0].created_at,verified_maker:!!target.rows[0].verified_maker_override||activeReferrals>=25,
         total_orders:total,completed_orders:completed,completion_rate:total?Math.round(completed*1000/total)/10:0,
         rating_average:Number(rating.rows[0]?.rating_average||0),rating_count:Number(rating.rows[0]?.rating_count||0),
-        active_offers:Number(offers.rows[0]?.active_offers||0)
+        active_offers:Number(offers.rows[0]?.active_offers||0),reviews:reviews.rows
       }})
     }
     if (req.method === 'GET' && req.url.startsWith('/api/notifications')) {
@@ -1314,6 +1348,20 @@ async function route(req, res) {
         return send(res,200,{ok:true,deleted_review_id:Number(review.id),rated_user_id:review.rated_user_id,rating_average:Number(summary.rows[0]?.rating_average||0),rating_count:Number(summary.rows[0]?.rating_count||0)})
       } catch(error) { await client.query('ROLLBACK'); throw error } finally { client.release() }
     }
+    const publicUidTurnoverMatch=new URL(req.url,'http://localhost').pathname.match(/^\/api\/users\/uid\/(\d+)\/turnover$/)
+    if(req.method==='GET'&&publicUidTurnoverMatch) {
+      const url=new URL(req.url,'http://localhost'),days=Math.min(30,Math.max(1,Number(url.searchParams.get('days')||7)))
+      const target=await pool.query('SELECT telegram_id FROM ex24_users WHERE uid=$1 LIMIT 1',[publicUidTurnoverMatch[1]])
+      if(!target.rowCount)return send(res,404,{ok:false,code:'USER_NOT_FOUND'})
+      const history=await pool.query(`SELECT to_char(day,'YYYY-MM-DD') AS date,to_char(day,'DD.MM') AS label,
+        COALESCE(SUM(o.amount),0)::numeric(24,4) AS turnover_usdt,
+        COALESCE(SUM(o.amount*o.price),0)::numeric(24,2) AS turnover_rub
+        FROM generate_series(current_date-($2::int-1),current_date,interval '1 day') day
+        LEFT JOIN ex24_orders o ON o.status='completed' AND (o.buyer_id=$1 OR o.seller_id=$1)
+          AND COALESCE(o.completed_at,o.updated_at,o.created_at)>=day AND COALESCE(o.completed_at,o.updated_at,o.created_at)<day+interval '1 day'
+        GROUP BY day ORDER BY day ASC`,[target.rows[0].telegram_id,days])
+      return send(res,200,{ok:true,days,points:history.rows})
+    }
     const publicTurnoverMatch=new URL(req.url,'http://localhost').pathname.match(/^\/api\/users\/(\d+)\/turnover$/)
     if(req.method==='GET'&&publicTurnoverMatch) {
       const url=new URL(req.url,'http://localhost'),days=Math.min(30,Math.max(1,Number(url.searchParams.get('days')||7)))
@@ -1340,10 +1388,11 @@ async function route(req, res) {
     if(req.method==='GET'&&ownTurnoverMatch) {
       const url=new URL(req.url,'http://localhost'),days=Math.min(30,Math.max(1,Number(url.searchParams.get('days')||7)))
       const history=await pool.query(`SELECT to_char(day,'YYYY-MM-DD') AS date,to_char(day,'DD.MM') AS label,
+        COALESCE(SUM(o.amount),0)::numeric(24,4) AS turnover_usdt,
         COALESCE(SUM(o.amount*o.price),0)::numeric(24,2) AS turnover_rub
         FROM generate_series(current_date-($2::int-1),current_date,interval '1 day') day
         LEFT JOIN ex24_orders o ON o.status='completed' AND (o.buyer_id=$1 OR o.seller_id=$1)
-          AND o.created_at>=day AND o.created_at<day+interval '1 day'
+          AND COALESCE(o.completed_at,o.updated_at,o.created_at)>=day AND COALESCE(o.completed_at,o.updated_at,o.created_at)<day+interval '1 day'
         GROUP BY day ORDER BY day ASC`,[user.id,days])
       return send(res,200,{ok:true,days,points:history.rows})
     }
