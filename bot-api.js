@@ -1363,8 +1363,8 @@ async function route(req, res) {
       return send(res,200,{ok:true,days,points:history.rows})
     }
     const publicTurnoverPath=new URL(req.url,'http://localhost').pathname
-    const publicTurnoverUidMatch=publicTurnoverPath.match(/^\\/api\\/users\\/uid\\/(\\d+)\\/turnover$/)
-    const publicTurnoverMatch=publicTurnoverPath.match(/^\\/api\\/users\\/(\\d+)\\/turnover$/)
+    const publicTurnoverUidMatch=publicTurnoverPath.match(/^\/api\/users\/uid\/(\d+)\/turnover$/)
+    const publicTurnoverMatch=publicTurnoverPath.match(/^\/api\/users\/(\d+)\/turnover$/)
     if(req.method==='GET'&&(publicTurnoverMatch||publicTurnoverUidMatch)) {
       const url=new URL(req.url,'http://localhost'),days=Math.min(30,Math.max(1,Number(url.searchParams.get('days')||7)))
       const target=publicTurnoverUidMatch?await pool.query('SELECT telegram_id FROM ex24_users WHERE uid=$1',[Number(publicTurnoverUidMatch[1])]):await pool.query('SELECT telegram_id FROM ex24_users WHERE telegram_id=$1',[publicTurnoverMatch[1]])
@@ -1380,8 +1380,8 @@ async function route(req, res) {
       return send(res,200,{ok:true,days,points:history.rows})
     }
     const publicProfilePath=new URL(req.url,'http://localhost').pathname
-    const publicProfileUidMatch=publicProfilePath.match(/^\\/api\\/users\\/uid\\/(\\d+)\\/profile$/)
-    const publicProfileMatch=publicProfilePath.match(/^\\/api\\/users\\/(\\d+)\\/profile$/)
+    const publicProfileUidMatch=publicProfilePath.match(/^\/api\/users\/uid\/(\d+)\/profile$/)
+    const publicProfileMatch=publicProfilePath.match(/^\/api\/users\/(\d+)\/profile$/)
     if(req.method==='GET'&&(publicProfileMatch||publicProfileUidMatch)) {
       const isUid=!!publicProfileUidMatch,identifier=isUid?Number(publicProfileUidMatch[1]):publicProfileMatch[1]
       const result=await pool.query("SELECT u.telegram_id,u.uid,u.first_name,u.username,u.role,u.level_override,u.verified_maker_override,u.created_at,COALESCE(s.turnover_rub,0)::numeric(24,2) AS turnover_rub,COALESCE(s.turnover_usdt,0)::numeric(24,4) AS turnover_usdt,COALESCE(s.completed_orders,0)::int AS completed_orders,COALESCE(rt.rating_average,0)::numeric(3,2) AS rating_average,COALESCE(rt.rating_count,0)::int AS rating_count,COALESCE(ref.active_referrals,0)::int AS active_referrals FROM ex24_users u LEFT JOIN LATERAL (SELECT SUM(amount*price) AS turnover_rub,SUM(amount) AS turnover_usdt,COUNT(*) AS completed_orders FROM ex24_orders WHERE status='completed' AND (buyer_id=u.telegram_id OR seller_id=u.telegram_id)) s ON true LEFT JOIN LATERAL (SELECT AVG(score) AS rating_average,COUNT(*) AS rating_count FROM ex24_order_ratings WHERE rated_user_id=u.telegram_id AND deleted_at IS NULL) rt ON true LEFT JOIN LATERAL (SELECT COUNT(*) AS active_referrals FROM ex24_users r WHERE r.referred_by=u.telegram_id AND EXISTS(SELECT 1 FROM ex24_offers o WHERE o.owner_id=r.telegram_id AND o.deleted_at IS NULL) AND EXISTS(SELECT 1 FROM ex24_orders ord WHERE ord.status='completed' AND (ord.buyer_id=r.telegram_id OR ord.seller_id=r.telegram_id) AND ord.amount*ord.price>0)) ref ON true WHERE "+(isUid?"u.uid=$1":"u.telegram_id=$1"),[identifier])
