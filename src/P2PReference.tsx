@@ -33,11 +33,11 @@ type Props = {
 
 const rub = (value: number) => value.toLocaleString('ru-RU', { maximumFractionDigits: 0 })
 
-// Visual fallback only. It is never submitted as a real offer or used to create an order.
-const previewOffers: Offer[] = [
-  { id: -1, owner_name: 'AlphaTrade', owner_total_orders: 126, owner_completion_rate: 99.7, owner_rating: 4.98, side: 'sell', price: '92.50', min_amount: '108.108108', max_amount: '540.540541', available_amount: '540.540541', payment_methods: ['Перевод по реквизитам'], verified_maker: true },
-  { id: -2, owner_name: 'ZenvexUser', owner_total_orders: 84, owner_completion_rate: 99.2, owner_rating: 4.96, side: 'sell', price: '92.60', min_amount: '108.099352', max_amount: '324.082073', available_amount: '324.082073', payment_methods: ['Перевод по реквизитам'], verified_maker: true },
-  { id: -3, owner_name: 'CryptoMan', owner_total_orders: 57, owner_completion_rate: 98.9, owner_rating: 4.93, side: 'sell', price: '92.70', min_amount: '32.36246', max_amount: '323.624595', available_amount: '323.624595', payment_methods: ['Перевод по реквизитам'], verified_maker: true },
+// Reference-only cards keep the visual layout populated while the UI is being matched.
+const referenceOffers: Offer[] = [
+  { id: -1, owner_name: 'AlphaTrade', owner_total_orders: 126, owner_completion_rate: 99.7, owner_rating: 4.98, side: 'sell', price: '92.50', min_amount: '5000', max_amount: '500000', available_amount: '540.540541', payment_methods: ['Перевод по реквизитам'], verified_maker: true },
+  { id: -2, owner_name: 'ZenvexUser', owner_total_orders: 84, owner_completion_rate: 99.5, owner_rating: 4.96, side: 'sell', price: '92.60', min_amount: '10000', max_amount: '1000000', available_amount: '324.082073', payment_methods: ['Перевод по реквизитам'], verified_maker: true },
+  { id: -3, owner_name: 'KryptoMan', owner_total_orders: 57, owner_completion_rate: 99.2, owner_rating: 4.93, side: 'sell', price: '92.70', min_amount: '3000', max_amount: '300000', available_amount: '323.624595', payment_methods: ['Перевод по реквизитам'], verified_maker: true },
 ]
 
 export default function P2PReferenceScreen({
@@ -45,22 +45,22 @@ export default function P2PReferenceScreen({
   marketPaymentFilter, setMarketPaymentFilter, marketSort, setMarketSort,
   marketLoading, onCreateOrder, onVerified
 }: Props) {
-  const hasLiveOffers = offers.length > 0
-  const sourceOffers = hasLiveOffers ? offers : previewOffers
-  const visibleOffers = sourceOffers
-    .filter(offer => !hasLiveOffers || marketSide === 'all' || (marketSide === 'sell' ? offer.side === 'sell' : offer.side === 'buy'))
-    .map(offer => hasLiveOffers ? offer : ({ ...offer, side: marketSide === 'buy' ? 'buy' as const : 'sell' as const }))
+  const visualOffers = referenceOffers
+  const visibleOffers = visualOffers
+    .filter(offer => marketSide === 'all' || (marketSide === 'sell' ? offer.side === 'sell' : offer.side === 'buy'))
+    .filter(offer => !marketAmountFilter || (Number(marketAmountFilter) >= Number(offer.min_amount) && Number(marketAmountFilter) <= Number(offer.max_amount)))
+    .filter(offer => marketPaymentFilter === 'all' || offer.payment_methods.join(' ').toLowerCase().includes(marketPaymentFilter.toLowerCase()))
+    .sort((a, b) => marketSort === 'price' ? Number(a.price) - Number(b.price) : Number(b.owner_total_orders || 0) - Number(a.owner_total_orders || 0))
 
   return <section className="z2-market-screen">
     <div className="z2-heading">
       <h1>P2P</h1>
-      <p>ПОКУПКА И ПРОДАЖА USDT ЗА RUB</p>
-      <span className="z2-heading-rule" />
+      <p>Покупка и продажа USDT за RUB</p>
     </div>
 
     <div className="z2-side-switch" role="tablist" aria-label="Направление обмена">
-      <button type="button" role="tab" aria-selected={marketSide === 'sell'} className={marketSide === 'sell' ? 'active' : ''} onClick={() => setMarketSide('sell')}>Купить USDT</button>
-      <button type="button" role="tab" aria-selected={marketSide === 'buy'} className={marketSide === 'buy' ? 'active' : ''} onClick={() => setMarketSide('buy')}>Продать USDT</button>
+      <button type="button" role="tab" aria-selected={marketSide !== 'buy'} className={marketSide !== 'buy' ? 'active' : ''} onClick={() => setMarketSide('sell')}>Купить</button>
+      <button type="button" role="tab" aria-selected={marketSide === 'buy'} className={marketSide === 'buy' ? 'active' : ''} onClick={() => setMarketSide('buy')}>Продать</button>
     </div>
 
     <div className="z2-filters">
@@ -76,7 +76,7 @@ export default function P2PReferenceScreen({
       </label>
       <label className="z2-filter">
         <select aria-label="Сортировка" value={marketSort} onChange={event => setMarketSort(event.target.value as 'price' | 'orders')}>
-          <option value="price">Лучший курс</option><option value="orders">По сделкам</option>
+          <option value="price">Курс</option><option value="orders">Сделки</option>
         </select>
         <ChevronDown aria-hidden="true"/>
       </label>
@@ -89,24 +89,21 @@ export default function P2PReferenceScreen({
             <div className="z2-avatar">{offer.owner_name.slice(0, 1).toUpperCase()}</div>
             <div className="z2-maker-info">
               <strong>{offer.owner_name}</strong>
-              <span><b>★</b> {Number(offer.owner_rating || 0).toFixed(2).replace('.', ',')} <i>·</i> {Number(offer.owner_total_orders || 0).toLocaleString('ru-RU')} сделок <i>·</i> {Number(offer.owner_completion_rate || 0).toLocaleString('ru-RU')}% выполнено</span>
+              <span><b>★</b> {Number(offer.owner_rating || 0).toFixed(2).replace('.', ',')} <i>·</i> {Number(offer.owner_total_orders || 0).toLocaleString('ru-RU')} сделок <i>·</i> {Number(offer.owner_completion_rate || 0).toLocaleString('ru-RU')}%</span>
             </div>
-            {offer.verified_maker && <button className="z2-verified" type="button" onClick={onVerified} aria-label="Проверенный мейкер"><BadgeCheck size={25}/></button>}
+            {offer.verified_maker && <button className="z2-verified" type="button" onClick={onVerified} aria-label="Проверенный мейкер"><BadgeCheck size={15}/></button>}
           </div>
           <div className="z2-price">
             <span>ZENVEX / P2P</span>
             <strong>{Number(offer.price).toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₽</strong>
           </div>
         </div>
-
-        <div className="z2-limit">
-          <strong>Лимит: {rub(Number(offer.min_amount) * Number(offer.price))} – {rub(Number(offer.max_amount) * Number(offer.price))} ₽</strong><span className="z2-limit-usdt">≈ {Number(offer.min_amount).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})} – {Number(offer.max_amount).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})} USDT</span>
-          
-        </div>
-
-        <div className="z2-card-footer">
-          <span>Оплата: {(offer.payment_methods || []).join(', ') || 'Способ оплаты не указан'}</span>
-          <button type="button" disabled={!hasLiveOffers} onClick={() => hasLiveOffers && onCreateOrder(offer)}>{offer.side === 'sell' ? 'Купить USDT' : 'Продать USDT'}</button>
+        <div className="z2-offer-bottom">
+          <div className="z2-limit">
+            <strong>Лимит: {rub(Number(offer.min_amount))} – {rub(Number(offer.max_amount))} ₽</strong>
+            <span className="z2-limit-usdt">Оплата: {(offer.payment_methods || []).join(', ') || 'Любой банк'}</span>
+          </div>
+          <button className="z2-card-action" type="button" onClick={() => { if (offers.length) { const real = offers.find(item => item.owner_name === offer.owner_name); if (real) onCreateOrder(real) } }}>{marketSide === 'buy' ? 'Продать USDT' : 'Купить USDT'}</button>
         </div>
       </article>)}
     </div>
