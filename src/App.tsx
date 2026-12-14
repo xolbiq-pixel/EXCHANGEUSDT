@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import P2PReferenceScreen from './P2PReference'
 import { ReferenceMarket, ReferenceOrder, ReferenceWallet, ReferenceProfile, ReferenceNotifications, ReferencePreview } from './ReferenceScreens'
-import { ArrowDownToLine, ArrowUpFromLine, ArrowDownUp, ArrowRight, Bell, BookUser, Check, ChevronRight, ClipboardList, Copy, Eye, Headphones, Home, LogOut, Plus, ShieldCheck, Users, Wallet, X } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpFromLine, ArrowDownUp, ArrowRight, Bell, BookUser, Check, ChevronRight, ClipboardList, Clock3, Copy, Eye, Headphones, Home, LogOut, Plus, ShieldCheck, Users, Wallet, X } from 'lucide-react'
 
 declare global {
   interface Window {
@@ -23,7 +23,7 @@ type AdminUser = { telegram_id: string; uid:number; first_name: string; username
 const API_URL = 'https://zenvex-staging-api.onrender.com'
 
 const navItems: { label: Tab; icon: typeof Home }[] = [
-  { label: 'Объявления', icon: Home }, { label: 'Обмен', icon: Wallet }, { label: 'Ордера', icon: ClipboardList }, { label: 'Уведомления', icon: Bell }, { label: 'Профиль', icon: Users },
+  { label: 'Объявления', icon: Home }, { label: 'Обмен', icon: Wallet }, { label: 'Ордера', icon: Clock3 }, { label: 'Уведомления', icon: Bell }, { label: 'Профиль', icon: Users },
 ]
 const money = (n: number, digits = 2) => n.toLocaleString('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: digits })
 const dateTime = (n: number) => new Date(n).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
