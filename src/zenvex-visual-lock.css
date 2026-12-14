@@ -507,3 +507,15 @@ html body #root main.app-shell.z2-app-shell .clean-profile .profile-menu-icon{
   html body #root main.app-shell.z2-app-shell .clean-profile .profile-kpi-grid b{font-size:15px!important}
   .z2-preview-status-main>strong{font-size:19px!important}
 }
+
+
+/* Final reference detail: the notification bell carries the small cyan unread marker. */
+html body #root main.app-shell.z2-app-shell>.topbar.zenvex-reference-topbar .top-actions .icon-button{
+  position:relative!important;
+}
+html body #root main.app-shell.z2-app-shell>.topbar.zenvex-reference-topbar .top-actions .icon-button::after{
+  content:""!important;position:absolute!important;right:4px!important;top:4px!important;
+  width:6px!important;height:6px!important;border-radius:50%!important;
+  background:#13c7eb!important;box-shadow:0 0 7px rgba(19,199,235,.8)!important;
+  border:1px solid #04101c!important;
+}
