@@ -313,3 +313,36 @@
     height:21px;
   }
 }
+
+
+/* Functional controls: modal and data-state helpers; existing screen styling is untouched. */
+.functional-modal-backdrop{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center;padding:12px}
+.functional-modal{width:min(100%,520px);max-height:88dvh;overflow:auto;background:#111d29;border:1px solid rgba(150,180,205,.18);border-radius:22px;padding:20px;color:#f4f7fb;box-shadow:0 20px 70px rgba(0,0,0,.55)}
+.functional-modal>header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;font-size:19px}
+.functional-modal>header button,.my-offer-row>button{background:transparent;color:inherit;border:0;padding:6px}
+.functional-field{display:flex;flex-direction:column;gap:7px;margin:12px 0;color:#aebbc9;font-size:13px}
+.functional-field input,.functional-field textarea,.functional-chat-form input,.functional-support textarea{width:100%;box-sizing:border-box;background:#0a141f;border:1px solid #293847;border-radius:12px;color:#f4f7fb;padding:13px;font:inherit;outline:none}
+.functional-field textarea,.functional-support textarea{min-height:76px;resize:vertical}
+.functional-modal .primary,.functional-modal .wide{width:100%;margin-top:12px}
+.functional-modal p{color:#b8c5d2;font-size:14px;line-height:1.45}
+.functional-hint,.empty-state{color:#9eafbf;padding:12px 0;font-size:14px}
+.functional-notice{position:fixed;z-index:1200;top:12px;left:12px;right:12px;max-width:560px;margin:auto;background:#172b3b;border:1px solid #23678a;color:#eaf7ff;border-radius:12px;padding:12px;display:flex;align-items:center;gap:9px;font-size:13px}
+.functional-chat{max-height:220px;overflow:auto;background:#0d1823;border:1px solid #263645;border-radius:14px;padding:10px;margin:10px 0}
+.functional-chat>div{max-width:90%;background:#172737;border-radius:12px;padding:8px 11px;margin:7px 0}
+.functional-chat>div p{margin:0 0 4px;color:#edf4fa;font-size:14px}
+.functional-chat>div small{color:#91a1b1;font-size:10px}
+.functional-chat-form{display:flex;gap:8px;margin:8px 0 14px}
+.functional-chat-form input{min-width:0;flex:1}
+.functional-chat-form button{width:48px;display:grid;place-items:center}
+.functional-support{padding:14px;background:#111d29;border:1px solid #263645;border-radius:15px;margin:14px 0}
+.functional-support b{display:block;margin-bottom:10px}
+.functional-support textarea{margin-bottom:10px}
+.functional-support button{width:100%}
+.my-offer-row{display:flex;justify-content:space-between;align-items:center;padding:10px 2px;border-bottom:1px solid rgba(160,180,200,.12);gap:10px}
+.my-offer-row>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.my-offer-row small{color:#9eafbf}
+.auth-state{min-height:70vh;display:flex;flex-direction:column;justify-content:center;padding:20px}
+.auth-card{max-width:420px;margin:0 auto;text-align:center;background:#111d29;border:1px solid #263645;border-radius:22px;padding:26px}
+.auth-card p{color:#aebbc9;line-height:1.5}
+.auth-card button{margin-top:12px}
+@media(min-width:700px){.functional-modal-backdrop{align-items:center}.functional-modal{border-radius:22px}}
