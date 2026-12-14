@@ -625,6 +625,79 @@ async function handleUpdate(update) {
     await telegram('sendMessage', { chat_id: message.chat.id, text: 'Тестовый бот ZENVEX доступен только разрешённым тестовым аккаунтам.' })
     return
   }
+  if (text.startsWith('/admin')) {
+    if (String(message.from.id) !== OWNER_ID) {
+      await telegram('sendMessage', { chat_id: message.chat.id, text: 'Панель доступна только главному администратору.' })
+      return
+    }
+    if (!pool) {
+      await telegram('sendMessage', { chat_id: message.chat.id, text: 'База данных сейчас недоступна.' })
+      return
+    }
+    const parts = text.split(/\\s+/)
+    const action = parts[1] || 'menu'
+    const keyboard = { keyboard: [[{text:'/admin stats'},{text:'/admin users'}],[{text:'/admin verify'},{text:'/admin level'}],[{text:'/admin role'},{text:'/admin close'}]], resize_keyboard:true, is_persistent:true }
+    if (action === 'menu') {
+      await telegram('sendMessage', { chat_id:message.chat.id, text:'🛡 ZENVEX · ПАНЕЛЬ ГЛАВНОГО АДМИНИСТРАТОРА\\n\\nВыберите раздел или используйте команды:\\n/admin stats — статистика\\n/admin users — последние пользователи\\n/admin verify UID on|off — галочка мейкера\\n/admin level UID уровень|auto — уровень профиля\\n/admin role UID user|operator — роль сотрудника\\n/grantadmin TELEGRAM_ID — выдать администратора', reply_markup:keyboard })
+      return
+    }
+    if (action === 'close') {
+      await telegram('sendMessage', { chat_id:message.chat.id, text:'Панель администратора скрыта.', reply_markup:{remove_keyboard:true} })
+      return
+    }
+    if (action === 'stats') {
+      const [users,offers,orders,completed] = await Promise.all([
+        pool.query('SELECT COUNT(*)::int AS n FROM ex24_users'),
+        pool.query("SELECT COUNT(*)::int AS n FROM ex24_offers WHERE status='active' AND deleted_at IS NULL"),
+        pool.query('SELECT COUNT(*)::int AS n FROM ex24_orders'),
+        pool.query("SELECT COUNT(*)::int AS n,COALESCE(SUM(amount*price),0)::numeric(24,2) AS turnover FROM ex24_orders WHERE status='completed'")
+      ])
+      await telegram('sendMessage',{chat_id:message.chat.id,text:'📊 ZENVEX · СТАТИСТИКА\\n\\nПользователей: '+users.rows[0].n+'\\nАктивных объявлений: '+offers.rows[0].n+'\\nВсего ордеров: '+orders.rows[0].n+'\\nЗавершённых сделок: '+completed.rows[0].n+'\\nЗавершённый оборот: '+Number(completed.rows[0].turnover||0).toLocaleString('ru-RU')+' ₽',reply_markup:keyboard})
+      return
+    }
+    if (action === 'users') {
+      const result = await pool.query("SELECT uid,telegram_id,first_name,role,verified_maker_override FROM ex24_users ORDER BY created_at DESC LIMIT 12")
+      const lines = result.rows.map(u=>'UID '+u.uid+' · '+(u.first_name||'Пользователь')+' · '+u.role+' · '+(u.verified_maker_override?'галочка вручную':'авто/нет')+'\\nTG: '+u.telegram_id)
+      await telegram('sendMessage',{chat_id:message.chat.id,text:'👥 ПОСЛЕДНИЕ ПОЛЬЗОВАТЕЛИ\\n\\n'+(lines.join('\\n\\n')||'Пользователей пока нет.'),reply_markup:keyboard})
+      return
+    }
+    if (action === 'verify' || action === 'level' || action === 'role') {
+      const target = parts[2], value = parts.slice(3).join(' ').trim()
+      if (!target || !/^\\d{1,20}$/.test(target) || !value) {
+        const usage = action==='verify' ? '/admin verify UID on|off' : action==='level' ? '/admin level UID Новичок|Опытный|Эксперт|VIP|auto' : '/admin role UID user|operator'
+        await telegram('sendMessage',{chat_id:message.chat.id,text:'Формат: '+usage+'\\nUID или Telegram ID можно посмотреть в разделе пользователей.',reply_markup:keyboard})
+        return
+      }
+      const found = await pool.query('SELECT telegram_id,uid,first_name FROM ex24_users WHERE uid=$1 OR telegram_id=$2 LIMIT 1',[Number(target),target])
+      if (!found.rowCount) { await telegram('sendMessage',{chat_id:message.chat.id,text:'Пользователь с таким UID/Telegram ID не найден.',reply_markup:keyboard}); return }
+      const targetId = found.rows[0].telegram_id
+      if (action === 'verify') {
+        if (!['on','off'].includes(value.toLowerCase())) { await telegram('sendMessage',{chat_id:message.chat.id,text:'Используйте on или off.',reply_markup:keyboard}); return }
+        const enabled = value.toLowerCase()==='on'
+        if (targetId===OWNER_ID && !enabled) { await telegram('sendMessage',{chat_id:message.chat.id,text:'Галочку владельца нельзя отключить.',reply_markup:keyboard}); return }
+        await pool.query('UPDATE ex24_users SET verified_maker_override=$1,updated_at=now() WHERE telegram_id=$2',[enabled,targetId])
+        await pool.query('INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,$2,$3,$4)',[OWNER_ID,'verified_maker_changed',targetId,JSON.stringify({verified_maker:enabled,source:'telegram_admin'})])
+        await telegram('sendMessage',{chat_id:message.chat.id,text:(enabled?'☑️ Галочка выдана':'Галочка вручную снята')+'\\n'+found.rows[0].first_name+' · UID '+found.rows[0].uid+'\\nАвтоматическая галочка за 25 активных приглашённых сохраняет приоритет.',reply_markup:keyboard})
+        return
+      }
+      if (action === 'level') {
+        const level = value.toLowerCase()==='auto' ? null : value
+        if (level!==null && !['Новичок','Опытный','Эксперт','VIP'].includes(level)) { await telegram('sendMessage',{chat_id:message.chat.id,text:'Допустимо: Новичок, Опытный, Эксперт, VIP или auto.',reply_markup:keyboard}); return }
+        await pool.query('UPDATE ex24_users SET level_override=$1,updated_at=now() WHERE telegram_id=$2',[level,targetId])
+        await pool.query('INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,$2,$3,$4)',[OWNER_ID,'level_changed',targetId,JSON.stringify({level,source:'telegram_admin'})])
+        await telegram('sendMessage',{chat_id:message.chat.id,text:level?'Уровень назначен: '+level:'Возвращён автоматический уровень.',reply_markup:keyboard})
+        return
+      }
+      if (!['user','operator'].includes(value)) { await telegram('sendMessage',{chat_id:message.chat.id,text:'Через эту команду доступны роли user или operator. Для администратора используйте /grantadmin TELEGRAM_ID.',reply_markup:keyboard}); return }
+      if (targetId===OWNER_ID) { await telegram('sendMessage',{chat_id:message.chat.id,text:'Роль владельца изменить нельзя.',reply_markup:keyboard}); return }
+      await pool.query('UPDATE ex24_users SET role=$1,updated_at=now() WHERE telegram_id=$2',[value,targetId])
+      await pool.query('INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,$2,$3,$4)',[OWNER_ID,'role_changed',targetId,JSON.stringify({role:value,source:'telegram_admin'})])
+      await telegram('sendMessage',{chat_id:message.chat.id,text:'Роль пользователя обновлена: '+value,reply_markup:keyboard})
+      return
+    }
+    await telegram('sendMessage',{chat_id:message.chat.id,text:'Неизвестный раздел. Отправьте /admin для меню.',reply_markup:keyboard})
+    return
+  }
   if (text.startsWith('/grantadmin')) {
     if (String(message.from.id) !== OWNER_ID) {
       await telegram('sendMessage', { chat_id: message.chat.id, text: 'Команда доступна только владельцу проекта.' })
