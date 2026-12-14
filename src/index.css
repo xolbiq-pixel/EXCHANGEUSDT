@@ -541,3 +541,43 @@
  .chat-composer input{height:46px;font-size:14px}
  .chat-composer button{height:46px;width:48px}
 }
+
+
+/* Order header controls: remove native iOS button face and keep the original layout. */
+.order-title .back-chevron,
+.order-title .share{
+  appearance:none;
+  -webkit-appearance:none;
+  display:grid;
+  place-items:center;
+  flex:none;
+  width:32px;
+  height:32px;
+  min-width:32px;
+  padding:0;
+  margin:0;
+  border:0;
+  border-radius:9px;
+  background:transparent !important;
+  box-shadow:none !important;
+  color:#d7e5ef;
+  line-height:1;
+}
+.order-title .back-chevron svg,
+.order-title .share svg{display:block;flex:none;color:#d7e5ef;stroke-width:1.9}
+.counterparty.profile-trigger{
+  width:100%;
+  font:inherit;
+  text-align:left;
+  color:inherit;
+  cursor:pointer;
+  appearance:none;
+  -webkit-appearance:none;
+  background:#111d28;
+  border:1px solid rgba(255,255,255,.045);
+}
+.counterparty.profile-trigger:focus-visible{
+  outline:2px solid #2fc8ff;
+  outline-offset:2px;
+}
+.counterparty.profile-trigger>svg{flex:none;margin-left:auto;color:#d8e1e8}
