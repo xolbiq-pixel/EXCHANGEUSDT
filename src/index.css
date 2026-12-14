@@ -299,7 +299,7 @@
 @media(max-width:620px){
   .wallet-screen .balance-card{
     min-height:0;
-    padding:27px 20px 24px;
+    padding:25px 20px 23px;
     margin-bottom:15px;
   }
   .wallet-screen .wallet-actions button{
