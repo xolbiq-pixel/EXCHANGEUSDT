@@ -27,6 +27,7 @@ function App(){
  const loadNotices=useCallback(async()=>{const r=await api<Row>('/api/notifications');setNotifications(r.notifications||[])},[])
  const loadStats=useCallback(async()=>setStats(await api<Row>('/api/profile/stats')),[])
  const loadReferral=useCallback(async()=>setReferral(await api<Row>('/api/referrals')),[])
+ const loadAdmin=async()=>{try{const results=await Promise.all([api<Row>('/api/admin/users'),api<Row>('/api/admin/orders')]);setAdminUsers(results[0].users||[]);setAdminOrders(results[1].orders||[])}catch(e:any){say(e.message)}}
  const refresh=useCallback(async()=>{setLoading(true);try{await Promise.all([loadOffers(),loadMine(),loadOrders(),loadWallet(),loadNotices(),loadStats(),loadReferral()])}catch(e:any){say(e.message)}finally{setLoading(false)}},[loadOffers,loadMine,loadOrders,loadWallet,loadNotices,loadStats,loadReferral])
  useEffect(()=>{authenticate().then(setUser as any).catch((e:any)=>setAuthError(e.message))},[])
  useEffect(()=>{if(user)refresh()},[user,refresh])
