@@ -420,3 +420,61 @@
     appearance:none;
   }
 }
+
+/* ZENVEX profile turnover chart and verified trade reviews */
+.turnover-card{background:linear-gradient(145deg,#172633,#101a25);border:1px solid rgba(110,157,187,.18);border-radius:17px;padding:16px;margin:12px 0 15px;box-shadow:0 8px 22px rgba(0,0,0,.16)}
+.turnover-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.turnover-head>div{display:flex;flex-direction:column;gap:4px}
+.turnover-head b{font-size:14px;color:#eaf3fa}
+.turnover-head strong{font-size:28px;line-height:1.15;letter-spacing:-.8px;color:#f5f8fc}
+.turnover-head small{font-size:10px;color:#91a5b6}
+.turnover-total{padding:7px 9px;border-radius:10px;background:#0b1c29;color:#56c9ed;font-size:10px;font-weight:650;white-space:nowrap}
+.turnover-periods{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:14px 0 12px;padding:4px;background:#0b1520;border-radius:12px}
+.turnover-periods button{height:32px;border-radius:9px;background:transparent;color:#aab8c6;font-size:11px}
+.turnover-periods button.selected{background:linear-gradient(180deg,#25c8f7,#078acb);color:white;font-weight:700;box-shadow:0 3px 10px rgba(0,159,230,.18)}
+.turnover-bars{height:105px;display:flex;align-items:stretch;justify-content:space-between;gap:3px;padding:3px 1px 0}
+.turnover-bar-wrap{height:100%;min-width:0;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px}
+.turnover-bar-track{height:80px;width:min(100%,13px);display:flex;align-items:flex-end;justify-content:center;overflow:hidden;border-radius:6px;background:rgba(255,255,255,.035)}
+.turnover-bar-track i{display:block;width:100%;min-height:3px;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,#35d2ff,#078acb);box-shadow:0 0 9px rgba(23,184,239,.2)}
+.turnover-bar-wrap small{height:12px;max-width:100%;overflow:hidden;color:#8195a6;font-size:8px;white-space:nowrap}
+.turnover-empty{margin:8px 0 0;color:#8ea2b4;font-size:11px;text-align:center}
+.profile-rating-button{width:100%;min-width:0;padding:0 4px;display:flex;align-items:center;flex-direction:column;justify-content:center;gap:3px;background:transparent;color:inherit}
+.profile-rating-button b{display:flex;align-items:center;gap:4px}
+.profile-rating-button small{color:#a3b0bd;font-size:10px;white-space:nowrap}
+.reviews-list{display:flex;flex-direction:column;gap:10px}
+.review-item{padding:13px;border-radius:13px;background:#0d1823;border:1px solid rgba(150,180,205,.1)}
+.review-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.review-top>b{font-size:13px;color:#edf4fa}
+.review-stars{display:flex;gap:2px;color:#48c9ef;flex:none}
+.review-item p{margin:8px 0;color:#c3ced8;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+.review-item small{font-size:10px;color:#8195a6}
+.rating-form{margin:12px 0 16px;padding:15px;border-radius:15px;background:#111e2a;border:1px solid rgba(130,166,190,.16)}
+.rating-form>b{font-size:15px}
+.rating-score{display:flex;gap:8px;margin:12px 0}
+.rating-score button{display:grid;place-items:center;padding:3px;background:transparent;color:#4ac9ef}
+.rating-form textarea{width:100%;min-height:82px;resize:vertical;box-sizing:border-box;padding:12px;border-radius:11px;border:1px solid #293b4b;background:#09131d;color:#f4f7fb;font:inherit;font-size:13px}
+.anonymous-review{display:flex;align-items:center;gap:8px;margin:10px 0;color:#aebdca;font-size:12px}
+.anonymous-review input{accent-color:#16b9ed;width:16px;height:16px}
+.rating-submitted{margin:12px 0;padding:13px;border-radius:12px;background:#12352f;border:1px solid rgba(80,210,160,.2);color:#72d7b0;font-size:13px}
+@media(max-width:620px){
+ .turnover-card{padding:18px;border-radius:18px;margin:14px 0 17px}
+ .turnover-head b{font-size:16px}
+ .turnover-head strong{font-size:32px}
+ .turnover-head small{font-size:11px}
+ .turnover-total{font-size:11px}
+ .turnover-periods{margin:16px 0 14px}
+ .turnover-periods button{height:38px;font-size:13px}
+ .turnover-bars{height:122px;gap:4px}
+ .turnover-bar-track{height:94px;width:min(100%,15px)}
+ .turnover-bar-wrap small{font-size:9px}
+ .profile-rating-button small{font-size:11px}
+ .review-item{padding:15px;border-radius:15px}
+ .review-top>b{font-size:14px}
+ .review-item p{font-size:14px}
+ .review-item small{font-size:11px}
+ .rating-form{padding:17px;border-radius:17px}
+ .rating-form>b{font-size:17px}
+ .rating-score button svg{width:28px;height:28px}
+ .rating-form textarea{font-size:14px}
+ .anonymous-review{font-size:13px}
+}
