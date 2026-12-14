@@ -753,13 +753,14 @@ function App() {
         </div>
         <ChevronRight size={19}/>
       </div>
-      <div className="profile-kpi-grid">
-        <button type="button" className="profile-rating-kpi" onClick={()=>void openOwnReviews()} aria-label="Открыть отзывы и рейтинг"><small>РЕЙТИНГ</small><b>{profileStats.rating_count?Number(profileStats.rating_average).toFixed(2).replace('.',','):'—'}</b><span>Рейтинг</span></button>
-        <div><small>СДЕЛКИ</small><b>{profileStats.total_orders}</b><span>Сделок</span></div>
-        <div><small>УСПЕШНЫХ</small><b>{profileStats.total_orders?Number(profileStats.completion_rate).toFixed(1).replace('.',',')+'%':'—'}</b><span>Успешных</span></div>
-      </div>
+    </div>
+    <div className="profile-kpi-grid">
+      <button type="button" className="profile-rating-kpi" onClick={()=>void openOwnReviews()} aria-label="Открыть отзывы и рейтинг"><small>РЕЙТИНГ</small><b>{profileStats.rating_count?Number(profileStats.rating_average).toFixed(2).replace('.',','):'—'}</b><span>Отзывы участников</span></button>
+      <div><small>СДЕЛКИ</small><b>{profileStats.total_orders}</b><span>Всего операций</span></div>
+      <div><small>ВЫПОЛНЕНО</small><b>{profileStats.total_orders?Number(profileStats.completion_rate).toFixed(1).replace('.',',')+'%':'—'}</b><span>Успешные сделки</span></div>
     </div>
     {ownTurnoverOpen&&<div className="public-turnover-chart own-turnover-chart"><div className="public-turnover-heading"><div><span className="section-kicker">TRADE ACTIVITY</span><h3>Мой оборот</h3></div><b>{money(ownTurnoverPoints.reduce((sum,p)=>sum+Number(p.turnover_usd||0),0))} $</b></div><div className="public-turnover-periods">{[1,7,14,30].map(days=><button type="button" key={days} className={ownTurnoverPeriod===days?'active':''} onClick={()=>void loadOwnTurnover(days)}>{days===1?'1 день':days+' дней'}</button>)}</div>{ownTurnoverLoading?<div className="public-turnover-empty">Загружаем график…</div>:ownTurnoverPoints.length?<><svg className="public-turnover-svg" viewBox="0 0 320 112" role="img" aria-label="График моего оборота в долларах"><line x1="8" y1="94" x2="312" y2="94"/><line x1="8" y1="54" x2="312" y2="54"/><line x1="8" y1="14" x2="312" y2="14"/><polyline className="public-turnover-area" points={'8,94 '+ownTurnoverPoints.map((p,i)=>{const max=Math.max(1,...ownTurnoverPoints.map(x=>Number(x.turnover_usd||0)));const x=8+(i*Math.max(1,304/(ownTurnoverPoints.length-1||1)));const y=94-(Number(p.turnover_usd||0)/max)*78;return x.toFixed(1)+','+y.toFixed(1)}).join(' ')+' 312,94'}/><polyline className="public-turnover-line" points={ownTurnoverPoints.map((p,i)=>{const max=Math.max(1,...ownTurnoverPoints.map(x=>Number(x.turnover_usd||0)));const x=8+(i*Math.max(1,304/(ownTurnoverPoints.length-1||1)));const y=94-(Number(p.turnover_usd||0)/max)*78;return x.toFixed(1)+','+y.toFixed(1)}).join(' ')}/></svg><div className="public-turnover-labels"><span>{ownTurnoverPoints[0]?.label||''}</span><span>{ownTurnoverPoints[ownTurnoverPoints.length-1]?.label||''}</span></div></>:<div className="public-turnover-empty">За этот период завершённых сделок нет</div>}</div>}
+    <div className="profile-security-heading"><span>ACCOUNT &amp; SECURITY</span><b>Аккаунт и помощь</b></div>
     <div className="profile-menu-list">
       <button onClick={()=>{setTab('Ордера');showNotice('Открой свои объявления в разделе ордеров.')}}><span className="profile-menu-icon"><BookUser size={19}/></span><span><b>Мои объявления</b></span><ChevronRight size={18}/></button>
       <button onClick={()=>setTab('Ордера')}><span className="profile-menu-icon"><ClipboardList size={19}/></span><span><b>История сделок</b></span><ChevronRight size={18}/></button>
