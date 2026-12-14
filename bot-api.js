@@ -1820,7 +1820,7 @@ async function route(req, res) {
           await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[order.id,user.id,'Ордер отменён участником до отметки об оплате.'])
         } else if (action === 'cancel_request' && user.id === order.seller_id && ['accepted','paid'].includes(order.status) && !order.cancel_requested_at) {
           const paidOrder=order.status==='paid'
-          updated = await client.query("UPDATE ex24_orders SET cancel_requested_by=$2,cancel_requested_at=now(),cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1 RETURNING *",[order.id,user.id,paidOrder])
+          updated = await client.query("UPDATE ex24_orders SET cancel_requested_by=$2,cancel_requested_at=now(),cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1 RETURNING *",[order.id,user.id])
           const who = user.username ? '@'+user.username : user.first_name
           const requestMessage=paidOrder?'Продавец '+who+' предложил отменить ордер после отметки оплаты. Покупатель должен подтвердить или отклонить предложение, либо участники могут открыть апелляцию. До решения резерв не перемещается.':'Продавец '+who+' предложил отменить ордер. Покупатель должен подтвердить или отклонить предложение в карточке сделки. До решения сделка остаётся активной.'
           await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[order.id,user.id,requestMessage])
@@ -2071,7 +2071,7 @@ async function expireP2POrders() {
   const client = await pool.connect()
   try {
     await client.query('BEGIN')
-    const expired = await client.query("SELECT * FROM ex24_orders WHERE ((status IN ('created','accepted') AND cancel_requested_at IS NULL AND expires_at IS NOT NULL AND expires_at<=now()) OR ) AND ((escrow_provider='legacy_test' AND $1::boolean) OR (escrow_provider='ledger_v1' AND $2::boolean)) LIMIT 50 FOR UPDATE SKIP LOCKED",[WALLET_MODE.legacyWalletEnabled,LEDGER_MODE])
+    const expired = await client.query("SELECT * FROM ex24_orders WHERE status IN ('created','accepted') AND cancel_requested_at IS NULL AND expires_at IS NOT NULL AND expires_at<=now() AND ((escrow_provider='legacy_test' AND $1::boolean) OR (escrow_provider='ledger_v1' AND $2::boolean)) LIMIT 50 FOR UPDATE SKIP LOCKED",[WALLET_MODE.legacyWalletEnabled,LEDGER_MODE])
     for (const order of expired.rows) {
       if (order.escrow_status === 'held' && escrowAmountPositive(order)) {
         if(order.escrow_provider==='ledger_v1') await refundLedgerP2POrder(client,order);
