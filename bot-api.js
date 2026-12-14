@@ -823,6 +823,27 @@ async function route(req, res) {
   try {
     const user = await authenticate(req)
     if (req.method === 'GET' && req.url === '/api/me') return send(res, 200, { ok: true, user })
+    const publicProfileMatch = req.url.match(/^\/api\/users\/uid\/(\d+)$/)
+    if (req.method === 'GET' && publicProfileMatch) {
+      const target = await pool.query('SELECT telegram_id,uid,first_name,username,created_at,verified_maker_override FROM ex24_users WHERE uid=$1 LIMIT 1',[publicProfileMatch[1]])
+      if (!target.rowCount) return send(res,404,{ok:false,code:'USER_NOT_FOUND',message:'Пользователь не найден'})
+      const telegramId=target.rows[0].telegram_id
+      const [activity,rating,offers,referrals]=await Promise.all([
+        pool.query("SELECT COUNT(*)::int AS total_orders,COUNT(*) FILTER (WHERE status='completed')::int AS completed_orders FROM ex24_orders WHERE buyer_id=$1 OR seller_id=$1",[telegramId]),
+        pool.query("SELECT COALESCE(AVG(score),0)::numeric(3,2) AS rating_average,COUNT(*)::int AS rating_count FROM ex24_order_ratings WHERE rated_user_id=$1 AND deleted_at IS NULL",[telegramId]),
+        pool.query("SELECT COUNT(*)::int AS active_offers FROM ex24_offers WHERE owner_id=$1 AND status='active' AND deleted_at IS NULL",[telegramId]),
+        pool.query("SELECT COUNT(*)::int AS active_referrals FROM ex24_users ref WHERE ref.referred_by=$1 AND EXISTS(SELECT 1 FROM ex24_offers ro WHERE ro.owner_id=ref.telegram_id AND ro.deleted_at IS NULL) AND EXISTS(SELECT 1 FROM ex24_orders rr WHERE rr.status='completed' AND (rr.buyer_id=ref.telegram_id OR rr.seller_id=ref.telegram_id) AND rr.amount*rr.price>0)",[telegramId])
+      ])
+      const total=Number(activity.rows[0]?.total_orders||0),completed=Number(activity.rows[0]?.completed_orders||0)
+      const activeReferrals=Number(referrals.rows[0]?.active_referrals||0)
+      return send(res,200,{ok:true,profile:{
+        uid:Number(target.rows[0].uid),first_name:target.rows[0].first_name,username:target.rows[0].username,
+        created_at:target.rows[0].created_at,verified_maker:!!target.rows[0].verified_maker_override||activeReferrals>=25,
+        total_orders:total,completed_orders:completed,completion_rate:total?Math.round(completed*1000/total)/10:0,
+        rating_average:Number(rating.rows[0]?.rating_average||0),rating_count:Number(rating.rows[0]?.rating_count||0),
+        active_offers:Number(offers.rows[0]?.active_offers||0)
+      }})
+    }
     if (req.method === 'GET' && req.url.startsWith('/api/notifications')) {
       const url=new URL(req.url,'http://localhost'), limit=Math.min(100,Math.max(1,Number(url.searchParams.get('limit')||60)));
       const [items,unread]=await Promise.all([
@@ -1542,7 +1563,8 @@ async function route(req, res) {
       const url = new URL(req.url, 'http://localhost')
       const mine = url.searchParams.get('mine') === '1'
       if (mine && !user.id) return send(res,403,{ok:false,code:'AUTH_REQUIRED'})
-      const ownerSelect = `SELECT o.*, u.first_name AS owner_name, u.username AS owner_username, u.role AS owner_role, u.verified_maker_override,
+      const ownerSelect = `SELECT o.*, u.uid AS owner_uid, u.first_name AS owner_name, u.username AS owner_username, u.role AS owner_role, u.verified_maker_override,
+          CASE WHEN o.side='sell' THEN LEAST(o.available_amount, COALESCE(${LEDGER_MODE ? "(SELECT available FROM ex24_ledger_accounts WHERE telegram_id=u.telegram_id)" : "(SELECT test_balance FROM ex24_wallet_accounts WHERE telegram_id=u.telegram_id)"},0)) ELSE o.available_amount END::text AS balance_available_amount,
           (SELECT COUNT(*) FROM ex24_orders eo WHERE eo.buyer_id=u.telegram_id OR eo.seller_id=u.telegram_id)::int AS owner_total_orders,
           (SELECT COUNT(*) FROM ex24_orders ec WHERE ec.status='completed' AND (ec.buyer_id=u.telegram_id OR ec.seller_id=u.telegram_id))::int AS owner_completed_orders,
           COALESCE((SELECT ROUND(AVG(er.score)::numeric,1) FROM ex24_order_ratings er WHERE er.rated_user_id=u.telegram_id AND er.deleted_at IS NULL),0) AS owner_rating,
