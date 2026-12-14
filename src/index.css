@@ -356,3 +356,7 @@
 .functional-faq summary{cursor:pointer;font-size:14px;font-weight:600}
 .functional-faq details p{color:#aebbc9;font-size:13px;line-height:1.5;margin:9px 0 0}
 .my-offer-row>button{color:#42c7f1;font-size:12px;white-space:nowrap}
+
+.admin-open{width:100%;display:flex;align-items:center;justify-content:space-between;background:#132638;color:#42c7f1;border:1px solid #28506a;border-radius:12px;padding:13px;margin:12px 0;font:inherit}
+.functional-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.functional-actions button{flex:1}
