@@ -196,3 +196,42 @@
     padding:28px 20px;
   }
 }
+
+
+/* Orders tab replacing the former History navigation item */
+.orders-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:4px;background:#111c27;border-radius:13px;margin:0 0 14px}
+.orders-tabs button{height:34px;border-radius:10px;background:transparent;color:#aab8c5;font-size:11px;white-space:nowrap}
+.orders-tabs button.selected{background:linear-gradient(180deg,#25c8f7,#078acb);color:white;font-weight:650}
+.orders-list{display:flex;flex-direction:column;gap:11px}
+.order-card{padding:13px;border-radius:15px;background:linear-gradient(135deg,#172430,#101b26);border:1px solid rgba(255,255,255,.06)}
+.order-card-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.order-card-head>b{font-size:12px}
+.order-card-head>span{font-size:9px;padding:5px 8px;border-radius:20px;background:#332d1d;color:#f0c66c;white-space:nowrap}
+.order-card-head>span.done{background:#15372f;color:#64d6a5}
+.order-card-type{display:flex;align-items:center;gap:9px;margin-bottom:12px}
+.order-card-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:#14384a;color:#53c9ec}
+.order-card-type>div{display:flex;flex-direction:column;gap:4px}
+.order-card-type b{font-size:12px}
+.order-card-type small{font-size:9px;color:#95a6b5}
+.order-card-data{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 0;border-top:1px solid rgba(255,255,255,.06)}
+.order-card-data>div{display:flex;flex-direction:column;gap:4px}
+.order-card-data small{font-size:9px;color:#91a1af}
+.order-card-data b{font-size:11px}
+.order-card-action{width:100%;height:34px;border-radius:10px;background:#1a2936;color:#48c9f0;display:flex;align-items:center;justify-content:center;gap:5px;font-size:11px}
+@media(max-width:620px){
+ .orders-tabs{gap:7px;padding:5px;margin-bottom:16px}
+ .orders-tabs button{height:40px;font-size:13px}
+ .orders-list{gap:13px}
+ .order-card{padding:16px;border-radius:17px}
+ .order-card-head{margin-bottom:14px}
+ .order-card-head>b{font-size:14px}
+ .order-card-head>span{font-size:11px;padding:6px 9px}
+ .order-card-type{gap:11px;margin-bottom:14px}
+ .order-card-icon{width:40px;height:40px}
+ .order-card-type b{font-size:14px}
+ .order-card-type small{font-size:11px}
+ .order-card-data{padding:12px 0}
+ .order-card-data small{font-size:10px}
+ .order-card-data b{font-size:13px}
+ .order-card-action{height:40px;font-size:13px}
+}
