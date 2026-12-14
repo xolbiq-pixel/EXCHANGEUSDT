@@ -24,7 +24,7 @@ export function ReferenceMarket(){
    <div className="ref-offer-main">
     <div className="ref-avatar">{o.letter}</div>
     <div className="ref-seller"><b>{o.name}<BadgeCheck/></b><span><i>★</i> {o.rating}<em>·</em>{o.orders} сделок</span></div>
-    <div className="ref-price-wrap"><small>ZENVEX / P2P</small><strong className="ref-price">{o.price} ₽</strong></div>
+    <div className="ref-price-wrap"><strong className="ref-price">{o.price} ₽</strong></div>
    </div>
    <div className="ref-offer-limit"><b>Лимит: {o.limit}</b></div>
    <div className="ref-offer-footer"><span>Оплата: {o.payment}</span><button>{side==='buy'?'Купить USDT':'Продать USDT'}</button></div>
