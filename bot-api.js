@@ -469,13 +469,24 @@ async function loadBybitP2PQuote() {
 }
 
 async function telegram(method, body = {}) {
-  const response = await fetch(`${API}/${method}`, {
-    method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body), signal: AbortSignal.timeout(35000)
-  })
-  const data = await response.json()
-  if (!data.ok) throw new Error(data.description || `Telegram API error: ${method}`)
-  return data.result
+  let lastError
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const response = await fetch(`${API}/${method}`, {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body), signal: AbortSignal.timeout(35000)
+      })
+      const data = await response.json()
+      if (!data.ok) throw new Error(data.description || `Telegram API error: ${method}`)
+      return data.result
+    } catch (error) {
+      lastError = error
+      const isNetworkFailure = error instanceof TypeError || error.name === 'AbortError' || error.name === 'TimeoutError'
+      if (!isNetworkFailure || attempt === 2) throw error
+      await new Promise(resolve => setTimeout(resolve, 400 * (attempt + 1)))
+    }
+  }
+  throw lastError
 }
 
 async function notifySupportEmail({ id, user, message, source }) {
@@ -2066,7 +2077,7 @@ async function poll() {
         try { await handleUpdate(update) } catch (error) {
           console.error('Update handling failed:', error.message)
           if (update.message?.text?.trim().startsWith('/admin')) {
-            try { await telegram('sendMessage', { chat_id:update.message.chat.id, text:'Не удалось открыть админ-панель: серверная ошибка. Проверьте подключение базы данных и повторите /admin.' }) }
+            try { await telegram('sendMessage', { chat_id:update.message.chat.id, text:'Не удалось выполнить команду из-за временной ошибки связи с Telegram. Повторите /admin через несколько секунд.' }) }
             catch (replyError) { console.error('Admin error reply failed:', replyError.message) }
           }
         }
