@@ -610,26 +610,65 @@ function App() {
     }catch(error:any){showNotice('Не удалось закрыть апелляцию: '+(error?.message||'ошибка'))}
     finally{setAdminAppealBusy(null)}
   }
-  const renderOrders = () => <section className="page-section orders-page bybit-page">
-    <div className="page-heading"><span className="section-kicker">ZENVEX · P2P DESK</span><h1>Ордера<span>.</span></h1><p>Все твои сделки, сообщения и статусы в одном месте.</p></div>
-
-
-    <div className="orders-tabs bybit-status-tabs"><button className={orderFilter==='open'?'active':''} onClick={()=>setOrderFilter('open')}>Открытые <i>{serverOrders.filter(o=>['created','accepted','paid'].includes(o.status)).length}</i></button><button className={orderFilter==='completed'?'active':''} onClick={()=>setOrderFilter('completed')}>Завершённые <i>{serverOrders.filter(o=>['completed','cancelled'].includes(o.status)).length}</i></button><button className={orderFilter==='appeals'?'active':''} onClick={()=>setOrderFilter('appeals')}>На апелляции <i>{serverOrders.filter(o=>o.status==='disputed').length}</i></button></div>
-    {visibleOrders.length>0?<div className="order-list bybit-order-list">{visibleOrders.map(o=>{
-      const isBuyer=o.buyer_id===authUser?.id
-      const nick=o.counterparty_name||'Контрагент'
-      const statusText=o.status==='created'?'Ожидает принятия':o.status==='accepted'?'Ожидает оплаты':o.status==='paid'?'Ожидает перевода':o.status==='completed'?'Завершён':o.status==='cancelled'?'Отменён':'На апелляции'
-      return <article className="bybit-order bybit-order-row" key={o.id} onClick={()=>openOrder(o)}>
-        <div className="bybit-order-title"><b className={isBuyer?'order-buy-label':'order-sell-label'}>{isBuyer?'Покупка':'Продажа'} USDT</b><span className={'order-state state-'+o.status}>{statusText}</span></div>
-        <div className="bybit-order-values"><div><small>Сумма RUB</small><b>{money(Number(o.amount)*Number(o.price))} RUB</b></div><div><small>Цена</small><b>{money(Number(o.price))} RUB</b></div><div><small>Количество USDT</small><b>{money(Number(o.amount),4)} USDT</b></div></div>
-        <div className="bybit-order-meta"><span>Ордер №{o.id}</span><span className="order-counterparty">{nick}</span><time>{dateTime(new Date(o.created_at).getTime())}</time></div>
-        <div className="order-card-actions"><button className="order-card-profile" onClick={e=>{e.stopPropagation();void openPublicProfile(o.counterparty_id)}}>Профиль</button>{o.status==='completed'&&!o.rated_by_me&&<button className="order-card-review" onClick={e=>{e.stopPropagation();openRatingModal(o)}} onPointerUp={e=>{e.stopPropagation();openRatingModal(o)}}>Оставить отзыв ★</button>}{o.status==='completed'&&o.rated_by_me&&<button type="button" className="order-card-review order-card-review-done" disabled>Отзыв оставлен ✓</button>}<button className="order-open-button" onClick={e=>{e.stopPropagation();void openOrder(o)}}>Открыть ордер <ChevronRight size={14}/></button></div>
-      </article>
-    })}</div>:orderFilter==='open'?<button type="button" className="z2-preview-order-card" onClick={()=>setPreviewOrderOpen(true)}><span className="z2-preview-order-top"><b>Покупка USDT</b><em>Ожидает оплаты · ДЕМО</em></span><span className="z2-preview-order-main"><strong>92 500 ₽</strong><b>1 000,00 USDT</b></span><span className="z2-preview-order-meta">Ордер №842736 · AlphaTrade · 92,50 ₽</span><span className="z2-preview-order-open">Открыть пример ордера <ChevronRight size={14}/></span></button>:<div className="orders-empty-state">Завершённых и отменённых ордеров пока нет</div>}
-    <div className="home-info-note"><ShieldCheck size={17}/><span>Чат доступен только участникам сделки. Не переходи в сторонние мессенджеры и не сообщай коды Telegram.</span></div>
-    
-  </section>
-
+  const renderOrders = () => {
+    const featuredOrder = visibleOrders[0]
+    const demo = !featuredOrder
+    const orderId = featuredOrder?.id ?? 842736
+    const amount = featuredOrder ? Number(featuredOrder.amount) : 1000
+    const price = featuredOrder ? Number(featuredOrder.price) : 92.5
+    const rubTotal = amount * price
+    const isBuyer = featuredOrder ? featuredOrder.buyer_id === authUser?.id : true
+    const counterparty = featuredOrder?.counterparty_name || 'AlphaTrade'
+    const statusText = featuredOrder
+      ? featuredOrder.status === 'created' ? 'Ожидает принятия'
+        : featuredOrder.status === 'accepted' ? 'Ожидает оплаты'
+        : featuredOrder.status === 'paid' ? 'Ожидает перевода'
+        : featuredOrder.status === 'completed' ? 'Завершён'
+        : featuredOrder.status === 'cancelled' ? 'Отменён' : 'На апелляции'
+      : 'Ожидает оплаты'
+    return <section className="page-section z2-order-screen">
+      <div className="z2-order-reference-topbar">
+        <button type="button" onClick={()=>setTab('Объявления')} aria-label="Назад"><ArrowRight size={21} style={{transform:'rotate(180deg)'}}/></button>
+        <span className="brand-wordmark">ZENVEX</span>
+        <button type="button" onClick={()=>void copy('Ордер №'+orderId,'Номер ордера')} aria-label="Скопировать номер"><Copy size={18}/></button>
+      </div>
+      <div className="z2-order-reference-scroll">
+        <h1 className="z2-order-reference-title">Ордер #{orderId}</h1>
+        <div className="z2-preview-status">
+          <div className="z2-preview-status-main">
+            <span className="z2-preview-status-icon"><Wallet size={19}/></span>
+            <span><b>{statusText}</b><small>{demo?'Оплатите ордер в течение':'Статус вашей сделки'}</small></span>
+            <strong>{demo?'14:58':''}</strong>
+          </div>
+          <div className="z2-preview-progress"><span/></div>
+        </div>
+        <div className="z2-preview-summary">
+          <div><span>{isBuyer?'Сумма к оплате':'Сумма к получению'}</span><b>{rubTotal.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})} ₽</b></div>
+          <div><span>{isBuyer?'Вы получите':'Вы передаёте'}</span><b>{amount.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})} USDT</b></div>
+          <div><span>Курс</span><b>{price.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})} ₽</b></div>
+        </div>
+        <div className="z2-preview-counterparty">
+          <span className="z2-preview-avatar"><Users size={18}/></span>
+          <span><b>{counterparty} <VerifiedIcon size={15}/></b><small>{demo?'★ 4,98  ·  99,7% сделок':'Участник сделки ZENVEX'}</small></span>
+          <ChevronRight size={18}/>
+        </div>
+        <div className="z2-preview-payment">
+          <b>{demo?'Реквизиты для оплаты':'Информация о сделке'}</b>
+          {demo?<><div><span>▣ &nbsp; Карта ···· 4821</span><button type="button" onClick={()=>void copy('4821','Последние цифры карты')} aria-label="Скопировать"><Copy size={16}/></button></div><div><span>Получатель: &nbsp; Иван А. С.</span><button type="button" onClick={()=>void copy('Иван А. С.','Имя получателя')} aria-label="Скопировать"><Copy size={16}/></button></div></>:<div><span>Реквизиты и дальнейшие действия доступны в карточке сделки.</span></div>}
+        </div>
+        <div className="z2-preview-order-actions">
+          {demo?<><button type="button" disabled>Я оплатил</button><button type="button" disabled><Headphones size={15}/> Открыть чат</button></>:<button type="button" onClick={()=>void openOrder(featuredOrder)}>Открыть сделку <ChevronRight size={15}/></button>}
+        </div>
+        <div className="z2-preview-timeline">
+          <b>Хронология сделки</b>
+          <div className="done"><i/>Ордер создан <small>{demo?'Сегодня, 18:42':dateTime(new Date(featuredOrder.created_at).getTime())}</small></div>
+          <div className="current"><i/>{statusText}</div>
+          <div><i/>Подтверждение получения USDT</div>
+        </div>
+        {demo&&<p className="order-detail-disclaimer">Демонстрационный экран. Это не реальная сделка, оплата и перевод USDT отключены.</p>}
+      </div>
+    </section>
+  }
   const matchesOfferSearch = (offer: Offer, query: string) => {
     const source = [offer.owner_username,offer.owner_name,offer.terms,String(offer.price),String(offer.id),...(offer.payment_methods||[])].join(' ').toLocaleLowerCase('ru').replace(/ё/g,'е')
     const compactSource = source.replace(/[^a-zа-я0-9]/g,'')
@@ -703,11 +742,13 @@ function App() {
   const renderProfile = () => <section className="page-section clean-profile">
     <div className="page-heading profile-reference-heading"><h1>Профиль</h1></div>
     <div className="profile-hero">
+      <div className="profile-account-kicker">PERSONAL ACCOUNT</div>
       <div className="profile-hero-main">
         <div className="profile-avatar-large">{telegramPhotoUrl?<img src={telegramPhotoUrl} alt="Аватар профиля"/>:firstName.slice(0,1).toUpperCase()}</div>
         <div className="profile-identity">
           <div className="profile-title-row"><h1>{firstName}</h1><div className="profile-status-badges">{(profileStats.verified_maker||referralStats.verified_maker)&&<button className="verified-maker-icon badge-trigger" title="Проверенный мейкер" aria-label="Проверенный мейкер" onClick={()=>setBadgeInfo('verified')}><VerifiedIcon size={14}/></button>}{authUser?.role==='superadmin'&&<button className="staff-badge staff-admin badge-trigger" onClick={()=>setBadgeInfo('admin')}><AdminIcon/> ADMIN</button>}{['admin','operator'].includes(authUser?.role||'')&&<button className="staff-badge staff-operator badge-trigger" onClick={()=>setBadgeInfo('team')}>◆ TEAM</button>}</div></div>
-          <p className="profile-user-id">ID: {userId}</p>
+          <p className="profile-user-id">TELEGRAM ID · {userId}</p>
+          <button type="button" className="profile-uid-copy" onClick={()=>walletUid!==null&&void copy(String(walletUid),'UID')}><b>UID</b><strong>{walletUid??'—'}</strong><Copy size={16}/></button>
         </div>
         <ChevronRight size={19}/>
       </div>
