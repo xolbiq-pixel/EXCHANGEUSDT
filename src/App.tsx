@@ -54,3 +54,5 @@ function App(){
  </main>
 }
 function Support({onSend}:{onSend:(m:string)=>void}){const [msg,setMsg]=useState('');return <form className="functional-support" onSubmit={e=>{e.preventDefault();if(msg.trim().length>=5){onSend(msg.trim());setMsg('')}}}><b>Поддержка</b><textarea value={msg} onChange={e=>setMsg(e.target.value)} placeholder="Ваш вопрос…"/><button className="primary" disabled={msg.trim().length<5}>Отправить</button></form>}
+
+export default App
