@@ -581,3 +581,9 @@
   outline-offset:2px;
 }
 .counterparty.profile-trigger>svg{flex:none;margin-left:auto;color:#d8e1e8}
+
+
+/* P2P offer card: match the bottom inset to the existing top inset without moving content. */
+@media(max-width:620px){
+  .mobile-stage .p2p-screen .offer{height:138px;}
+}
