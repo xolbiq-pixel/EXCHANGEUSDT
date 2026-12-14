@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BadgeCheck, Bell, Check, ChevronRight, ChevronDown, Clock3, Copy, CreditCard, Eye, Headphones, Layers, LockKeyhole, ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, ShieldCheck, Wallet, Home, UserRound } from 'lucide-react'
+import { BadgeCheck, Bell, ChevronRight, ChevronDown, Clock3, Copy, CreditCard, Eye, Headphones, Layers, LockKeyhole, ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, ArrowLeft, Share2, ShieldCheck, Wallet, Home, UserRound } from 'lucide-react'
 
 const offers = [
  {name:'AlphaTrade',letter:'A',rating:'4,98',orders:'99,7%',price:'92,50',limit:'5 000 – 500 000 ₽',payment:'Перевод по реквизитам'},
@@ -24,7 +24,7 @@ export function ReferenceMarket(){
    <div className="ref-offer-main">
     <div className="ref-avatar">{o.letter}</div>
     <div className="ref-seller"><b>{o.name}<BadgeCheck/></b><span><i>★</i> {o.rating}<em>·</em>{o.orders} сделок</span></div>
-    <strong className="ref-price">{o.price} ₽</strong>
+    <div className="ref-price-wrap"><small>ZENVEX / P2P</small><strong className="ref-price">{o.price} ₽</strong></div>
    </div>
    <div className="ref-offer-limit"><b>Лимит: {o.limit}</b></div>
    <div className="ref-offer-footer"><span>Оплата: {o.payment}</span><button>{side==='buy'?'Купить USDT':'Продать USDT'}</button></div>
@@ -33,7 +33,7 @@ export function ReferenceMarket(){
 }
 
 export function ReferenceOrder(){return <section className="ref-screen ref-order">
- <div className="ref-order-head"><button aria-label="Назад"><ChevronRight/></button><b>ZENVEX</b><button aria-label="Поделиться"><Copy/></button></div>
+ <div className="ref-order-head"><button aria-label="Назад"><ArrowLeft/></button><b>ZENVEX</b><button aria-label="Поделиться"><Share2/></button></div>
  <h2>Ордер #842736</h2>
  <div className="ref-order-status"><div><CreditCard/><span><b>Ожидает оплаты</b><small>Оплатите ордер в течение</small></span></div><strong>14:58</strong><div className="ref-progress"><i/></div></div>
  <div className="ref-order-data"><div><span>Сумма к оплате</span><b>92 500,00 ₽</b></div><div><span>Вы получите</span><b>1 000,00 USDT</b></div><div><span>Курс</span><b>92,50 ₽</b></div></div>
@@ -56,7 +56,7 @@ export function ReferenceWallet(){return <section className="ref-screen ref-wall
 
 export function ReferenceProfile(){return <section className="ref-screen ref-profile">
  <div className="ref-heading"><h1>Профиль</h1></div>
- <div className="ref-profile-card"><div className="ref-profile-user"><div className="ref-profile-photo"><UserRound/></div><div><b>Пользователь <BadgeCheck/></b><small>ID: 108472</small></div><ChevronRight/></div><div className="ref-stats"><div><b>★ 4,97</b><small>Рейтинг</small></div><div><b>126</b><small>Сделок</small></div><div><b>99,6%</b><small>Успешных</small></div></div></div>
+ <div className="ref-profile-card"><div className="ref-profile-user"><div className="ref-profile-photo" aria-label="Аватар пользователя"><svg viewBox="0 0 54 54" role="img" aria-hidden="true"><defs><linearGradient id="avatarBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#344f60"/><stop offset="1" stopColor="#091723"/></linearGradient><linearGradient id="avatarFace" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#a9bac2"/><stop offset="1" stopColor="#526b79"/></linearGradient></defs><rect width="54" height="54" rx="10" fill="url(#avatarBg)"/><path d="M5 54c1-10 7-16 16-19l7-2 8 3c8 3 12 9 14 18Z" fill="#172b38"/><path d="M14 23c0-11 7-18 17-18 8 0 14 6 14 16 0 5-2 8-5 11l-2 8-9 5-8-5-2-8c-3-2-5-5-5-9Z" fill="#0b1720"/><path d="M20 20c1-7 6-11 12-10 5 1 8 5 8 10l-2 5 2 4-5 4-2 7-7 2-4-7-4-5 2-5Z" fill="url(#avatarFace)"/><path d="M15 22c-1-8 4-16 13-18 8-2 16 4 17 12-4-3-7-5-12-5-5 0-8 3-10 7l-4 9-4-5Z" fill="#07121b"/><path d="M33 25c2 0 3 1 3 2s-1 3-3 3" fill="none" stroke="#334d5c" strokeWidth="1.2"/><path d="M23 35c4 3 8 3 12 0l-2 9-6 4-5-6Z" fill="#728895"/><path d="M9 54c2-9 8-14 17-17l2 5-7 12Z" fill="#294453"/></svg></div><div><b>Пользователь <BadgeCheck/></b><small>ID: 108472</small></div><ChevronRight/></div><div className="ref-stats"><div><b>★ 4,97</b><small>Рейтинг</small></div><div><b>126</b><small>Сделок</small></div><div><b>99,6%</b><small>Успешных</small></div></div></div>
  <div className="ref-menu">{[[Layers,'Мои объявления'],[Clock3,'История сделок'],[ShieldCheck,'Безопасность'],[Bell,'Уведомления'],[Headphones,'Поддержка']].map(([Icon,label]:any)=><div key={label}><Icon/><b>{label}</b><ChevronRight/></div>)}</div>
  </section>}
 
