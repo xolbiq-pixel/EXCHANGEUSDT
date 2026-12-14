@@ -75,3 +75,115 @@
   }
   .mobile-status{display:none!important}
 }
+
+
+/* Larger, balanced mobile layout: scale controls and typography without scaling the viewport */
+@media(max-width:620px){
+  .mobile-stage{width:100%;max-width:480px}
+  .mobile-stage>.screen{
+    padding-left:clamp(18px,5.3vw,26px);
+    padding-right:clamp(18px,5.3vw,26px);
+    padding-bottom:calc(92px + env(safe-area-inset-bottom));
+    overflow-y:auto;
+    overscroll-behavior:contain;
+  }
+  .brandbar{height:36px;margin-bottom:22px}
+  .brand{font-size:22px;letter-spacing:-.4px}
+  .brandbar .bell svg{width:23px;height:23px}
+  .screen-heading{margin-bottom:20px}
+  .screen-heading h1{font-size:clamp(27px,6.8vw,31px);line-height:1.12}
+  .screen-heading p{font-size:clamp(14px,3.8vw,16px)}
+  .segmented{height:54px;border-radius:15px;margin-bottom:14px}
+  .segmented button{font-size:17px}
+  .filters{gap:8px;margin-bottom:15px}
+  .filters button{height:45px;border-radius:18px;font-size:13px;gap:6px}
+  .filters button svg{width:17px;height:17px}
+  .offers{gap:14px}
+  .offer{height:128px;padding:13px 14px;border-radius:17px}
+  .offer-top{height:43px;gap:11px}
+  .avatar{width:39px;height:39px;font-size:17px}
+  .seller{gap:4px}
+  .seller b{font-size:15px}
+  .seller small{font-size:12px;gap:4px}
+  .seller small svg{width:16px;height:16px}
+  .verified{width:14px;height:14px}
+  .price{font-size:clamp(19px,5vw,22px)}
+  .offer-bottom{margin-top:12px;align-items:center}
+  .offer-bottom>div{font-size:clamp(10px,2.9vw,12px);gap:5px}
+  .small-primary{height:40px;padding:0 14px;border-radius:12px;font-size:13px}
+  .mobile-stage>.bottom-nav{
+    height:calc(78px + env(safe-area-inset-bottom));
+    padding:7px 5px calc(env(safe-area-inset-bottom) + 8px);
+    grid-template-columns:repeat(5,minmax(0,1fr));
+  }
+  .mobile-stage>.bottom-nav button{font-size:clamp(8px,2.35vw,10px);gap:6px;white-space:nowrap}
+  .mobile-stage>.bottom-nav button svg{width:25px;height:25px;stroke-width:1.9}
+  .order-title{margin-bottom:13px}
+  .order-title h2{font-size:18px}
+  .back-chevron{font-size:32px}
+  .waiting{padding:13px;border-radius:15px;margin-bottom:11px}
+  .wait-row{gap:10px}
+  .mini-icon{width:32px;height:32px}
+  .mini-icon svg{width:19px;height:19px}
+  .wait-copy b{font-size:14px}
+  .wait-copy small{font-size:11px}
+  .wait-row>strong{font-size:22px}
+  .progress{height:6px;margin:9px 0 10px}
+  .summary{padding:9px 8px;gap:7px}
+  .summary div{font-size:12px}
+  .counterparty{height:58px;padding:8px 10px;gap:10px;margin-bottom:13px}
+  .counterparty .avatar{width:35px;height:35px}
+  .counterparty b{font-size:14px}
+  .counterparty small{font-size:11px}
+  .subheading{font-size:14px;margin-bottom:8px}
+  .details{padding:10px 11px;gap:11px;margin-bottom:12px}
+  .details div{font-size:12px}
+  .details svg{width:17px;height:17px}
+  .primary,.secondary{height:43px;border-radius:12px;font-size:14px}
+  .wide{margin-bottom:7px}
+  .timeline-title{margin-top:11px;margin-bottom:9px}
+  .step{padding:0 0 13px 23px}
+  .step b{font-size:12px}
+  .step small{font-size:10px}
+  .balance-card{padding:18px 16px 15px;border-radius:16px;margin-bottom:14px}
+  .balance-label{font-size:14px;margin-bottom:13px}
+  .coin-icon{width:24px;height:24px;font-size:18px}
+  .balance-card>strong{font-size:29px}
+  .balance-card>small{font-size:13px}
+  .wallet-actions{gap:9px;margin-bottom:12px}
+  .wallet-actions button{height:48px}
+  .wallet-stats{padding:5px 12px;margin-bottom:16px}
+  .wallet-stats div{height:39px;font-size:13px}
+  .wallet-stats b{font-size:13px}
+  .wallet-stats span svg{width:17px;height:17px}
+  .history-head{margin-bottom:9px}
+  .history-head h3{font-size:15px}
+  .history-head button{font-size:12px}
+  .transactions{padding:4px 10px;border-radius:13px}
+  .transaction{height:63px;gap:10px}
+  .tx-icon{width:30px;height:30px}
+  .tx-icon svg{width:19px;height:19px}
+  .tx-copy b{font-size:13px}
+  .tx-copy small{font-size:10px}
+  .tx-copy em{font-size:9px}
+  .transaction>strong{font-size:11px}
+  .profile-card{padding:14px;border-radius:15px;margin-bottom:13px}
+  .profile-main{height:62px;gap:11px}
+  .profile-avatar{width:59px;height:59px}
+  .profile-avatar svg{width:32px;height:32px}
+  .profile-name b{font-size:14px}
+  .profile-name small{font-size:11px}
+  .profile-stats{margin-top:11px;padding-top:11px}
+  .profile-stats b{font-size:18px}
+  .profile-stats small{font-size:10px}
+  .profile-menu{padding:0 12px;border-radius:15px}
+  .profile-menu button{height:59px;gap:12px;font-size:14px}
+  .profile-menu button>svg{width:20px;height:20px}
+  .notification-list{gap:12px}
+  .notification-item{padding:16px;border-radius:15px;gap:13px}
+  .notification-icon{width:42px;height:42px}
+  .notification-icon svg{width:21px;height:21px}
+  .notification-item b{font-size:14px}
+  .notification-item p{font-size:12px;line-height:1.5}
+  .notification-item small{font-size:10px}
+}
