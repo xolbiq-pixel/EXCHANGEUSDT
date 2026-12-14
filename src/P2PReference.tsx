@@ -60,8 +60,8 @@ export default function P2PReferenceScreen({
     </div>
 
     <div className="z2-side-switch" role="tablist" aria-label="Направление обмена">
-      <button type="button" role="tab" aria-selected={marketSide === 'sell'} className={marketSide === 'sell' ? 'active' : ''} onClick={() => setMarketSide('sell')}>Купить</button>
-      <button type="button" role="tab" aria-selected={marketSide === 'buy'} className={marketSide === 'buy' ? 'active' : ''} onClick={() => setMarketSide('buy')}>Продать</button>
+      <button type="button" role="tab" aria-selected={marketSide === 'sell'} className={marketSide === 'sell' ? 'active' : ''} onClick={() => setMarketSide('sell')}>Купить USDT</button>
+      <button type="button" role="tab" aria-selected={marketSide === 'buy'} className={marketSide === 'buy' ? 'active' : ''} onClick={() => setMarketSide('buy')}>Продать USDT</button>
     </div>
 
     <div className="z2-filters">
@@ -77,7 +77,7 @@ export default function P2PReferenceScreen({
       </label>
       <label className="z2-filter">
         <select aria-label="Сортировка" value={marketSort} onChange={event => setMarketSort(event.target.value as 'price' | 'orders')}>
-          <option value="price">Курс</option><option value="orders">По сделкам</option>
+          <option value="price">Лучший курс</option><option value="orders">По сделкам</option>
         </select>
         <ChevronDown aria-hidden="true"/>
       </label>
@@ -101,7 +101,7 @@ export default function P2PReferenceScreen({
         </div>
 
         <div className="z2-limit">
-          <strong>Лимит: {rub(Number(offer.min_amount) * Number(offer.price))} – {rub(Number(offer.max_amount) * Number(offer.price))} ₽</strong>
+          <strong>Лимит: {rub(Number(offer.min_amount) * Number(offer.price))} – {rub(Number(offer.max_amount) * Number(offer.price))} ₽</strong><span className="z2-limit-usdt">≈ {Number(offer.min_amount).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})} – {Number(offer.max_amount).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})} USDT</span>
           
         </div>
 
