@@ -1,5 +1,4 @@
 import { BadgeCheck, ChevronDown } from 'lucide-react'
-import './zenvex-rebuild.css'
 
 type Offer = {
   id: number
