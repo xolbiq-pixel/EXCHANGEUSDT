@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { Bell, ChevronDown, ChevronRight, Copy, Eye, EyeOff, ArrowDownToLine, ArrowUpFromLine, ArrowDownUp, Wallet, Clock3, Home, UserRound, ShieldCheck, Headphones, Layers3, CreditCard, CircleHelp, Check, Star, Menu } from 'lucide-react'
 
-type Screen = 'p2p' | 'order' | 'wallet' | 'profile'
+type Screen = 'p2p' | 'wallet' | 'order' | 'notifications' | 'profile'
 const nav = [
   { id: 'p2p' as Screen, label: 'P2P', icon: Home },
   { id: 'wallet' as Screen, label: 'Кошелёк', icon: Wallet },
   { id: 'order' as Screen, label: 'История', icon: Clock3 },
+  { id: 'notifications' as Screen, label: 'Уведомления', icon: Bell },
   { id: 'profile' as Screen, label: 'Профиль', icon: UserRound },
 ]
 function Brand({ bell = true }: { bell?: boolean }) {
@@ -57,6 +58,9 @@ function WalletScreen() {
     </div><BottomNav active="wallet"/>
   </section>
 }
+function Notifications() {
+  return <section className="screen notifications-screen"><Brand/><div className="screen-heading"><h1>Уведомления</h1><p>Важные события и обновления</p></div><div className="notification-list">{[{title:'Добро пожаловать в ZENVEX',body:'Ваш аккаунт готов к работе.',date:'Сегодня, 18:42',icon:Bell},{title:'Безопасность аккаунта',body:'Не сообщайте коды подтверждения третьим лицам.',date:'12 дек, 14:20',icon:ShieldCheck},{title:'Обновление платформы',body:'Мы продолжаем улучшать интерфейс ZENVEX.',date:'10 дек, 09:15',icon:Layers3}].map(({title,body,date,icon:Icon})=><article className="notification-item" key={title}><span className="notification-icon"><Icon size={18}/></span><div><b>{title}</b><p>{body}</p><small>{date}</small></div></article>)}</div><BottomNav active="notifications"/></section>
+}
 function Profile() {
   return <section className="screen profile-screen">
     <Brand/><div className="screen-heading"><h1>Профиль</h1></div>
@@ -78,7 +82,7 @@ export default function App() {
     </div>
     <div className="mobile-stage">
       <div className="mobile-status"><Status/></div>
-      {active==='p2p'&&<P2P/>}{active==='order'&&<Order/>}{active==='wallet'&&<WalletScreen/>}{active==='profile'&&<Profile/>}
+      {active==='p2p'&&<P2P/>}{active==='order'&&<Order/>}{active==='wallet'&&<WalletScreen/>}{active==='notifications'&&<Notifications/>}{active==='profile'&&<Profile/>}
       <BottomNav active={active} onChange={setActive}/>
     </div>
     <div className="footnote"><span> ZENVEX </span><i/> Интерфейс · Демонстрационный режим</div>
