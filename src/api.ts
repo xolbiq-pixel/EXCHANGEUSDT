@@ -1,6 +1,6 @@
 export type ApiUser = { id:string; uid?:number; first_name:string; username?:string|null; role:string; [key:string]:unknown }
 declare global { interface ImportMeta { readonly env: { readonly VITE_API_URL?: string } } interface Window { Telegram?: { WebApp?: { initData?:string; ready?:()=>void; expand?:()=>void; colorScheme?:string } } } }
-const API_BASE = String(import.meta.env.VITE_API_URL || 'https://zenvex-staging-api.onrender.com').replace(/\\/$/, '')
+const API_BASE = String(import.meta.env.VITE_API_URL || 'https://zenvex-staging-api.onrender.com')
 let initData = ''
 let currentUser: ApiUser | null = null
 export function telegramInitData(){ return window.Telegram?.WebApp?.initData || '' }
