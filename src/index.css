@@ -293,3 +293,22 @@
  .profile-screen .profile-menu button{height:68px;gap:14px;font-size:16px}
  .profile-screen .profile-menu button>svg{width:23px;height:23px}
 }
+
+
+/* Wallet: compact balance card, larger action buttons only */
+@media(max-width:620px){
+  .wallet-screen .balance-card{
+    min-height:0;
+    padding:22px 20px 19px;
+    margin-bottom:15px;
+  }
+  .wallet-screen .wallet-actions button{
+    height:58px;
+    font-size:16px;
+    border-radius:15px;
+  }
+  .wallet-screen .wallet-actions button svg{
+    width:21px;
+    height:21px;
+  }
+}
