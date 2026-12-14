@@ -220,3 +220,20 @@
   .ref-tabs button,.ref-offer-footer>button,.bottom-nav button{transition:background .18s ease,color .18s ease,box-shadow .18s ease,transform .18s ease!important}
   .ref-offer-footer>button:active{transform:scale(.97)!important}
 }
+
+/* Pixel-match refinements against the supplied four-phone master reference. */
+.ref-price-wrap{display:flex!important;flex-direction:column!important;align-items:flex-end!important;justify-content:center!important;gap:3px!important;flex:0 0 auto!important;margin-left:4px!important;min-width:76px!important}
+.ref-price-wrap>small{color:#718b9c!important;font-size:7px!important;line-height:1!important;font-weight:700!important;letter-spacing:.055em!important;white-space:nowrap!important}
+.ref-price-wrap .ref-price{margin:0!important}
+.ref-order-head button:first-child svg{transform:none!important}
+.ref-order-head button:first-child{color:#d9e7ee!important}
+.ref-order-head button:last-child{color:#d9e7ee!important}
+.ref-profile-photo{background:#102431!important}
+.ref-profile-photo svg{display:block!important;width:100%!important;height:100%!important;stroke:none!important}
+.ref-menu>div{height:46px!important}
+.ref-transactions>div{min-height:37px!important}
+.app-shell.z2-app-shell:after{border-color:rgba(0,169,224,.24)!important;box-shadow:0 0 10px rgba(0,173,226,.18),0 0 0 32px rgba(0,153,202,.045),0 0 0 66px rgba(0,153,202,.03)!important}
+@media(max-width:380px){
+ .ref-price-wrap{min-width:70px!important}
+ .ref-price-wrap>small{font-size:6px!important}
+}
