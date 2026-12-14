@@ -617,6 +617,14 @@ async function handleUpdate(update) {
   // EX24 does not collect or require phone numbers. Ignore shared contacts.
   if (!message.text) return
   const text = message.text.trim()
+  if (text === '/admin' || text.startsWith('/admin ' ) || text.startsWith('/admin@')) {
+    console.log('ZENVEX_ADMIN_COMMAND_RECEIVED', JSON.stringify({
+      owner: String(message.from?.id) === OWNER_ID,
+      ownerOnly: OWNER_ONLY,
+      allowed: ALLOWED_TELEGRAM_IDS.has(String(message.from?.id)),
+      database: Boolean(pool)
+    }))
+  }
   if (text === '/id') {
     await telegram('sendMessage', { chat_id: message.chat.id, text: 'Твой Telegram ID: ' + String(message.from.id) + '\nПередай его владельцу для добавления в тестовый доступ.' })
     return
@@ -2055,7 +2063,13 @@ async function poll() {
       const updates = await telegram('getUpdates', { offset, timeout: 25, allowed_updates: ['message'] })
       for (const update of updates) {
         offset = update.update_id + 1
-        try { await handleUpdate(update) } catch (error) { console.error('Update handling failed:', error.message) }
+        try { await handleUpdate(update) } catch (error) {
+          console.error('Update handling failed:', error.message)
+          if (update.message?.text?.trim().startsWith('/admin')) {
+            try { await telegram('sendMessage', { chat_id:update.message.chat.id, text:'Не удалось открыть админ-панель: серверная ошибка. Проверьте подключение базы данных и повторите /admin.' }) }
+            catch (replyError) { console.error('Admin error reply failed:', replyError.message) }
+          }
+        }
       }
     } catch (error) {
       console.error('Telegram polling error:', error.message)
