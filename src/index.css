@@ -295,20 +295,20 @@
 }
 
 
-/* Wallet balance card: explicit mobile height to ensure visible sizing */
+/* Wallet balance card: explicit mobile sizing */
 @media(max-width:620px){
-  .wallet-screen .balance-card{
+  .mobile-stage .balance-card{
     box-sizing:border-box;
-    min-height:157px;
+    min-height:180px;
     padding:25px 20px 23px;
     margin-bottom:15px;
   }
-  .wallet-screen .wallet-actions button{
+  .mobile-stage .wallet-actions button{
     height:58px;
     font-size:16px;
     border-radius:15px;
   }
-  .wallet-screen .wallet-actions button svg{
+  .mobile-stage .wallet-actions button svg{
     width:21px;
     height:21px;
   }
