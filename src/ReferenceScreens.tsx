@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { BadgeCheck, Bell, Check, ChevronRight, Clock3, Copy, CreditCard, Eye, Headphones, Layers, LockKeyhole, ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, ShieldCheck, Wallet, X } from 'lucide-react'
 
 const offers = [
