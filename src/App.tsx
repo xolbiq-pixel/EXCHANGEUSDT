@@ -1,109 +1,56 @@
-import { useState } from 'react'
-import { Bell, ChevronDown, ChevronRight, Copy, Eye, EyeOff, ArrowDownToLine, ArrowUpFromLine, ArrowDownUp, Wallet, Clock3, Home, UserRound, ShieldCheck, Headphones, Layers3, CreditCard, CircleHelp, Check, Star, Menu, ClipboardList, Coins } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { Bell, ChevronDown, ChevronRight, Eye, EyeOff, ArrowDownToLine, ArrowUpFromLine, ArrowDownUp, Wallet, Home, UserRound, ShieldCheck, Headphones, Layers3, CreditCard, Star, ClipboardList, Coins, X, Send, Plus, RefreshCw, AlertCircle } from 'lucide-react'
+import { api, apiPost, authenticate } from './api'
 
-type Screen = 'p2p' | 'wallet' | 'orders' | 'order' | 'notifications' | 'profile'
-const nav = [
-  { id: 'p2p' as Screen, label: 'P2P', icon: Home },
-  { id: 'wallet' as Screen, label: 'Кошелёк', icon: Wallet },
-  { id: 'orders' as Screen, label: 'Ордера', icon: ClipboardList },
-  { id: 'notifications' as Screen, label: 'Уведомления', icon: Bell },
-  { id: 'profile' as Screen, label: 'Профиль', icon: UserRound },
-]
-function Brand({ bell = true }: { bell?: boolean }) {
-  return <div className="brandbar"><span className="brand-back" /><span className="brand">ZENVEX</span>{bell && <button className="bell" aria-label="Уведомления"><Bell size={17}/><i /></button>}</div>
+type Screen='p2p'|'wallet'|'orders'|'order'|'notifications'|'profile'
+type Row=Record<string,any>
+const nav=[{id:'p2p' as Screen,label:'P2P',icon:Home},{id:'wallet' as Screen,label:'Кошелёк',icon:Wallet},{id:'orders' as Screen,label:'Ордера',icon:ClipboardList},{id:'notifications' as Screen,label:'Уведомления',icon:Bell},{id:'profile' as Screen,label:'Профиль',icon:UserRound}]
+const num=(v:any,d=2)=>Number(v||0).toLocaleString('ru-RU',{minimumFractionDigits:d,maximumFractionDigits:d})
+const dt=(v:any)=>v?new Date(v).toLocaleString('ru-RU',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'—'
+const st=(s:string)=>({created:'Создан',accepted:'Ожидает оплаты',paid:'Оплата отмечена',completed:'Завершён',cancelled:'Отменён',disputed:'Апелляция'} as Row)[s]||s
+function Brand(){return <div className="brandbar"><span className="brand-back"/><span className="brand">ZENVEX</span><span className="bell"><Bell size={17}/><i/></span></div>}
+function Status(){return <div className="status"><b>18:42</b><span className="status-icons"><i className="signal"/><i className="wifi"/><i className="battery"/></span></div>}
+function Nav({active,change}:{active:Screen;change?:(s:Screen)=>void}){return <div className="bottom-nav">{nav.map(({id,label,icon:I})=><button key={id} className={active===id?'active':''} onClick={()=>change?.(id)}><I size={17}/><span>{label}</span></button>)}</div>}
+function Modal({title,close,children}:{title:string;close:()=>void;children:any}){return <div className="functional-modal-backdrop" onClick={close}><section className="functional-modal" onClick={e=>e.stopPropagation()}><header><b>{title}</b><button onClick={close}><X size={20}/></button></header>{children}</section></div>}
+function Field({label,value,set,placeholder}:{label:string;value:string;set:(s:string)=>void;placeholder?:string}){return <label className="functional-field"><span>{label}</span><input value={value} onChange={e=>set(e.target.value)} placeholder={placeholder}/></label>}
+function App(){
+ const [active,setActive]=useState<Screen>('p2p'),[user,setUser]=useState<Row|null>(null),[authError,setAuthError]=useState('')
+ const [offers,setOffers]=useState<Row[]>([]),[mine,setMine]=useState<Row[]>([]),[orders,setOrders]=useState<Row[]>([]),[wallet,setWallet]=useState<Row|null>(null),[notifications,setNotifications]=useState<Row[]>([]),[stats,setStats]=useState<Row|null>(null)
+ const [side,setSide]=useState<'buy'|'sell'>('buy'),[filter,setFilter]=useState('all'),[order,setOrder]=useState<Row|null>(null),[messages,setMessages]=useState<Row[]>([])
+ const [modal,setModal]=useState(''),[busy,setBusy]=useState(false),[loading,setLoading]=useState(false),[notice,setNotice]=useState('')
+ const [form,setForm]=useState({amount:'',price:'',min:'',max:'',available:'',methods:'СБП, Перевод по реквизитам',terms:'',destination:''})
+ const val=(k:string,v:string)=>setForm(x=>({...x,[k]:v})), say=(s:string)=>{setNotice(s);window.setTimeout(()=>setNotice(''),4500)}
+ const loadOffers=useCallback(async()=>{const r=await api<Row>('/api/offers');setOffers(r.offers||[])},[])
+ const loadMine=useCallback(async()=>{const r=await api<Row>('/api/offers?mine=1');setMine(r.offers||[])},[])
+ const loadOrders=useCallback(async()=>{const r=await api<Row>('/api/orders');setOrders(r.orders||[])},[])
+ const loadWallet=useCallback(async()=>setWallet(await api<Row>('/api/wallet')),[])
+ const loadNotices=useCallback(async()=>{const r=await api<Row>('/api/notifications');setNotifications(r.notifications||[])},[])
+ const loadStats=useCallback(async()=>setStats(await api<Row>('/api/profile/stats')),[])
+ const refresh=useCallback(async()=>{setLoading(true);try{await Promise.all([loadOffers(),loadMine(),loadOrders(),loadWallet(),loadNotices(),loadStats()])}catch(e:any){say(e.message)}finally{setLoading(false)}},[loadOffers,loadMine,loadOrders,loadWallet,loadNotices,loadStats])
+ useEffect(()=>{authenticate().then(setUser as any).catch((e:any)=>setAuthError(e.message))},[])
+ useEffect(()=>{if(user)refresh()},[user,refresh])
+ const openOrder=async(id:number)=>{setBusy(true);try{const r=await api<Row>('/api/orders/'+id);setOrder(r.order);const m=await api<Row>('/api/orders/'+id+'/messages');setMessages(m.messages||[]);setActive('order')}catch(e:any){say(e.message)}finally{setBusy(false)}}
+ const act=async(action:string)=>{if(!order)return;setBusy(true);try{const r=await apiPost<Row>('/api/orders/'+order.id+'/action',{action});setOrder(r.order);await Promise.all([loadOrders(),loadWallet()]);const m=await api<Row>('/api/orders/'+order.id+'/messages');setMessages(m.messages||[])}catch(e:any){say(e.message)}finally{setBusy(false)}}
+ const sendMessage=async(message:string)=>{if(!order)return;try{const r=await apiPost<Row>('/api/orders/'+order.id+'/messages',{message});setMessages(x=>[...x,r.message])}catch(e:any){say(e.message)}}
+ const createOrder=async(o:Row)=>{const amount=Number(form.amount.replace(',','.'));if(!(amount>0)){say('Укажите количество USDT');return}setBusy(true);try{const r=await apiPost<Row>('/api/orders',{offer_id:o.id,amount});setModal('');val('amount','');await refresh();await openOrder(r.order.id)}catch(e:any){say(e.message)}finally{setBusy(false)}}
+ const createOffer=async()=>{const p={side,price:Number(form.price.replace(',','.')),min_amount:Number(form.min.replace(',','.')),max_amount:Number(form.max.replace(',','.')),available_amount:Number(form.available.replace(',','.')),payment_methods:form.methods.split(',').map(x=>x.trim()).filter(Boolean),terms:form.terms};setBusy(true);try{await apiPost('/api/offers',p);setModal('');await Promise.all([loadOffers(),loadMine()]);say('Объявление опубликовано')}catch(e:any){say(e.message)}finally{setBusy(false)}}
+ const deleteOffer=async(id:number)=>{if(!window.confirm('Удалить объявление?'))return;try{await api('/api/offers/'+id,{method:'DELETE'});await Promise.all([loadMine(),loadOffers()]);say('Объявление удалено')}catch(e:any){say(e.message)}}
+ const credit=async()=>{const amount=Number(form.amount.replace(',','.'));if(!(amount>0))return say('Укажите сумму');setBusy(true);try{await apiPost('/api/wallet/test-credit',{amount});setModal('');await loadWallet();say('Тестовые USDT зачислены')}catch(e:any){say(e.message)}finally{setBusy(false)}}
+ const withdraw=async()=>{const amount=Number(form.amount.replace(',','.'));if(!(amount>0)||form.destination.length<8)return say('Проверьте сумму и тестовый адрес');setBusy(true);try{await apiPost('/api/wallet/test-withdraw',{amount,destination:form.destination});setModal('');await loadWallet();say('Тестовый вывод выполнен без блокчейн-перевода')}catch(e:any){say(e.message)}finally{setBusy(false)}}
+ const support=async(message:string)=>{try{await apiPost('/api/support',{message});say('Обращение отправлено')}catch(e:any){say(e.message)}}
+ const readAll=async()=>{try{await apiPost('/api/notifications/read',{});await loadNotices()}catch(e:any){say(e.message)}}
+ const open=(s:string)=>{setForm({amount:'',price:'',min:'',max:'',available:'',methods:'СБП, Перевод по реквизитам',terms:'',destination:''});setModal(s)}
+ const p2p=()=>{const list=offers.filter(o=>side==='buy'?o.side==='sell':o.side==='buy');return <section className="screen p2p-screen"><Brand/><div className="screen-heading"><h1>P2P</h1><p>Покупка и продажа USDT за RUB</p></div><div className="segmented"><button className={side==='buy'?'selected':''} onClick={()=>setSide('buy')}>Купить</button><button className={side==='sell'?'selected':''} onClick={()=>setSide('sell')}>Продать</button></div><div className="filters"><button onClick={refresh}><RefreshCw size={12}/> Обновить</button><button onClick={()=>open('offer')}><Plus size={12}/> Моё объявление</button><button>Курс <ChevronDown size={12}/></button></div><div className="offers">{loading?<p>Загрузка…</p>:list.length===0?<p className="empty-state">Активных объявлений пока нет.</p>:list.map(o=><article className="offer" key={o.id}><div className="offer-top"><div className="avatar">{String(o.owner_name||'U').slice(0,1)}</div><div className="seller"><b>{o.owner_name||o.owner_username||'Пользователь'} {o.verified_maker&&'✓'}</b><small><Star size={11} fill="currentColor"/> {num(o.owner_rating||0,1)} · {o.owner_completion_rate||0}% сделок</small></div><strong className="price">{num(o.price)} ₽</strong></div><div className="offer-bottom"><div><span>Лимит: {num(o.min_amount)} – {num(o.max_amount)} ₽</span><span>Оплата: {(o.payment_methods||[]).join(', ')||'По договорённости'}</span><span>Доступно: {num(o.available_amount,4)} USDT</span></div><button className="small-primary" onClick={()=>{setOrder(o);open('buy')}}>{side==='buy'?'Купить USDT':'Продать USDT'}</button></div></article>)}</div><Nav active="p2p"/></section>}
+ const walletScreen=()=>{const hist=wallet?.transactions||[];return <section className="screen wallet-screen"><Brand/><div className="screen-heading"><h1>Кошелёк</h1><p>Ваш баланс и операции</p></div><div className="balance-card"><div className="balance-label"><span><span className="coin-icon"><Coins size={22}/></span> Баланс USDT</span><Eye size={17}/></div><strong>{num(wallet?.available_balance??wallet?.balance)} USDT</strong><small>≈ {num(Number(wallet?.balance||0)*92.5)} RUB</small></div><div className="wallet-actions"><button className="primary" onClick={()=>open('credit')}><ArrowDownToLine size={17}/> Пополнить</button><button className="secondary" onClick={()=>open('withdraw')}><ArrowUpFromLine size={17}/> Вывести</button></div><div className="wallet-stats"><div><span><Layers3 size={14}/> Доступно</span><b>{num(wallet?.available_balance??wallet?.balance,4)} USDT</b></div><div><span>♙ В ордерах</span><b>{num(wallet?.in_orders,4)} USDT</b></div></div><div className="history-head"><h3>История операций</h3><button onClick={loadWallet}>Обновить <ChevronRight size={13}/></button></div><div className="transactions">{hist.length===0?<p className="empty-state">Операций пока нет.</p>:hist.map((t:Row)=><div className="transaction" key={t.id}><div className="tx-icon"><ArrowDownUp size={17}/></div><div className="tx-copy"><b>{t.note||t.kind}</b><small>{dt(t.created_at)}</small><em>Выполнено</em></div><strong>{num(t.amount,4)} USDT</strong></div>)}</div><Nav active="wallet"/></section>}
+ const ordersScreen=()=>{const list=orders.filter(o=>filter==='all'||(filter==='active'?['created','accepted','paid','disputed'].includes(o.status):['completed','cancelled'].includes(o.status)));return <section className="screen orders-screen"><Brand/><div className="screen-heading"><h1>Ордера</h1><p>Ваши P2P-ордера и их статусы</p></div><div className="orders-tabs"><button className={filter==='all'?'selected':''} onClick={()=>setFilter('all')}>Все</button><button className={filter==='active'?'selected':''} onClick={()=>setFilter('active')}>Активные</button><button className={filter==='done'?'selected':''} onClick={()=>setFilter('done')}>Завершённые</button></div><div className="orders-list">{list.length===0?<p className="empty-state">Ордеров пока нет.</p>:list.map(o=><article className="order-card" key={o.id}><div className="order-card-head"><b>Ордер #{o.id}</b><span className={o.status==='completed'?'done':'pending'}>{st(o.status)}</span></div><div className="order-card-type"><span className="order-card-icon"><ArrowDownUp size={17}/></span><div><b>P2P-сделка</b><small>{dt(o.created_at)}</small></div></div><div className="order-card-data"><div><small>Количество</small><b>{num(o.amount,4)} USDT</b></div><div><small>Сумма сделки</small><b>{num(Number(o.amount)*Number(o.price))} ₽</b></div></div><button className="order-card-action" onClick={()=>openOrder(o.id)}>Подробнее <ChevronRight size={15}/></button></article>)}</div><Nav active="orders"/></section>}
+ const orderScreen=()=>{if(!order)return ordersScreen();const buyer=String(order.buyer_id)===String(user?.id),seller=String(order.seller_id)===String(user?.id);return <section className="screen order-screen"><Brand/><div className="order-title"><button className="back-chevron" onClick={()=>setActive('orders')}>‹</button><h2>Ордер #{order.id}</h2></div><div className="waiting"><div className="wait-row"><div className="mini-icon"><CreditCard size={16}/></div><div className="wait-copy"><b>{st(order.status)}</b><small>Статус сделки</small></div><strong>{num(order.amount,4)} USDT</strong></div><div className="summary"><div><span>Сумма к оплате</span><b>{num(Number(order.amount)*Number(order.price))} ₽</b></div><div><span>Вы получите</span><b>{num(order.amount,4)} USDT</b></div><div><span>Курс</span><b>{num(order.price)} ₽</b></div></div></div><h3 className="subheading">Действия по ордеру</h3>{order.status==='created'&&seller&&<button className="primary wide" onClick={()=>act('accept')}>Принять ордер</button>}{order.status==='accepted'&&buyer&&<button className="primary wide" onClick={()=>act('mark_paid')}>Я оплатил</button>}{order.status==='paid'&&seller&&<button className="primary wide" onClick={()=>act('complete')}>Подтвердить оплату и завершить</button>}{['created','accepted'].includes(order.status)&&buyer&&<button className="secondary wide" onClick={()=>act('cancel')}>Отменить ордер</button>}{['accepted','paid'].includes(order.status)&&<button className="secondary wide" onClick={()=>act('cancel_request')}>Запросить отмену</button>}{order.cancel_requested_at&&<><button className="secondary wide" onClick={()=>act('cancel_approve')}>Подтвердить отмену</button><button className="secondary wide" onClick={()=>act('cancel_reject')}>Отклонить отмену</button></>}{['created','accepted','paid','completed'].includes(order.status)&&<button className="secondary wide" onClick={()=>act('appeal')}>Открыть апелляцию</button>}{order.status==='disputed'&&String(order.appeal_opened_by)===String(user?.id)&&<button className="secondary wide" onClick={()=>act('appeal_close')}>Закрыть апелляцию</button>}<h3 className="subheading">Чат сделки</h3><div className="functional-chat">{messages.map(m=><div key={m.id}><p>{m.message}</p><small>{dt(m.created_at)}</small></div>)}</div><form className="functional-chat-form" onSubmit={async e=>{e.preventDefault();const el=e.currentTarget.elements.namedItem('message') as HTMLInputElement;if(el.value.trim()){const text=el.value;el.value='';await apiPost('/api/orders/'+order.id+'/messages',{message:text});const r=await api<Row>('/api/orders/'+order.id+'/messages');setMessages(r.messages||[])}}}><input name="message" placeholder="Сообщение по сделке…"/><button className="primary"><Send size={16}/></button></form><Nav active="orders" change={setActive}/></section>}
+ const notificationsScreen=()=> <section className="screen notifications-screen"><Brand/><div className="screen-heading"><h1>Уведомления</h1><p>Важные события и обновления</p></div><button className="secondary wide" onClick={readAll}>Отметить все прочитанными</button><div className="notification-list">{notifications.length===0?<p className="empty-state">Уведомлений пока нет.</p>:notifications.map(n=><article className="notification-item" key={n.id}><span className="notification-icon"><Bell size={18}/></span><div><b>{n.title}</b><p>{n.body}</p><small>{dt(n.created_at)}</small></div></article>)}</div><Nav active="notifications"/></section>
+ const profileScreen=()=> <section className="screen profile-screen"><Brand/><div className="screen-heading"><h1>Профиль</h1></div><div className="profile-card"><div className="profile-main"><div className="profile-avatar"><UserRound size={27}/></div><div className="profile-name"><b>{user?.first_name||'Пользователь'}</b><small>UID: {user?.uid||'—'}</small></div></div><div className="profile-stats"><div><b><Star size={13}/> {num(stats?.rating_average,2)}</b><small>Рейтинг</small></div><div><b>{stats?.completed_orders||0}</b><small>Сделок</small></div><div><b>{num(stats?.completion_rate,1)}%</b><small>Успешных</small></div></div></div><div className="profile-menu"><div className="history-head"><h3>Мои объявления</h3><button onClick={()=>open('offer')}><Plus size={14}/> Создать</button></div>{mine.map(o=><div className="my-offer-row" key={o.id}><div><b>{o.side==='sell'?'Продажа':'Покупка'} · {num(o.price)} ₽</b><small>{num(o.available_amount,4)} USDT · {o.status}</small></div><button onClick={async()=>{if(confirm('Удалить объявление?')){await api('/api/offers/'+o.id,{method:'DELETE'});await Promise.all([loadMine(),loadOffers()])}}}><X size={16}/></button></div>)}<button><ShieldCheck size={17}/><span>Безопасность</span><ChevronRight size={16}/></button><button><Headphones size={17}/><span>Поддержка</span><ChevronRight size={16}/></button></div><Support onSend={support}/><Nav active="profile"/></section>
+ return <main className="app-shell"><div className="desktop-intro"><span className="intro-mark">Z</span><span>ZENVEX</span><small>P2P · Тестовый режим</small></div>{notice&&<div className="functional-notice" onClick={()=>setNotice('')}><AlertCircle size={16}/>{notice}<X size={14}/></div>}{!user?<div className="auth-state"><Status/><div className="auth-card"><h2>ZENVEX</h2><p>{authError||'Подключаем Telegram-аккаунт…'}</p><button className="primary" onClick={()=>authenticate().then(setUser as any).catch((e:any)=>setAuthError(e.message))}>Повторить вход</button></div></div>:<><div className="screens-grid"><div className="device"><Status/>{p2p()}</div><div className="device"><Status/>{orderScreen()}</div><div className="device"><Status/>{walletScreen()}</div><div className="device"><Status/>{profileScreen()}</div></div><div className="mobile-stage">{active==='p2p'&&p2p()}{active==='wallet'&&walletScreen()}{active==='orders'&&ordersScreen()}{active==='order'&&orderScreen()}{active==='notifications'&&notificationsScreen()}{active==='profile'&&profileScreen()}<Nav active={active} change={setActive}/></div></>}
+ {modal==='buy'&&order&&<Modal title="Создать P2P-ордер" close={()=>setModal('')}><p>Курс: <b>{num(order.price)} ₽</b> · Лимит: {num(order.min_amount)}–{num(order.max_amount)} ₽</p><Field label="Количество USDT" value={form.amount} set={v=>val('amount',v)} placeholder="100"/><p>К оплате: {num(Number(form.amount.replace(',','.'))*Number(order.price))} ₽</p><button className="primary wide" disabled={busy} onClick={()=>createOrder(order)}>{busy?'Создаём…':'Создать ордер'}</button></Modal>}
+ {modal==='offer'&&<Modal title="Новое объявление" close={()=>setModal('')}><div className="segmented"><button className={side==='buy'?'selected':''} onClick={()=>setSide('buy')}>Купить</button><button className={side==='sell'?'selected':''} onClick={()=>setSide('sell')}>Продать</button></div><Field label="Курс RUB/USDT" value={form.price} set={v=>val('price',v)}/><Field label="Минимум RUB" value={form.min} set={v=>val('min',v)}/><Field label="Максимум RUB" value={form.max} set={v=>val('max',v)}/><Field label="Объём USDT" value={form.available} set={v=>val('available',v)}/><Field label="Способы оплаты через запятую" value={form.methods} set={v=>val('methods',v)}/><label className="functional-field"><span>Условия</span><textarea value={form.terms} onChange={e=>val('terms',e.target.value)}/></label><button className="primary wide" disabled={busy} onClick={createOffer}>{busy?'Публикуем…':'Опубликовать'}</button></Modal>}
+ {modal==='credit'&&<Modal title="Тестовое пополнение" close={()=>setModal('')}><p>Только симулятор. Реальный USDT не поступает.</p><Field label="Сумма USDT (до 1000)" value={form.amount} set={v=>val('amount',v)}/><button className="primary wide" onClick={credit} disabled={busy}>Зачислить тестовые USDT</button></Modal>}
+ {modal==='withdraw'&&<Modal title="Тестовый вывод" close={()=>setModal('')}><p>Списание тестового баланса без блокчейн-перевода.</p><Field label="Сумма USDT" value={form.amount} set={v=>val('amount',v)}/><Field label="Тестовый адрес" value={form.destination} set={v=>val('destination',v)}/><button className="primary wide" onClick={withdraw} disabled={busy}>Подтвердить тестовый вывод</button></Modal>}
+ </main>
 }
-function Status() { return <div className="status"><b>18:42</b><span className="status-icons"><i className="signal"/><i className="wifi"/><i className="battery"/></span></div> }
-function BottomNav({ active, onChange }: { active: Screen; onChange?: (s: Screen) => void }) {
-  return <div className="bottom-nav">{nav.map(({id,label,icon:Icon})=><button key={id} className={active===id?'active':''} onClick={()=>onChange?.(id)}><Icon size={17} strokeWidth={1.8}/><span>{label}</span></button>)}</div>
-}
-function P2P() {
-  const [side,setSide]=useState<'buy'|'sell'>('buy')
-  return <section className="screen p2p-screen">
-    <Brand/><div className="screen-heading"><h1>P2P</h1><p>Покупка и продажа USDT за RUB</p></div>
-    <div className="segmented"><button className={side==='buy'?'selected':''} onClick={()=>setSide('buy')}>Купить</button><button className={side==='sell'?'selected':''} onClick={()=>setSide('sell')}>Продать</button></div>
-    <div className="filters"><button>Сумма <ChevronDown size={12}/></button><button>Способ оплаты <ChevronDown size={12}/></button><button>Курс <ChevronDown size={12}/></button></div>
-    <div className="offers">
-      {[{letter:'A',name:'AlphaTrade',rate:'4,98',deals:'99,7%',price:'92,50',limit:'5 000 – 500 000 ₽'},{letter:'Z',name:'ZenvexUser',rate:'4,96',deals:'99,5%',price:'92,60',limit:'10 000 – 1 000 000 ₽'},{letter:'K',name:'KryptoMan',rate:'4,93',deals:'99,2%',price:'92,70',limit:'3 000 – 300 000 ₽'}].map((o,i)=><article className="offer" key={o.name}>
-        <div className="offer-top"><div className="avatar">{o.letter}</div><div className="seller"><b>{o.name} <Verified/></b><small><Star size={11} fill="currentColor"/> {o.rate} <span> | </span>{o.deals} сделок</small></div><strong className="price">{o.price} ₽</strong></div>
-        <div className="offer-bottom"><div><span>Лимит: {o.limit}</span><span>Оплата: Перевод по реквизитам</span></div><button className="small-primary">{side==='buy'?'Купить USDT':'Продать USDT'}</button></div>
-      </article>)}
-    </div><BottomNav active="p2p"/>
-  </section>
-}
-function Verified(){return <svg className="verified" viewBox="0 0 16 16" aria-label="Проверен"><circle cx="8" cy="8" r="8" fill="#159be8"/><path d="m4 8 2.5 2.4L12 5.5" fill="none" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>}
-function Order() {
-  return <section className="screen order-screen">
-    <Brand bell={false}/><div className="order-title"><span className="back-chevron">‹</span><div><h2>Ордер #842736</h2></div><span className="share">♧</span></div>
-    <div className="waiting"><div className="wait-row"><div className="mini-icon"><CreditCard size={16}/></div><div className="wait-copy"><b>Ожидает оплаты</b><small>Оплатите ордер в течение</small></div><strong>14:58</strong></div><div className="progress"><i/></div><div className="summary"><div><span>Сумма к оплате</span><b>92 500,00 ₽</b></div><div><span>Вы получите</span><b>1 000,00 USDT</b></div><div><span>Курс</span><b>92,50 ₽</b></div></div></div>
-    <div className="counterparty"><div className="avatar muted"><UserRound size={17}/></div><div><b>AlphaTrade <Verified/></b><small><Star size={11} fill="currentColor"/> 4,98 <span> | </span>99,7% сделок</small></div><ChevronRight size={17}/></div>
-    <h3 className="subheading">Реквизиты для оплаты</h3>
-    <div className="details"><div><span><CreditCard size={14}/> Карта **** 4821</span><Copy size={14}/></div><div><span>Получатель: Иван А. С.</span><Copy size={14}/></div></div>
-    <button className="primary wide">Я оплатил</button><button className="secondary wide"><span>▢</span> Открыть чат</button>
-    <h3 className="subheading timeline-title">Хронология сделки</h3><div className="timeline"><div className="step done"><i/><b>Ордер создан</b><small>Сегодня, 18:42</small></div><div className="step"><i/><b>Ожидает вашей оплаты</b></div><div className="step"><i/><b>Подтверждение получения USDT</b></div></div>
-    <BottomNav active="order"/>
-  </section>
-}
-
-function OrdersScreen() {
-  const orders = [
-    {id:'#842736',type:'Покупка USDT',date:'Сегодня, 18:42',amount:'1 000,00 USDT',rub:'92 500,00 ₽',status:'Ожидает оплаты',tone:'pending'},
-    {id:'#842701',type:'Продажа USDT',date:'12 дек, 14:20',amount:'500,00 USDT',rub:'46 250,00 ₽',status:'Завершён',tone:'done'},
-    {id:'#842655',type:'Покупка USDT',date:'10 дек, 19:14',amount:'200,00 USDT',rub:'18 500,00 ₽',status:'Завершён',tone:'done'},
-  ]
-  return <section className="screen orders-screen">
-    <Brand/><div className="screen-heading"><h1>Ордера</h1><p>Ваши P2P-ордера и их статусы</p></div>
-    <div className="orders-tabs"><button className="selected">Все</button><button>Активные</button><button>Завершённые</button></div>
-    <div className="orders-list">{orders.map(o=><article className="order-card" key={o.id}>
-      <div className="order-card-head"><b>Ордер {o.id}</b><span className={o.tone}>{o.status}</span></div>
-      <div className="order-card-type"><span className="order-card-icon"><ArrowDownUp size={17}/></span><div><b>{o.type}</b><small>{o.date}</small></div></div>
-      <div className="order-card-data"><div><small>Количество</small><b>{o.amount}</b></div><div><small>Сумма сделки</small><b>{o.rub}</b></div></div>
-      <button className="order-card-action">Подробнее <ChevronRight size={15}/></button>
-    </article>)}</div>
-    <BottomNav active="orders"/>
-  </section>
-}
-
-function WalletScreen() {
-  const [hidden,setHidden]=useState(false)
-  return <section className="screen wallet-screen">
-    <Brand/><div className="screen-heading"><h1>Кошелёк</h1><p>Ваш баланс и операции</p></div>
-    <div className="balance-card"><div className="balance-label"><span><span className="coin-icon"><Coins size={22} strokeWidth={1.8}/></span> Баланс USDT</span><button onClick={()=>setHidden(!hidden)} aria-label="Скрыть баланс">{hidden?<EyeOff size={17}/>:<Eye size={17}/>}</button></div><strong>{hidden?'••••••':'0,00 USDT'}</strong><small>≈ 0,00 RUB</small></div>
-    <div className="wallet-actions"><button className="primary"><ArrowDownToLine size={17}/> Пополнить</button><button className="secondary"><ArrowUpFromLine size={17}/> Вывести</button></div>
-    <div className="wallet-stats"><div><span><Layers3 size={14}/> Доступно</span><b>0,00 USDT</b></div><div><span><span className="lock">♙</span> В ордерах</span><b>0,00 USDT</b></div></div>
-    <div className="history-head"><h3>История операций</h3><button>Все <ChevronRight size={13}/></button></div>
-    <div className="transactions">
-      <div className="transaction"><div className="tx-icon green"><ArrowDownToLine size={17}/></div><div className="tx-copy"><b>Зачисление</b><small>12 дек, 14:20</small><em>Успешно</em></div><strong className="positive">+1 000,00 USDT</strong></div>
-      <div className="transaction"><div className="tx-icon"><ArrowUpFromLine size={17}/></div><div className="tx-copy"><b>Вывод</b><small>10 дек, 19:14</small><em>Успешно</em></div><strong>−500,00 USDT</strong></div>
-      <div className="transaction"><div className="tx-icon"><ArrowDownUp size={17}/></div><div className="tx-copy"><b>P2P сделка</b><small>09 дек, 16:37</small><em className="finished">Завершена</em></div><strong className="positive">+200,00 USDT</strong></div>
-    </div><BottomNav active="wallet"/>
-  </section>
-}
-function Notifications() {
-  return <section className="screen notifications-screen"><Brand/><div className="screen-heading"><h1>Уведомления</h1><p>Важные события и обновления</p></div><div className="notification-list">{[{title:'Добро пожаловать в ZENVEX',body:'Ваш аккаунт готов к работе.',date:'Сегодня, 18:42',icon:Bell},{title:'Безопасность аккаунта',body:'Не сообщайте коды подтверждения третьим лицам.',date:'12 дек, 14:20',icon:ShieldCheck},{title:'Обновление платформы',body:'Мы продолжаем улучшать интерфейс ZENVEX.',date:'10 дек, 09:15',icon:Layers3}].map(({title,body,date,icon:Icon})=><article className="notification-item" key={title}><span className="notification-icon"><Icon size={18}/></span><div><b>{title}</b><p>{body}</p><small>{date}</small></div></article>)}</div><BottomNav active="notifications"/></section>
-}
-function Profile() {
-  return <section className="screen profile-screen">
-    <Brand/><div className="screen-heading"><h1>Профиль</h1></div>
-    <div className="profile-card"><div className="profile-main"><div className="profile-avatar"><UserRound size={27}/></div><div className="profile-name"><b>Пользователь <Verified/></b><small>ID: 108472</small></div><ChevronRight size={17}/></div><div className="profile-stats"><div><b><Star size={13} fill="currentColor"/> 4,97</b><small>Рейтинг</small></div><div><b>126</b><small>Сделок</small></div><div><b>99,6%</b><small>Успешных</small></div></div></div>
-    <div className="profile-menu">
-      {[{icon:Layers3,label:'Мои объявления'},{icon:Clock3,label:'История сделок'},{icon:ShieldCheck,label:'Безопасность'},{icon:Bell,label:'Уведомления'},{icon:Headphones,label:'Поддержка'}].map(({icon:Icon,label})=><button key={label}><Icon size={17}/><span>{label}</span><ChevronRight size={16}/></button>)}
-    </div><BottomNav active="profile"/>
-  </section>
-}
-export default function App() {
-  const [active,setActive]=useState<Screen>('p2p')
-  return <main className="app-shell">
-    <div className="desktop-intro"><span className="intro-mark">Z</span><span>ZENVEX</span><small>Визуальный макет интерфейса</small></div>
-    <div className="screens-grid">
-      <div className="device"><Status/><P2P/></div>
-      <div className="device"><Status/><Order/></div>
-      <div className="device"><Status/><WalletScreen/></div>
-      <div className="device"><Status/><Profile/></div>
-    </div>
-    <div className="mobile-stage">
-      {active==='p2p'&&<P2P/>}{active==='orders'&&<OrdersScreen/>}{active==='order'&&<Order/>}{active==='wallet'&&<WalletScreen/>}{active==='notifications'&&<Notifications/>}{active==='profile'&&<Profile/>}
-      <BottomNav active={active} onChange={setActive}/>
-    </div>
-    <div className="footnote"><span> ZENVEX </span><i/> Интерфейс · Демонстрационный режим</div>
-  </main>
-}
+function Support({onSend}:{onSend:(m:string)=>void}){const [msg,setMsg]=useState('');return <form className="functional-support" onSubmit={e=>{e.preventDefault();if(msg.trim().length>=5){onSend(msg.trim());setMsg('')}}}><b>Поддержка</b><textarea value={msg} onChange={e=>setMsg(e.target.value)} placeholder="Ваш вопрос…"/><button className="primary" disabled={msg.trim().length<5}>Отправить</button></form>}
