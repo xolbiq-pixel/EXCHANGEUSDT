@@ -81,7 +81,6 @@ export default function App() {
       <div className="device"><Status/><Profile/></div>
     </div>
     <div className="mobile-stage">
-      <div className="mobile-status"><Status/></div>
       {active==='p2p'&&<P2P/>}{active==='order'&&<Order/>}{active==='wallet'&&<WalletScreen/>}{active==='notifications'&&<Notifications/>}{active==='profile'&&<Profile/>}
       <BottomNav active={active} onChange={setActive}/>
     </div>
