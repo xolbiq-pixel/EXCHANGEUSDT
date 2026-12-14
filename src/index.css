@@ -345,6 +345,16 @@
 .auth-card{max-width:420px;margin:0 auto;text-align:center;background:#111d29;border:1px solid #263645;border-radius:22px;padding:26px}
 .auth-card p{color:#aebbc9;line-height:1.5}
 .auth-card button{margin-top:12px}
+.auth-connection-status{display:flex;align-items:center;gap:9px;margin:10px 0 14px;padding:9px 11px;border:1px solid rgba(52,190,235,.2);border-radius:11px;background:rgba(15,35,49,.86);color:#aebdca;font-size:11px;line-height:1.4}
+.auth-connection-status>span:nth-child(2){min-width:0;flex:1}
+.auth-connection-status button{flex:none;border:1px solid rgba(55,193,239,.35);border-radius:8px;background:#102d40;color:#5bd2f7;padding:7px 9px;font-size:10px;font-weight:650}
+.auth-spinner{display:inline-block;width:15px;height:15px;flex:none;border:2px solid rgba(67,197,239,.2);border-top-color:#35c5f3;border-radius:50%;animation:auth-spin .8s linear infinite}
+.auth-error-dot{width:8px;height:8px;flex:none;border-radius:50%;background:#ff9b72;box-shadow:0 0 0 4px rgba(255,155,114,.12)}
+.auth-offers-loading{display:flex;align-items:center;gap:10px;min-height:74px;padding:16px;border:1px solid rgba(68,190,232,.12);border-radius:13px;background:linear-gradient(110deg,#101d29 25%,#172b39 42%,#101d29 60%);background-size:220% 100%;animation:auth-shimmer 1.8s ease-in-out infinite;color:#94a9b9;font-size:12px}
+.auth-pending .screen > :not(.bottom-nav):not(.auth-connection-status){pointer-events:none}
+.auth-pending .bottom-nav button{pointer-events:none;opacity:.55}
+@keyframes auth-spin{to{transform:rotate(360deg)}}
+@keyframes auth-shimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
 @media(min-width:700px){.functional-modal-backdrop{align-items:center}.functional-modal{border-radius:22px}}
 
 .referral-card,.functional-faq{background:#111d29;border:1px solid #263645;border-radius:15px;padding:14px;margin:12px 0;color:#eef4fa}
