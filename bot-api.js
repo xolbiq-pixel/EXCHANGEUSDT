@@ -901,7 +901,7 @@ async function route(req, res) {
       }
     }
     if(req.method==='GET'&&req.url==='/api/admin/withdrawals') {
-      if(!['admin','superadmin'].includes(user.role))return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
+      if(user.id!==OWNER_ID)return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
       if(!await withdrawalSchemaReady())return send(res,503,{ok:false,code:'WITHDRAWAL_SCHEMA_NOT_INSTALLED'})
       const result=await pool.query(
         'SELECT w.id,w.telegram_id,u.uid,u.first_name,w.network,w.asset,w.address,w.amount::text,w.service_fee::text,w.total_debit::text,w.status,w.txid,w.failure_code,w.requested_at,w.reviewed_at,w.broadcast_at,w.confirmation_count FROM ex24_withdrawal_requests w JOIN ex24_users u ON u.telegram_id=w.telegram_id ORDER BY CASE w.status WHEN \'requested\' THEN 0 WHEN \'reviewing\' THEN 1 WHEN \'approved\' THEN 2 ELSE 3 END,w.requested_at ASC LIMIT 200'
@@ -910,7 +910,7 @@ async function route(req, res) {
     }
     const adminWithdrawalReviewMatch=withdrawalsPath.match(new RegExp('^/api/admin/withdrawals/(\\d+)/(review|approve|reject)$'))
     if(req.method==='POST'&&adminWithdrawalReviewMatch) {
-      if(!['admin','superadmin'].includes(user.role))return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
+      if(user.id!==OWNER_ID)return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
       if(!await withdrawalSchemaReady())return send(res,503,{ok:false,code:'WITHDRAWAL_SCHEMA_NOT_INSTALLED'})
       const [,withdrawalId,action]=adminWithdrawalReviewMatch
       try {
@@ -1248,7 +1248,7 @@ async function route(req, res) {
     }
     const adminUserReviewsMatch=req.url.match(/^\/api\/admin\/users\/(\d+)\/reviews$/)
     if(req.method==='GET'&&adminUserReviewsMatch) {
-      if(!['admin','superadmin'].includes(user.role)) return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
+      if(user.id!==OWNER_ID) return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
       const target=await pool.query('SELECT telegram_id,first_name,username FROM ex24_users WHERE telegram_id=$1',[adminUserReviewsMatch[1]])
       if(!target.rowCount) return send(res,404,{ok:false,code:'USER_NOT_FOUND'})
       const reviews=await pool.query(`SELECT r.id,r.order_id,r.score,r.comment,r.created_at,r.is_anonymous,r.rater_id,
@@ -1260,7 +1260,7 @@ async function route(req, res) {
     }
     const adminDeleteReviewMatch=req.url.match(/^\/api\/admin\/reviews\/(\d+)$/)
     if(req.method==='DELETE'&&adminDeleteReviewMatch) {
-      if(!['admin','superadmin'].includes(user.role)) return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
+      if(user.id!==OWNER_ID) return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
       const client=await pool.connect()
       try {
         await client.query('BEGIN')
@@ -1352,7 +1352,7 @@ async function route(req, res) {
         code:user.referral_code||('ZVX'+user.id.slice(-6))})
     }
     if (req.method === 'GET' && req.url === '/api/admin/users') {
-      if (!['admin','superadmin'].includes(user.role)) return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
+      if (user.id !== OWNER_ID) return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
       const result = await pool.query(`
         SELECT u.telegram_id,u.uid,u.first_name,u.username,u.role,u.level_override,COALESCE(u.level_override,CASE WHEN COALESCE(s.turnover_rub,0)>10000000 THEN 'VIP' WHEN COALESCE(s.turnover_rub,0)>=5000000 THEN 'Эксперт' WHEN COALESCE(s.turnover_rub,0)>=1000000 THEN 'Опытный' ELSE 'Новичок' END) AS effective_level,u.verified_maker_override,u.created_at,
           COALESCE(s.turnover_rub,0)::numeric(24,2) AS turnover_rub,
@@ -1372,13 +1372,13 @@ async function route(req, res) {
       return send(res,200,{ok:true,users:result.rows})
     }
     if (req.method === 'GET' && req.url === '/api/admin/orders') {
-      if (!['admin','superadmin'].includes(user.role)) return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
+      if (user.id !== OWNER_ID) return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
       const result = await pool.query(`SELECT o.*, b.first_name AS buyer_name, s.first_name AS seller_name FROM ex24_orders o JOIN ex24_users b ON b.telegram_id=o.buyer_id JOIN ex24_users s ON s.telegram_id=o.seller_id ORDER BY o.created_at DESC LIMIT 200`)
       return send(res,200,{ok:true,orders:result.rows})
     }
     const adminUidMatch = req.url.match(/^\/api\/admin\/users\/(\d+)\/admin-uid$/)
     if (req.method === 'POST' && adminUidMatch) {
-      if (user.role !== 'superadmin') return send(res,403,{ok:false,code:'SUPERADMIN_REQUIRED'})
+      if (user.id !== OWNER_ID) return send(res,403,{ok:false,code:'SUPERADMIN_REQUIRED'})
       const b = await readBody(req)
       if (typeof b.assigned !== 'boolean') return send(res,400,{ok:false,code:'INVALID_ADMIN_UID_ACTION'})
       const client = await pool.connect()
@@ -1408,7 +1408,7 @@ async function route(req, res) {
     }
     const appealResolveMatch = req.url.match(/^\/api\/admin\/orders\/(\d+)\/resolve$/)
     if (req.method === 'POST' && appealResolveMatch) {
-      if (user.role !== 'superadmin') return send(res,403,{ok:false,code:'SUPERADMIN_REQUIRED'})
+      if (user.id !== OWNER_ID) return send(res,403,{ok:false,code:'SUPERADMIN_REQUIRED'})
       const b = await readBody(req), winner = String(b.winner||'')
       if (!['buyer','seller'].includes(winner)) return send(res,400,{ok:false,code:'INVALID_APPEAL_WINNER'})
       const client = await pool.connect()
@@ -1478,7 +1478,7 @@ async function route(req, res) {
     }
     const appealResumeMatch = req.url.match(/^\/api\/admin\/orders\/(\d+)\/resume$/)
     if (req.method === 'POST' && appealResumeMatch) {
-      if (user.role !== 'superadmin') return send(res,403,{ok:false,code:'SUPERADMIN_REQUIRED'})
+      if (user.id !== OWNER_ID) return send(res,403,{ok:false,code:'SUPERADMIN_REQUIRED'})
       const client=await pool.connect()
       try {
         await client.query('BEGIN')
@@ -1501,7 +1501,7 @@ async function route(req, res) {
     }
     const verifiedMakerMatch = req.url.match(/^\/api\/admin\/users\/(\d+)\/verified-maker$/)
     if (req.method === 'POST' && verifiedMakerMatch) {
-      if (user.role !== 'superadmin') return send(res,403,{ok:false,code:'SUPERADMIN_REQUIRED'})
+      if (user.id !== OWNER_ID) return send(res,403,{ok:false,code:'SUPERADMIN_REQUIRED'})
       const b = await readBody(req)
       if (typeof b.verified_maker !== 'boolean') return send(res,400,{ok:false,code:'INVALID_VERIFIED_MAKER'})
       if (verifiedMakerMatch[1] === OWNER_ID && b.verified_maker !== true) return send(res,409,{ok:false,code:'OWNER_VERIFIED_MAKER_LOCKED'})
@@ -1512,7 +1512,7 @@ async function route(req, res) {
     }
     const levelMatch = req.url.match(/^\/api\/admin\/users\/(\d+)\/level$/)
     if (req.method === 'POST' && levelMatch) {
-      if (user.role !== 'superadmin') return send(res,403,{ok:false,code:'SUPERADMIN_REQUIRED'})
+      if (user.id !== OWNER_ID) return send(res,403,{ok:false,code:'SUPERADMIN_REQUIRED'})
       const b = await readBody(req)
       if (!['Новичок','Опытный','Эксперт','VIP',null].includes(b.level)) return send(res,400,{ok:false,code:'INVALID_LEVEL'})
       await pool.query('UPDATE ex24_users SET level_override=$1,updated_at=now() WHERE telegram_id=$2',[b.level,levelMatch[1]])
@@ -1840,7 +1840,7 @@ async function route(req, res) {
     }
     const roleMatch = req.url.match(/^\/api\/admin\/users\/(\d+)\/role$/)
     if (req.method === 'POST' && roleMatch) {
-      if (user.role !== 'superadmin') return send(res, 403, { ok: false, code: 'SUPERADMIN_REQUIRED' })
+      if (user.id !== OWNER_ID) return send(res, 403, { ok: false, code: 'SUPERADMIN_REQUIRED' })
       const b = await readBody(req)
       if (!['user','operator','admin'].includes(b.role)) return send(res, 400, { ok: false, code: 'INVALID_ROLE' })
       if (roleMatch[1] === OWNER_ID) return send(res,409,{ok:false,code:'OWNER_ROLE_LOCKED'})
