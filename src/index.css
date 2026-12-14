@@ -478,3 +478,56 @@
  .rating-form textarea{font-size:14px}
  .anonymous-review{font-size:13px}
 }
+
+/* P2P order details and standalone chat */
+.order-countdown{font-variant-numeric:tabular-nums;color:#f4f7fb}
+.order-chat-open{margin:8px 0 13px;height:42px}
+.timeline-title{margin-top:5px}
+.buy-offer-details{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.buy-seller{display:flex;align-items:center;gap:10px;padding:11px;border-radius:12px;background:#111d28;border:1px solid rgba(255,255,255,.05)}
+.buy-seller>div{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.buy-seller>div b{font-size:12px;display:flex;align-items:center;gap:4px}
+.buy-seller>div small{font-size:9px;color:#aab8c5}
+.buy-seller>strong{font-size:16px;white-space:nowrap}
+.buy-info-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:0 3px;font-size:11px}
+.buy-info-row span{color:#9eacb9}
+.buy-info-row b{text-align:right;font-weight:600}
+.buy-terms{padding:11px;border-radius:11px;background:#111d28;border:1px solid rgba(255,255,255,.05)}
+.buy-terms>b{font-size:12px}
+.buy-terms p{font-size:11px;line-height:1.5;color:#c0cbd5;white-space:pre-wrap;margin:7px 0 0;overflow-wrap:anywhere}
+.buy-total{display:flex;justify-content:space-between;align-items:center;padding:11px;border-radius:10px;background:#111d28;margin:8px 0 10px}
+.buy-total span{font-size:12px;color:#aab8c5}
+.buy-total b{font-size:16px}
+.chat-screen{display:flex;flex-direction:column;padding-bottom:calc(env(safe-area-inset-bottom) + 18px);overflow:hidden}
+.chat-screen-head{display:flex;align-items:center;gap:12px;min-height:44px;margin:0 0 12px}
+.chat-screen-head>div{display:flex;flex:1;flex-direction:column;gap:3px}
+.chat-screen-head>div b{font-size:14px}
+.chat-screen-head>div small{font-size:10px;color:#9eacb9}
+.chat-screen-head>button:last-child{padding:7px 10px;border-radius:9px;background:#172635;color:#4ac8ef;font-size:11px}
+.chat-thread{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:9px;padding:5px 1px 14px}
+.chat-bubble{max-width:84%;padding:10px 12px;border-radius:13px;background:#152331;border:1px solid rgba(255,255,255,.045);overflow-wrap:anywhere}
+.chat-bubble.mine{align-self:flex-end;background:linear-gradient(145deg,#0d83bc,#086a9d);border-color:rgba(66,196,245,.25)}
+.chat-bubble.theirs{align-self:flex-start}
+.chat-bubble p{margin:0;font-size:12px;line-height:1.45;white-space:pre-wrap}
+.chat-bubble small{display:block;text-align:right;font-size:9px;color:#b5c3ce;margin-top:5px}
+.chat-composer{display:flex;gap:8px;padding:9px 0 2px;border-top:1px solid rgba(255,255,255,.07)}
+.chat-composer input{flex:1;min-width:0;height:42px;border-radius:12px;padding:0 13px;background:#111d28;border:1px solid rgba(255,255,255,.08);color:#f4f7fb;font-size:13px;outline:none}
+.chat-composer button{width:44px;height:42px;flex:none}
+@media(max-width:620px){
+ .order-chat-open{height:48px;margin:9px 0 16px}
+ .buy-seller{padding:13px}
+ .buy-seller>div b{font-size:14px}
+ .buy-seller>div small{font-size:10px}
+ .buy-info-row{font-size:12px}
+ .buy-terms{padding:13px}
+ .buy-terms>b{font-size:13px}
+ .buy-terms p{font-size:12px}
+ .chat-screen{padding-top:calc(env(safe-area-inset-top) + 35px);padding-bottom:calc(env(safe-area-inset-bottom) + 14px)}
+ .chat-screen-head{min-height:50px;margin-bottom:14px}
+ .chat-screen-head>div b{font-size:16px}
+ .chat-screen-head>div small{font-size:11px}
+ .chat-bubble{padding:11px 13px}
+ .chat-bubble p{font-size:13px}
+ .chat-composer input{height:46px;font-size:14px}
+ .chat-composer button{height:46px;width:48px}
+}
