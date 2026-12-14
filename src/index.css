@@ -346,3 +346,13 @@
 .auth-card p{color:#aebbc9;line-height:1.5}
 .auth-card button{margin-top:12px}
 @media(min-width:700px){.functional-modal-backdrop{align-items:center}.functional-modal{border-radius:22px}}
+
+.referral-card,.functional-faq{background:#111d29;border:1px solid #263645;border-radius:15px;padding:14px;margin:12px 0;color:#eef4fa}
+.referral-card p{color:#aebbc9;font-size:13px;margin:8px 0}
+.referral-code{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#0a141f;border-radius:10px;padding:10px;margin-top:10px}
+.referral-code button{border:0;border-radius:8px;background:#168fc5;color:white;padding:8px 12px}
+.functional-faq>b{display:block;margin-bottom:8px}
+.functional-faq details{border-top:1px solid rgba(160,180,200,.14);padding:11px 0;color:#eaf1f8}
+.functional-faq summary{cursor:pointer;font-size:14px;font-weight:600}
+.functional-faq details p{color:#aebbc9;font-size:13px;line-height:1.5;margin:9px 0 0}
+.my-offer-row>button{color:#42c7f1;font-size:12px;white-space:nowrap}
