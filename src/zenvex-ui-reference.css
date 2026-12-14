@@ -848,47 +848,42 @@ body{
 }
 
 
-/* ZENVEX reference screens — scale the measured 280px reference composition
-   proportionally to the actual Mini App content width. */
+
+/* Four reference screens: measured mobile proportions at the live Mini App width. */
+@media (min-width: 380px) {
+  .app-shell.z2-app-shell > .ref-order,
+  .app-shell.z2-app-shell > .ref-wallet,
+  .app-shell.z2-app-shell > .ref-profile {
+    zoom: 1.38 !important;
+    width: calc(100% / 1.38) !important;
+  }
+  .app-shell.z2-app-shell > .ref-market .ref-heading h1 { font-size: 30px !important; }
+  .app-shell.z2-app-shell > .ref-market .ref-heading p { font-size: 12px !important; margin-top: 6px !important; }
+  .app-shell.z2-app-shell > .ref-market .ref-heading { margin-bottom: 10px !important; padding-bottom: 10px !important; }
+  .app-shell.z2-app-shell > .ref-market .ref-tabs { height: 48px !important; padding: 3px !important; border-radius: 15px !important; }
+  .app-shell.z2-app-shell > .ref-market .ref-tabs button { font-size: 13px !important; border-radius: 12px !important; }
+  .app-shell.z2-app-shell > .ref-market .ref-filters { gap: 8px !important; margin-bottom: 7px !important; }
+  .app-shell.z2-app-shell > .ref-market .ref-filters button { height: 38px !important; padding: 0 11px !important; border-radius: 11px !important; font-size: 10px !important; }
+  .app-shell.z2-app-shell > .ref-market .ref-filters svg { width: 14px !important; height: 14px !important; }
+  .app-shell.z2-app-shell > .ref-market .ref-offer { padding: 7px 10px 7px !important; border-radius: 15px !important; }
+  .app-shell.z2-app-shell > .ref-market .ref-offer-main { min-height: 31px !important; gap: 8px !important; }
+  .app-shell.z2-app-shell > .ref-market .ref-avatar { width: 31px !important; height: 31px !important; flex-basis: 31px !important; font-size: 14px !important; }
+  .app-shell.z2-app-shell > .ref-market .ref-seller { gap: 3px !important; }
+  .app-shell.z2-app-shell > .ref-market .ref-seller b { font-size: 12px !important; }
+  .app-shell.z2-app-shell > .ref-market .ref-seller b svg { width: 13px !important; height: 13px !important; }
+  .app-shell.z2-app-shell > .ref-market .ref-seller span { font-size: 9px !important; }
+  .app-shell.z2-app-shell > .ref-market .ref-price { font-size: 19px !important; }
+  .app-shell.z2-app-shell > .ref-market .ref-offer-limit { margin: 4px 0 4px !important; font-size: 10px !important; }
+  .app-shell.z2-app-shell > .ref-market .ref-offer-footer { gap: 7px !important; padding-top: 4px !important; }
+  .app-shell.z2-app-shell > .ref-market .ref-offer-footer>span { font-size: 9px !important; }
+  .app-shell.z2-app-shell > .ref-market .ref-offer-footer>button { height: 27px !important; min-width: 105px !important; padding: 0 10px !important; border-radius: 9px !important; font-size: 9px !important; }
+  .app-shell.z2-app-shell .bottom-nav { height: 72px !important; min-height: 72px !important; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)) !important; }
+  .app-shell.z2-app-shell .bottom-nav button { gap: 5px !important; justify-content: center !important; }
+  .app-shell.z2-app-shell .bottom-nav button svg { width: 22px !important; height: 22px !important; }
+  .app-shell.z2-app-shell .bottom-nav button span { font-size: 9px !important; line-height: 1.1 !important; }
+}
 @media (min-width: 380px) and (max-width: 419px) {
-  .app-shell.z2-app-shell > .ref-screen {
-    zoom: 1.34 !important;
-    width: calc(100% / 1.34) !important;
-  }
-}
-@media (min-width: 420px) and (max-width: 500px) {
-  .app-shell.z2-app-shell > .ref-screen {
-    zoom: 1.52 !important;
-    width: calc(100% / 1.52) !important;
-  }
-}
-@media (min-width: 501px) {
-  .app-shell.z2-app-shell > .ref-screen {
-    zoom: 1.6 !important;
-    width: calc(100% / 1.6) !important;
-  }
-}
-.app-shell.z2-app-shell .bottom-nav {
-  height: 72px !important;
-  min-height: 72px !important;
-  padding: 8px 10px calc(8px + env(safe-area-inset-bottom)) !important;
-  border-radius: 17px 17px 0 0 !important;
-}
-.app-shell.z2-app-shell .bottom-nav button {
-  gap: 5px !important;
-  justify-content: center !important;
-}
-.app-shell.z2-app-shell .bottom-nav button svg {
-  width: 22px !important;
-  height: 22px !important;
-}
-.app-shell.z2-app-shell .bottom-nav button span {
-  font-size: 9px !important;
-  line-height: 1.1 !important;
-}
-@media (max-width: 419px) {
-  .app-shell.z2-app-shell .bottom-nav {
-    height: 66px !important;
-    min-height: 66px !important;
-  }
+  .app-shell.z2-app-shell > .ref-order,
+  .app-shell.z2-app-shell > .ref-wallet,
+  .app-shell.z2-app-shell > .ref-profile { zoom: 1.34 !important; width: calc(100% / 1.34) !important; }
 }
