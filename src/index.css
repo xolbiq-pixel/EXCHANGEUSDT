@@ -60,3 +60,18 @@
   .bottom-nav button{font-size:8px;}
   .bottom-nav button svg{width:18px;height:18px;}
 }
+
+
+/* Telegram Mini App: use the expanded viewport and remove the simulated phone status strip */
+@media(max-width:620px){
+  html,body,#root,.app-shell,.mobile-stage{
+    height:var(--tg-viewport-height,100dvh);
+    min-height:var(--tg-viewport-height,100dvh);
+  }
+  .mobile-stage>.screen{
+    height:var(--tg-viewport-height,100dvh);
+    min-height:var(--tg-viewport-height,100dvh);
+    padding-top:calc(env(safe-area-inset-top) + 12px);
+  }
+  .mobile-status{display:none!important}
+}
