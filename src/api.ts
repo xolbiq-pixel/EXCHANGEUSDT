@@ -1,5 +1,5 @@
 export type ApiUser = { id:string; uid?:number; first_name:string; username?:string|null; role:string; [key:string]:unknown }
-declare global { interface Window { Telegram?: { WebApp?: { initData?:string; ready?:()=>void; expand?:()=>void; colorScheme?:string } } } }
+declare global { interface ImportMeta { readonly env: { readonly VITE_API_URL?: string } } interface Window { Telegram?: { WebApp?: { initData?:string; ready?:()=>void; expand?:()=>void; colorScheme?:string } } } }
 const API_BASE = String(import.meta.env.VITE_API_URL || '')
 let initData = ''
 let currentUser: ApiUser | null = null
