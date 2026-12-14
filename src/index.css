@@ -189,59 +189,10 @@
 }
 
 
-/* Wallet-only card enlargement */
+/* Increase only the USDT balance card dimensions */
 @media(max-width:620px){
   .wallet-screen .balance-card{
-    min-height:190px;
-    padding:23px 20px 20px;
-    border-radius:20px;
-    margin-bottom:17px;
-  }
-  .wallet-screen .balance-label{
-    font-size:16px;
-    margin-bottom:19px;
-  }
-  .wallet-screen .coin-icon{
-    width:30px;height:30px;font-size:21px;border-radius:8px;
-  }
-  .wallet-screen .balance-label button svg{width:22px;height:22px}
-  .wallet-screen .balance-card>strong{font-size:35px;margin-bottom:7px}
-  .wallet-screen .balance-card>small{font-size:16px}
-  .wallet-screen .wallet-actions{gap:11px;margin-bottom:16px}
-  .wallet-screen .wallet-actions button{height:58px;font-size:17px;border-radius:16px}
-  .wallet-screen .wallet-actions button svg{width:22px;height:22px}
-  .wallet-screen .wallet-stats{
-    padding:8px 17px;
-    border-radius:17px;
-    margin-bottom:20px;
-  }
-  .wallet-screen .wallet-stats div{height:53px;font-size:16px}
-  .wallet-screen .wallet-stats b{font-size:16px}
-  .wallet-screen .wallet-stats span{gap:11px}
-  .wallet-screen .wallet-stats span svg{width:22px;height:22px}
-  .wallet-screen .history-head{margin-bottom:13px}
-  .wallet-screen .history-head h3{font-size:18px}
-  .wallet-screen .history-head button{font-size:15px}
-  .wallet-screen .transactions{
-    padding:7px 13px;
-    border-radius:17px;
-  }
-  .wallet-screen .transaction{
-    min-height:86px;
-    height:auto;
-    gap:13px;
-    padding:11px 0;
-  }
-  .wallet-screen .tx-icon{width:42px;height:42px}
-  .wallet-screen .tx-icon svg{width:23px;height:23px}
-  .wallet-screen .tx-copy{gap:4px}
-  .wallet-screen .tx-copy b{font-size:16px}
-  .wallet-screen .tx-copy small{font-size:12px}
-  .wallet-screen .tx-copy em{font-size:11px}
-  .wallet-screen .transaction>strong{
-    font-size:13px;
-    white-space:normal;
-    text-align:right;
-    max-width:42%;
+    min-height:220px;
+    padding:28px 20px;
   }
 }
