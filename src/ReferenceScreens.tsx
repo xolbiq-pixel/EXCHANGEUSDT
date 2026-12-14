@@ -14,7 +14,7 @@ export function ReferenceMarket(){
  const [sort,setSort]=useState('Курс')
  return <section className="ref-screen ref-market">
   <div className="ref-heading"><h1>P2P</h1><p>Покупка и продажа USDT за RUB</p></div>
-  <div className="ref-tabs" role="tablist"><button className={side==='buy'?'active':''} onClick={()=>setSide('buy')}>Купить USDT</button><button className={side==='sell'?'active':''} onClick={()=>setSide('sell')}>Продать USDT</button></div>
+  <div className="ref-tabs" role="tablist"><button className={side==='buy'?'active':''} onClick={()=>setSide('buy')}>Купить</button><button className={side==='sell'?'active':''} onClick={()=>setSide('sell')}>Продать</button></div>
   <div className="ref-filters">
    <button onClick={()=>setAmount(amount==='Сумма'?'Любая сумма':'Сумма')}>{amount}<ChevronDown/></button>
    <button onClick={()=>setPayment(payment==='Способ оплаты'?'Любой банк':'Способ оплаты')}>{payment}<ChevronDown/></button>
