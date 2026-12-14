@@ -619,6 +619,7 @@ function App() {
     const rubTotal = amount * price
     const isBuyer = featuredOrder ? featuredOrder.buyer_id === authUser?.id : true
     const counterparty = featuredOrder?.counterparty_name || 'AlphaTrade'
+    void openPublicProfile
     const statusText = featuredOrder
       ? featuredOrder.status === 'created' ? 'Ожидает принятия'
         : featuredOrder.status === 'accepted' ? 'Ожидает оплаты'
