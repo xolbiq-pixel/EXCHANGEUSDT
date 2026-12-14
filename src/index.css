@@ -360,3 +360,25 @@
 .admin-open{width:100%;display:flex;align-items:center;justify-content:space-between;background:#132638;color:#42c7f1;border:1px solid #28506a;border-radius:12px;padding:13px;margin:12px 0;font:inherit}
 .functional-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .functional-actions button{flex:1}
+
+
+/* ZENVEX functional refinements: wrapped transaction text and order-tab offer controls */
+.offer-manage-actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-top:12px}
+.offer-manage-actions button{height:38px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;white-space:nowrap}
+.orders-history-heading{margin-top:22px}
+.referral-terms{margin-top:12px;border-top:1px solid rgba(160,180,200,.14);padding-top:10px}
+.referral-terms summary{cursor:pointer;color:#4ac9ef;font-size:13px;font-weight:650}
+.referral-terms p{line-height:1.5}
+.wallet-screen .transaction{height:auto;min-height:74px;padding:12px 0;align-items:center}
+.wallet-screen .tx-copy{flex:1;min-width:0}
+.wallet-screen .tx-copy b{white-space:normal;overflow-wrap:anywhere;word-break:break-word;line-height:1.3}
+.wallet-screen .transaction>strong{flex:none;max-width:38%;white-space:normal;text-align:right;overflow-wrap:anywhere;line-height:1.3}
+@media(max-width:620px){
+ .offer-manage-actions{gap:6px}
+ .offer-manage-actions button{height:44px;font-size:12px;padding:0 6px}
+ .wallet-screen .transaction{min-height:82px;padding:14px 0;gap:9px}
+ .wallet-screen .tx-copy b{font-size:13px;line-height:1.35}
+ .wallet-screen .transaction>strong{font-size:12px;max-width:34%}
+ .referral-terms summary{font-size:15px}
+ .referral-terms p{font-size:13px;line-height:1.55}
+}
