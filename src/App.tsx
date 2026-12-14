@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { Bell, ChevronDown, ChevronRight, Copy, Eye, EyeOff, ArrowDownToLine, ArrowUpFromLine, ArrowDownUp, Wallet, Clock3, Home, UserRound, ShieldCheck, Headphones, Layers3, CreditCard, CircleHelp, Check, Star, Menu } from 'lucide-react'
+import { Bell, ChevronDown, ChevronRight, Copy, Eye, EyeOff, ArrowDownToLine, ArrowUpFromLine, ArrowDownUp, Wallet, Clock3, Home, UserRound, ShieldCheck, Headphones, Layers3, CreditCard, CircleHelp, Check, Star, Menu, ClipboardList } from 'lucide-react'
 
-type Screen = 'p2p' | 'wallet' | 'order' | 'notifications' | 'profile'
+type Screen = 'p2p' | 'wallet' | 'orders' | 'order' | 'notifications' | 'profile'
 const nav = [
   { id: 'p2p' as Screen, label: 'P2P', icon: Home },
   { id: 'wallet' as Screen, label: 'Кошелёк', icon: Wallet },
-  { id: 'order' as Screen, label: 'История', icon: Clock3 },
+  { id: 'orders' as Screen, label: 'Ордера', icon: ClipboardList },
   { id: 'notifications' as Screen, label: 'Уведомления', icon: Bell },
   { id: 'profile' as Screen, label: 'Профиль', icon: UserRound },
 ]
@@ -43,6 +43,26 @@ function Order() {
     <BottomNav active="order"/>
   </section>
 }
+
+function OrdersScreen() {
+  const orders = [
+    {id:'#842736',type:'Покупка USDT',date:'Сегодня, 18:42',amount:'1 000,00 USDT',rub:'92 500,00 ₽',status:'Ожидает оплаты',tone:'pending'},
+    {id:'#842701',type:'Продажа USDT',date:'12 дек, 14:20',amount:'500,00 USDT',rub:'46 250,00 ₽',status:'Завершён',tone:'done'},
+    {id:'#842655',type:'Покупка USDT',date:'10 дек, 19:14',amount:'200,00 USDT',rub:'18 500,00 ₽',status:'Завершён',tone:'done'},
+  ]
+  return <section className="screen orders-screen">
+    <Brand/><div className="screen-heading"><h1>Ордера</h1><p>Ваши P2P-ордера и их статусы</p></div>
+    <div className="orders-tabs"><button className="selected">Все</button><button>Активные</button><button>Завершённые</button></div>
+    <div className="orders-list">{orders.map(o=><article className="order-card" key={o.id}>
+      <div className="order-card-head"><b>Ордер {o.id}</b><span className={o.tone}>{o.status}</span></div>
+      <div className="order-card-type"><span className="order-card-icon"><ArrowDownUp size={17}/></span><div><b>{o.type}</b><small>{o.date}</small></div></div>
+      <div className="order-card-data"><div><small>Количество</small><b>{o.amount}</b></div><div><small>Сумма сделки</small><b>{o.rub}</b></div></div>
+      <button className="order-card-action">Подробнее <ChevronRight size={15}/></button>
+    </article>)}</div>
+    <BottomNav active="orders"/>
+  </section>
+}
+
 function WalletScreen() {
   const [hidden,setHidden]=useState(false)
   return <section className="screen wallet-screen">
@@ -81,7 +101,7 @@ export default function App() {
       <div className="device"><Status/><Profile/></div>
     </div>
     <div className="mobile-stage">
-      {active==='p2p'&&<P2P/>}{active==='order'&&<Order/>}{active==='wallet'&&<WalletScreen/>}{active==='notifications'&&<Notifications/>}{active==='profile'&&<Profile/>}
+      {active==='p2p'&&<P2P/>}{active==='orders'&&<OrdersScreen/>}{active==='order'&&<Order/>}{active==='wallet'&&<WalletScreen/>}{active==='notifications'&&<Notifications/>}{active==='profile'&&<Profile/>}
       <BottomNav active={active} onChange={setActive}/>
     </div>
     <div className="footnote"><span> ZENVEX </span><i/> Интерфейс · Демонстрационный режим</div>
