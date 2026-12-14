@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Bell, ChevronDown, ChevronRight, Copy, Eye, EyeOff, ArrowDownToLine, ArrowUpFromLine, ArrowDownUp, Wallet, Clock3, Home, UserRound, ShieldCheck, Headphones, Layers3, CreditCard, CircleHelp, Check, Star, Menu, ClipboardList } from 'lucide-react'
+import { Bell, ChevronDown, ChevronRight, Copy, Eye, EyeOff, ArrowDownToLine, ArrowUpFromLine, ArrowDownUp, Wallet, Clock3, Home, UserRound, ShieldCheck, Headphones, Layers3, CreditCard, CircleHelp, Check, Star, Menu, ClipboardList, Coins } from 'lucide-react'
 
 type Screen = 'p2p' | 'wallet' | 'orders' | 'order' | 'notifications' | 'profile'
 const nav = [
@@ -67,7 +67,7 @@ function WalletScreen() {
   const [hidden,setHidden]=useState(false)
   return <section className="screen wallet-screen">
     <Brand/><div className="screen-heading"><h1>Кошелёк</h1><p>Ваш баланс и операции</p></div>
-    <div className="balance-card"><div className="balance-label"><span><span className="coin-icon">▤</span> Баланс USDT</span><button onClick={()=>setHidden(!hidden)} aria-label="Скрыть баланс">{hidden?<EyeOff size={17}/>:<Eye size={17}/>}</button></div><strong>{hidden?'••••••':'0,00 USDT'}</strong><small>≈ 0,00 RUB</small></div>
+    <div className="balance-card"><div className="balance-label"><span><span className="coin-icon"><Coins size={22} strokeWidth={1.8}/></span> Баланс USDT</span><button onClick={()=>setHidden(!hidden)} aria-label="Скрыть баланс">{hidden?<EyeOff size={17}/>:<Eye size={17}/>}</button></div><strong>{hidden?'••••••':'0,00 USDT'}</strong><small>≈ 0,00 RUB</small></div>
     <div className="wallet-actions"><button className="primary"><ArrowDownToLine size={17}/> Пополнить</button><button className="secondary"><ArrowUpFromLine size={17}/> Вывести</button></div>
     <div className="wallet-stats"><div><span><Layers3 size={14}/> Доступно</span><b>0,00 USDT</b></div><div><span><span className="lock">♙</span> В ордерах</span><b>0,00 USDT</b></div></div>
     <div className="history-head"><h3>История операций</h3><button>Все <ChevronRight size={13}/></button></div>
