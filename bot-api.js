@@ -823,9 +823,9 @@ async function route(req, res) {
   try {
     const user = await authenticate(req)
     if (req.method === 'GET' && req.url === '/api/me') return send(res, 200, { ok: true, user })
-    const publicProfileMatch = req.url.match(/^\/api\/users\/uid\/(\d+)$/)
-    if (req.method === 'GET' && publicProfileMatch) {
-      const target = await pool.query('SELECT telegram_id,uid,first_name,username,created_at,verified_maker_override FROM ex24_users WHERE uid=$1 LIMIT 1',[publicProfileMatch[1]])
+    const publicUidProfileMatch = req.url.match(/^\/api\/users\/uid\/(\d+)$/)
+    if (req.method === 'GET' && publicUidProfileMatch) {
+      const target = await pool.query('SELECT telegram_id,uid,first_name,username,created_at,verified_maker_override FROM ex24_users WHERE uid=$1 LIMIT 1',[publicUidProfileMatch[1]])
       if (!target.rowCount) return send(res,404,{ok:false,code:'USER_NOT_FOUND',message:'Пользователь не найден'})
       const telegramId=target.rows[0].telegram_id
       const [activity,rating,offers,referrals]=await Promise.all([
