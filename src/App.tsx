@@ -15,7 +15,7 @@ function Modal({title,close,children}:{title:string;close:()=>void;children:any}
 function Field({label,value,set,placeholder}:{label:string;value:string;set:(s:string)=>void;placeholder?:string}){return <label className="functional-field"><span>{label}</span><input value={value} onChange={e=>set(e.target.value)} placeholder={placeholder}/></label>}
 function App(){
  const [active,setActive]=useState<Screen>('p2p'),[user,setUser]=useState<Row|null>(null),[authError,setAuthError]=useState('')
- const [offers,setOffers]=useState<Row[]>([]),[mine,setMine]=useState<Row[]>([]),[orders,setOrders]=useState<Row[]>([]),[wallet,setWallet]=useState<Row|null>(null),[notifications,setNotifications]=useState<Row[]>([]),[stats,setStats]=useState<Row|null>(null)
+ const [offers,setOffers]=useState<Row[]>([]),[mine,setMine]=useState<Row[]>([]),[orders,setOrders]=useState<Row[]>([]),[wallet,setWallet]=useState<Row|null>(null),[notifications,setNotifications]=useState<Row[]>([]),[stats,setStats]=useState<Row|null>(null),[referral,setReferral]=useState<Row|null>(null)
  const [side,setSide]=useState<'buy'|'sell'>('buy'),[filter,setFilter]=useState('all'),[order,setOrder]=useState<Row|null>(null),[messages,setMessages]=useState<Row[]>([])
  const [modal,setModal]=useState(''),[busy,setBusy]=useState(false),[loading,setLoading]=useState(false),[notice,setNotice]=useState('')
  const [form,setForm]=useState({amount:'',price:'',min:'',max:'',available:'',methods:'СБП, Перевод по реквизитам',terms:'',destination:''})
