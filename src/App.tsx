@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import P2PReferenceScreen from './P2PReference'
-import { ReferenceMarket, ReferenceOrder, ReferenceWallet, ReferenceProfile, ReferenceNotifications } from './ReferenceScreens'
+import { ReferenceMarket, ReferenceOrder, ReferenceWallet, ReferenceProfile, ReferenceNotifications, ReferencePreview } from './ReferenceScreens'
 import { ArrowDownToLine, ArrowUpFromLine, ArrowDownUp, ArrowRight, Bell, BookUser, Check, ChevronRight, ClipboardList, Copy, Eye, Headphones, Home, LogOut, Plus, ShieldCheck, Users, Wallet, X } from 'lucide-react'
 
 declare global {
@@ -528,7 +528,7 @@ function App() {
     catch { showNotice('Не удалось скопировать '+label) }
   }
 
-  if (!window.Telegram?.WebApp || (authStatus === 'failed' && authError === 'Telegram не передал initData')) return <main className="telegram-only-screen"><div className="telegram-only-card"><div className="brand-mark">Z</div><div className="eyebrow">ZENVEX · DIGITAL ASSETS</div><h1>Твоя площадка для свободного P2P-обмена</h1><p>ZENVEX — P2P-биржа USDT для прямой торговли между участниками. Прямые сделки и посредников, с гибкими условиями объявлений и контролем каждой сделки. Чтобы начать, открой мини-приложение через Telegram-бота @ZENVEXagent.</p><a className="secondary-button" href="https://t.me/ZENVEXagent">Открыть основной бот</a><button className="secondary-button auth-retry" onClick={()=>{setAuthStatus('checking');setAuthError('');setAuthRetry(x=>x+1)}}>Повторить вход</button><span className="demo-pill"><span /> TELEGRAM MINI APP</span></div></main>
+  if (!window.Telegram?.WebApp || (authStatus === 'failed' && authError === 'Telegram не передал initData')) return <ReferencePreview/>
 
   const visibleOrders = serverOrders.filter(o=>orderFilter==='open'?['created','accepted','paid'].includes(o.status):orderFilter==='completed'?['completed','cancelled'].includes(o.status):o.status==='disputed')
   const renderWalletAction = () => <section className="page-section trading-home wallet-action-page">
