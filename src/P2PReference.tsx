@@ -56,6 +56,7 @@ export default function P2PReferenceScreen({
     <div className="z2-heading">
       <h1>P2P</h1>
       <p>Покупка и продажа USDT за RUB</p>
+      <div className="z2-heading-rule" />
     </div>
 
     <div className="z2-side-switch" role="tablist" aria-label="Направление обмена">
@@ -89,20 +90,19 @@ export default function P2PReferenceScreen({
             <div className="z2-avatar">{offer.owner_name.slice(0, 1).toUpperCase()}</div>
             <div className="z2-maker-info">
               <strong>{offer.owner_name}</strong>
-              <span><b>★</b> {Number(offer.owner_rating || 0).toFixed(2).replace('.', ',')} <i>·</i> {Number(offer.owner_total_orders || 0).toLocaleString('ru-RU')} сделок <i>·</i> {Number(offer.owner_completion_rate || 0).toLocaleString('ru-RU')}%</span>
+              <span><b>★</b> {Number(offer.owner_rating || 0).toFixed(2).replace('.', ',')} <i>·</i> {Number(offer.owner_completion_rate || 0).toLocaleString('ru-RU')}% сделок</span>
             </div>
             {offer.verified_maker && <button className="z2-verified" type="button" onClick={onVerified} aria-label="Проверенный мейкер"><BadgeCheck size={15}/></button>}
           </div>
           <div className="z2-price">
-            <span>ZENVEX / P2P</span>
             <strong>{Number(offer.price).toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₽</strong>
           </div>
         </div>
+        <div className="z2-limit">
+          <strong>Лимит: {rub(Number(offer.min_amount))} – {rub(Number(offer.max_amount))} ₽</strong>
+        </div>
         <div className="z2-offer-bottom">
-          <div className="z2-limit">
-            <strong>Лимит: {rub(Number(offer.min_amount))} – {rub(Number(offer.max_amount))} ₽</strong>
-            <span className="z2-limit-usdt">Оплата: {(offer.payment_methods || []).join(', ') || 'Любой банк'}</span>
-          </div>
+          <span className="z2-payment">Оплата: {(offer.payment_methods || []).join(', ') || 'Любой банк'}</span>
           <button className="z2-card-action" type="button" onClick={() => { if (offers.length) { const real = offers.find(item => item.owner_name === offer.owner_name); if (real) onCreateOrder(real) } }}>{marketSide === 'buy' ? 'Продать USDT' : 'Купить USDT'}</button>
         </div>
       </article>)}
