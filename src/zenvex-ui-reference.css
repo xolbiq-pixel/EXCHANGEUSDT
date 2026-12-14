@@ -774,3 +774,75 @@ body{
 .ref-preview-nav button small{font-size:9px}
 .ref-preview-nav button.active{color:#39c8e8}
 .ref-preview-disclaimer{text-align:center;padding:8px 0 0;color:#668293;font-size:8px}
+
+/* Rebuilt reference layouts — pixel-measured compact mobile composition */
+.ref-screen{gap:7px;padding:12px 0 18px;min-width:0}
+.ref-heading{margin:0 0 1px;padding:0 2px 8px;border-bottom:1px solid rgba(43,99,127,.58)}
+.ref-heading h1{font-size:21px;line-height:1.05;font-weight:800;letter-spacing:-.045em}
+.ref-heading p{margin:4px 0 0;font-size:8.5px;line-height:1.25;letter-spacing:.01em;color:#a2b3c0;text-transform:none}
+.ref-tabs{height:34px;gap:3px;padding:2px;border-radius:10px;background:#142b3a;border-color:#29495e}
+.ref-tabs button{font-size:9px;font-weight:800;letter-spacing:-.01em}
+.ref-tabs button.active{background:linear-gradient(105deg,#18c4e5 0%,#079bc7 100%);color:#062333;box-shadow:0 2px 9px rgba(0,177,221,.19),inset 0 1px rgba(255,255,255,.25)}
+.ref-filters{grid-template-columns:.82fr 1.48fr .78fr;gap:6px;margin:0 0 1px}
+.ref-filters button{height:27px;padding:0 8px;border-radius:8px;font-size:7.5px;font-weight:600;letter-spacing:0;background:#112635;border-color:#29495e}
+.ref-filters svg{width:10px;height:10px;transform:none;color:#9eb3c1}
+.ref-offers{gap:6px}
+.ref-offer{display:flex;flex-direction:column;gap:0;min-width:0;padding:8px 8px 7px;border:1px solid #29495e;border-radius:11px;background:linear-gradient(145deg,#102431 0%,#091925 100%);box-shadow:0 3px 9px rgba(0,0,0,.12),inset 0 1px rgba(255,255,255,.025)}
+.ref-offer-main{display:flex;align-items:center;gap:7px;min-width:0;min-height:25px}
+.ref-avatar{width:23px;height:23px;flex:0 0 23px;border:1px solid #31566d;border-radius:50%;background:#193648;color:#d9f3fb;font-size:10px;font-weight:700}
+.ref-seller{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px}
+.ref-seller b{display:flex;align-items:center;gap:3px;min-width:0;color:#f1f6fa;font-size:9px;font-weight:750;line-height:1.1}
+.ref-seller b svg{width:10px;height:10px;flex:0 0 10px;fill:#168bff;color:#168bff}
+.ref-seller span{color:#9db1bf;font-size:7px;line-height:1.1;white-space:nowrap}
+.ref-seller span i{color:#25c4e7;font-style:normal;font-weight:800}
+.ref-seller span em{padding:0 2px;color:#5e7889;font-style:normal}
+.ref-price{flex:0 0 auto;margin-left:4px;color:#f4f8fb;font-size:13px;font-weight:800;line-height:1;white-space:nowrap}
+.ref-offer-limit{margin:6px 0 5px;color:#e0e9ef;font-size:8px;font-weight:700;line-height:1.15}
+.ref-offer-limit b{font-weight:750}
+.ref-offer-footer{display:flex;align-items:center;justify-content:space-between;gap:7px;min-width:0;padding-top:5px;border-top:1px solid rgba(49,83,103,.72)}
+.ref-offer-footer>span{display:block;min-width:0;overflow:hidden;color:#91a8b8;font-size:7px;line-height:1.15;text-overflow:ellipsis;white-space:nowrap}
+.ref-offer-footer>button{flex:0 0 auto;height:23px;min-width:74px;padding:0 9px;border:0;border-radius:7px;background:linear-gradient(105deg,#18c2e3,#079bc5);color:#052435;font-size:7px;font-weight:850;white-space:nowrap;box-shadow:0 2px 8px rgba(0,177,220,.12)}
+.ref-order{gap:7px}
+.ref-order-head{height:28px;margin:0 -12px 1px;padding:0 12px 6px}
+.ref-order-head b{font-size:12px;letter-spacing:.2em}
+.ref-order h2{font-size:14px;font-weight:800}
+.ref-order-status,.ref-order-data,.ref-counterparty,.ref-requisites{border-radius:9px}
+.ref-order-status{padding:8px;gap:5px}
+.ref-order-data{gap:5px;padding:8px}
+.ref-counterparty{padding:6px}
+.ref-section-title{font-size:9px}
+.ref-primary,.ref-secondary{height:27px;border-radius:7px;font-size:8px}
+.ref-wallet{gap:8px}
+.ref-balance{padding:11px;border-radius:10px}
+.ref-balance>strong{font-size:20px}
+.ref-wallet-actions{gap:6px}
+.ref-wallet-actions button{height:28px}
+.ref-wallet-breakdown{padding:8px 9px;gap:7px;border-radius:9px}
+.ref-history-head{font-size:9px}
+.ref-history-head span{display:flex;align-items:center;font-size:7px}
+.ref-history-head span svg{width:10px;height:10px}
+.ref-transactions{padding:2px 7px;border-radius:9px}
+.ref-transactions>div{padding:5px 0}
+.ref-profile{gap:8px}
+.ref-profile-card{padding:7px;border-radius:10px}
+.ref-profile-photo{width:38px;height:38px;display:grid;place-items:center;overflow:hidden}
+.ref-profile-photo svg{width:25px;height:25px;color:#b9d1dc;stroke-width:1.5}
+.ref-menu{border-radius:9px}
+.ref-menu>div{height:31px;padding:0 8px}
+.ref-menu b{font-size:8px}
+.app-shell.z2-app-shell{background:
+ radial-gradient(ellipse 52% 22% at 100% 20%,rgba(0,169,221,.085),transparent 72%),
+ radial-gradient(ellipse 54% 30% at 0% 82%,rgba(0,105,154,.06),transparent 72%),
+ linear-gradient(180deg,#06131e 0%,#020b12 48%,#020a11 100%)!important}
+.app-shell.z2-app-shell:after{width:360px;height:360px;right:-295px;top:18%;border-color:rgba(0,157,209,.13);box-shadow:0 0 0 26px rgba(0,157,209,.018),0 0 0 54px rgba(0,157,209,.012)}
+.app-shell.z2-app-shell:before{width:420px;height:420px;left:-315px;bottom:15%;border-color:rgba(0,157,209,.13);box-shadow:0 0 0 28px rgba(0,157,209,.016),0 0 0 58px rgba(0,157,209,.01)}
+.bottom-nav{height:58px!important;min-height:58px!important;padding:6px 7px calc(6px + env(safe-area-inset-bottom))!important;border-radius:17px 17px 0 0!important}
+.bottom-nav button{gap:3px!important}
+.bottom-nav button svg{width:17px!important;height:17px!important}
+.bottom-nav button span{font-size:7px!important}
+@media(max-width:380px){
+ .app-shell.z2-app-shell{padding-right:17px!important;padding-left:17px!important}
+ .ref-screen{padding-top:10px}
+ .ref-offer{padding:7px}
+ .ref-offer-footer>span{font-size:6.5px}
+}
