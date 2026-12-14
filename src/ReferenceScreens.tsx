@@ -40,3 +40,14 @@ export function ReferenceProfile(){return <section className="ref-screen ref-pro
  <div className="ref-menu">{[[Layers,'Мои объявления'],[Clock3,'История сделок'],[ShieldCheck,'Безопасность'],[Bell,'Уведомления'],[Headphones,'Поддержка']].map(([Icon,label]:any)=><div key={label}><Icon/><b>{label}</b><ChevronRight/></div>)}</div>
  </section>}
 export function ReferenceNotifications(){return <section className="ref-screen ref-profile"><div className="ref-heading"><h1>Уведомления</h1><p>Последние события</p></div><div className="ref-menu"><div><Bell/><b>Новых уведомлений пока нет</b></div></div></section>}
+
+export function ReferencePreview(){
+ const [tab,setTab]=useState('P2P')
+ const tabs=[['P2P','⌂'],['Кошелёк','▱'],['История','▤'],['Уведомления','♧'],['Профиль','♙']]
+ return <main className="ref-preview-shell">
+  <header className="ref-preview-header"><span>ZENVEX</span><span className="ref-preview-bell">♧</span></header>
+  {tab==='P2P'?<ReferenceMarket/>:tab==='Кошелёк'?<ReferenceWallet/>:tab==='История'?<ReferenceOrder/>:tab==='Профиль'?<ReferenceProfile/>:<ReferenceNotifications/>}
+  <nav className="ref-preview-nav">{tabs.map(([name,icon])=><button key={name} className={tab===name?'active':''} onClick={()=>setTab(name)}><span>{icon}</span><small>{name}</small></button>)}</nav>
+  <div className="ref-preview-disclaimer">Предпросмотр ZENVEX · Для сделок открой мини-приложение через Telegram</div>
+ </main>
+}
