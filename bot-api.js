@@ -2047,7 +2047,7 @@ async function runTronAutoScan() {
   let lockClient=null
   try {
     lockClient=await pool.connect()
-    const lock=await lockClient.query('SELECT pg_try_advisory_lock($1) AS locked',[824202614])
+    const lock=await lockClient.query('SELECT pg_try_advisory_lock($1::bigint) AS locked',[824202614])
     if(!lock.rows[0]?.locked) return
     const addresses=await pool.query("SELECT telegram_id,address FROM ex24_tron_deposit_addresses WHERE custody_provider='turnkey' ORDER BY id")
     for(const entry of addresses.rows) {
@@ -2121,7 +2121,7 @@ server.listen(PORT, '0.0.0.0', async () => {
   void poll()
 })
 let offset = 0, stopping = false, pollingClient = null
-const POLLING_LOCK_ID = 240024
+const POLLING_LOCK_ID = createHash('sha256').update(TOKEN).digest().readBigInt64BE(0).toString()
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
 async function acquirePollingLock() {
   if (!pool) return true
