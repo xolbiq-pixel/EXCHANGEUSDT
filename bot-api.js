@@ -2140,13 +2140,7 @@ server.listen(PORT, '0.0.0.0', async () => {
     await telegram('deleteWebhook', { drop_pending_updates: false })
     await telegram('setChatMenuButton', { menu_button: { type: 'web_app', text: 'ZENVEX', web_app: { url: APP_URL } } })
     await telegram('setMyDescription', { description: 'ZENVEX — полноценная мини-биржа для обмена USDT и RUB.\n\nПокупайте и продавайте USDT напрямую с другими пользователями.\n\n• Сделки через ордера с фиксацией условий и резервированием средств.\n• Удобный выбор предложений и способов оплаты.\n• Рейтинг и отзывы участников для оценки контрагентов.\n• История операций, уведомления и поддержка.\n\nОткройте мини-приложение ZENVEX и управляйте сделками в одном месте.' })
-    await telegram('setMyShortDescription', { short_description: 'Наша биржа предлагает:
-• Анонимность
-• Не требует КУС
-• Полноценная биржа
-• Без ограничений
-• Нет Т1
-И многое другое 🤝' })
+    await telegram('setMyShortDescription', { short_description: "Наша биржа предлагает:\n• Анонимность\n• Не требует КУС\n• Полноценная биржа\n• Без ограничений\n• Нет Т1\nИ многое другое 🤝" })
     await telegram('setMyCommands', { commands: [{ command: 'start', description: 'Открыть ZENVEX' }] })
     console.log('Telegram Mini App menu button and bot profile configured')
   } catch (error) { console.error('Could not configure Telegram menu button:', error.message) }
