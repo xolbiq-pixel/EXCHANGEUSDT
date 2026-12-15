@@ -669,7 +669,7 @@ async function handleUpdate(update) {
     }
     const parts = text.split(/\s+/)
     const action = parts[1] || 'menu'
-    const keyboard = { keyboard: [[{text:'/admin stats'},{text:'/admin users'}],[{text:'/admin reviews'},{text:'/admin verify'}],[{text:'/admin level'},{text:'/admin role'}],[{text:'/admin close'}]], resize_keyboard:true, is_persistent:true }
+    const keyboard = { keyboard: [[{text:'/admin stats'},{text:'/admin users'}],[{text:'/admin reviews'},{text:'/admin close'}]], resize_keyboard:true, is_persistent:true }
     if (action === 'menu') {
       await telegram('sendMessage', { chat_id:message.chat.id, text:'🛡 ZENVEX · ПАНЕЛЬ ГЛАВНОГО АДМИНИСТРАТОРА\n\nВыберите раздел или используйте команды:\n/admin stats — статистика\n/admin users — последние пользователи\n/admin verify UID on|off — галочка мейкера\n/admin level UID уровень|auto — уровень профиля\n/admin role UID user|operator — роль сотрудника\n/admin reviews [UID] — отзывы пользователя или последние отзывы\n/admin review_delete ID — удалить отзыв и пересчитать рейтинг\n/grantadmin TELEGRAM_ID — выдать администратора', reply_markup:keyboard })
       return
@@ -2142,6 +2142,13 @@ server.listen(PORT, '0.0.0.0', async () => {
     await telegram('setMyDescription', { description: 'ZENVEX — полноценная мини-биржа для обмена USDT и RUB.\n\nПокупайте и продавайте USDT напрямую с другими пользователями.\n\n• Сделки через ордера с фиксацией условий и резервированием средств.\n• Удобный выбор предложений и способов оплаты.\n• Рейтинг и отзывы участников для оценки контрагентов.\n• История операций, уведомления и поддержка.\n\nОткройте мини-приложение ZENVEX и управляйте сделками в одном месте.' })
     await telegram('setMyShortDescription', { short_description: "Наша биржа предлагает:\n• Анонимность\n• Не требует КУС\n• Полноценная биржа\n• Без ограничений\n• Нет Т1\nИ многое другое 🤝" })
     await telegram('setMyCommands', { commands: [{ command: 'start', description: 'Открыть ZENVEX' }] })
+    await telegram('setMyCommands', { scope: { type: 'chat', chat_id: Number(OWNER_ID) }, commands: [
+      { command: 'start', description: 'Открыть ZENVEX' },
+      { command: 'admin', description: 'Панель владельца' },
+      { command: 'id', description: 'Мой Telegram ID' },
+      { command: 'grantadmin', description: 'Назначить администратора' },
+      { command: 'reply', description: 'Ответить пользователю' }
+    ] })
     console.log('Telegram Mini App menu button and bot profile configured')
   } catch (error) { console.error('Could not configure Telegram menu button:', error.message) }
   void poll()
