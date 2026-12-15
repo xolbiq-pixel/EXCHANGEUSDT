@@ -705,11 +705,11 @@
 }
 
 
-/* Restore original offer-card typography; only enlarge the card slightly and reduce the favorite star */
+/* Keep the original offer-card text sizes; enlarge only the card and reduce the favorite star */
 @media(max-width:620px){
-  .mobile-stage .p2p-screen .offer{height:152px}
-  .offer-bottom>div:first-child{font-size:clamp(10px,2.9vw,12px)}
-  .offer-actions .price{font-size:clamp(19px,5vw,22px)}
-  .offer-actions .small-primary{height:40px;padding:0 14px;font-size:13px;border-radius:12px}
-  .offer-favorite svg{width:10px;height:10px}
+  .mobile-stage .p2p-screen .offer{height:144px}
+  .offer-bottom>div:first-child{font-size:9px}
+  .offer-actions .price{font-size:15px}
+  .offer-actions .small-primary{height:28px;padding:0 10px;font-size:10px}
+  .offer-favorite svg{width:12px;height:12px}
 }
