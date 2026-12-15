@@ -260,6 +260,8 @@ ALTER TABLE ex24_tron_deposits ALTER COLUMN transfer_key SET NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS ex24_tron_deposits_transfer_key_idx ON ex24_tron_deposits(transfer_key);
 CREATE INDEX IF NOT EXISTS ex24_tron_deposits_user_idx ON ex24_tron_deposits(telegram_id,detected_at DESC);
 CREATE TABLE IF NOT EXISTS ex24_notifications (id BIGSERIAL PRIMARY KEY, telegram_id TEXT NOT NULL REFERENCES ex24_users(telegram_id) ON DELETE CASCADE, type TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL DEFAULT '', reference TEXT, read_at TIMESTAMPTZ, created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS ex24_favorite_makers (owner_id TEXT NOT NULL REFERENCES ex24_users(telegram_id) ON DELETE CASCADE, maker_id TEXT NOT NULL REFERENCES ex24_users(telegram_id) ON DELETE CASCADE, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY(owner_id,maker_id), CHECK(owner_id<>maker_id));
+CREATE INDEX IF NOT EXISTS ex24_favorite_makers_owner_idx ON ex24_favorite_makers(owner_id,created_at DESC);
 CREATE INDEX IF NOT EXISTS ex24_notifications_user_idx ON ex24_notifications(telegram_id,id DESC);
 CREATE TABLE IF NOT EXISTS ex24_audit_log (
   id BIGSERIAL PRIMARY KEY, actor_id TEXT NOT NULL, action TEXT NOT NULL,
@@ -898,6 +900,21 @@ async function route(req, res) {
         rating_average:Number(rating.rows[0]?.rating_average||0),rating_count:Number(rating.rows[0]?.rating_count||0),
         active_offers:Number(offers.rows[0]?.active_offers||0),reviews:reviews.rows
       }})
+    }
+    if(req.method==='GET'&&req.url==='/api/favorites') {
+      const result=await pool.query("SELECT u.uid,u.telegram_id,u.first_name,u.username,u.verified_maker_override,u.role,f.created_at,COALESCE(s.rating_average,0)::numeric(3,2) AS rating_average,COALESCE(s.rating_count,0)::int AS rating_count,COALESCE(s.completed_orders,0)::int AS completed_orders FROM ex24_favorite_makers f JOIN ex24_users u ON u.telegram_id=f.maker_id LEFT JOIN LATERAL (SELECT AVG(score) AS rating_average,COUNT(*) AS rating_count FROM ex24_order_ratings WHERE rated_user_id=u.telegram_id AND deleted_at IS NULL) s ON true WHERE f.owner_id=$1 ORDER BY f.created_at DESC",[user.id]);
+      return send(res,200,{ok:true,favorites:result.rows});
+    }
+    if(req.method==='POST'&&req.url==='/api/favorites') {
+      const body=await readBody(req),uid=Number(body.uid),favorite=body.favorite!==false;
+      if(!Number.isSafeInteger(uid)||uid<1)return send(res,400,{ok:false,code:'INVALID_UID'});
+      const target=await pool.query('SELECT telegram_id,uid FROM ex24_users WHERE uid=$1 LIMIT 1',[uid]);
+      if(!target.rowCount)return send(res,404,{ok:false,code:'USER_NOT_FOUND'});
+      if(target.rows[0].telegram_id===user.id)return send(res,400,{ok:false,code:'CANNOT_FAVORITE_SELF'});
+      if(favorite) await pool.query('INSERT INTO ex24_favorite_makers(owner_id,maker_id) VALUES($1,$2) ON CONFLICT(owner_id,maker_id) DO NOTHING',[user.id,target.rows[0].telegram_id]);
+      else await pool.query('DELETE FROM ex24_favorite_makers WHERE owner_id=$1 AND maker_id=$2',[user.id,target.rows[0].telegram_id]);
+      await pool.query('INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,$2,$3,$4)',[user.id,favorite?'maker_favorited':'maker_unfavorited',target.rows[0].telegram_id,JSON.stringify({uid})]);
+      return send(res,200,{ok:true,favorite,uid});
     }
     if (req.method === 'GET' && req.url.startsWith('/api/notifications')) {
       const url=new URL(req.url,'http://localhost'), limit=Math.min(100,Math.max(1,Number(url.searchParams.get('limit')||60)));
