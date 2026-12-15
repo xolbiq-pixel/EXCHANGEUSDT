@@ -809,7 +809,7 @@ async function handleUpdate(update) {
     }
     await telegram('sendMessage', {
       chat_id: message.chat.id,
-      text: 'Добро пожаловать в ZENVEX 🚀\n\nПокупай и продавай USDT за RUB напрямую с другими участниками.\n\nВ ZENVEX ты можешь:\n• находить выгодные P2P-объявления;\n• размещать собственные предложения;\n• управлять заявками и следить за сделками;\n• обращаться в поддержку прямо в приложении.\n\nНажми «Открыть ZENVEX», чтобы перейти в приложение.',
+      text: 'Добро пожаловать в ZENVEX 🚀\n\nТвоя P2P-площадка USDT / RUB.\n\nВ приложении ты можешь:\n• находить предложения и покупать или продавать USDT;\n• создавать и редактировать P2P-объявления;\n• оформлять ордера и отслеживать этапы сделок;\n• смотреть профили, рейтинги и отзывы участников;\n• оставлять отзывы после завершённых сделок;\n• пользоваться внутренними переводами по UID;\n• обращаться в поддержку.\n\n⚠️ Сейчас ZENVEX работает в тестовом режиме: балансы и операции не являются реальными денежными средствами.\n\nНажми «Открыть ZENVEX», чтобы перейти в приложение.',
       reply_markup: { inline_keyboard: [[{ text: 'Открыть ZENVEX', web_app: { url: APP_URL } }]] }
     })
     return
@@ -2139,7 +2139,10 @@ server.listen(PORT, '0.0.0.0', async () => {
   try {
     await telegram('deleteWebhook', { drop_pending_updates: false })
     await telegram('setChatMenuButton', { menu_button: { type: 'web_app', text: 'ZENVEX', web_app: { url: APP_URL } } })
-    console.log('Telegram Mini App menu button configured')
+    await telegram('setMyDescription', { description: 'ZENVEX — P2P-платформа для покупки и продажи USDT за RUB. Находите и создавайте объявления, оформляйте ордера, отслеживайте сделки, смотрите рейтинги и отзывы, переводите USDT по UID и обращайтесь в поддержку. Сейчас приложение работает в тестовом режиме.' })
+    await telegram('setMyShortDescription', { short_description: 'P2P USDT/RUB: объявления, ордера, отзывы и переводы по UID. Сейчас — тестовый режим.' })
+    await telegram('setMyCommands', { commands: [{ command: 'start', description: 'Открыть ZENVEX' }] })
+    console.log('Telegram Mini App menu button and bot profile configured')
   } catch (error) { console.error('Could not configure Telegram menu button:', error.message) }
   void poll()
 })
