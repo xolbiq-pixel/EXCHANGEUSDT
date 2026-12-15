@@ -47,6 +47,7 @@ CREATE TABLE IF NOT EXISTS ex24_users (
 );
 ALTER TABLE ex24_users ADD COLUMN IF NOT EXISTS uid BIGINT;
 ALTER TABLE ex24_users ADD COLUMN IF NOT EXISTS avatar_key TEXT NOT NULL DEFAULT 'coin-lightning' CHECK (avatar_key IN ('coin-lightning','crypto-chain','coin-stack','shield-diamond','premium-coin'));
+ALTER TABLE ex24_users ADD COLUMN IF NOT EXISTS avatar_image TEXT;
 CREATE OR REPLACE FUNCTION ex24_generate_uid() RETURNS BIGINT LANGUAGE plpgsql AS $uidfn$
 DECLARE candidate BIGINT;
 BEGIN
@@ -563,9 +564,9 @@ function validateTelegramInitData(initData) {
   return { id: String(user.id), first_name: String(user.first_name || ''), username: user.username || null, photo_url: user.photo_url || null, auth_date: authDate }
 }
 
-async function readBody(req) {
+async function readBody(req, maxBytes = 30000) {
   let raw = ''
-  for await (const chunk of req) { raw += chunk; if (raw.length > 30000) throw new Error('Request too large') }
+  for await (const chunk of req) { raw += chunk; if (raw.length > maxBytes) throw new Error('Request too large') }
   return JSON.parse(raw || '{}')
 }
 function send(res, status, data) {
@@ -627,7 +628,7 @@ async function authenticate(req) {
        uid=CASE WHEN ex24_users.telegram_id=$1 AND $1=$6 THEN 1 ELSE ex24_users.uid END,
        role=CASE WHEN ex24_users.telegram_id=$1 AND $4='superadmin' THEN 'superadmin' ELSE ex24_users.role END,
        updated_at=now()
-     RETURNING telegram_id, uid, first_name, username, phone, role, referral_code, verified_maker_override, avatar_key`,
+     RETURNING telegram_id, uid, first_name, username, phone, role, referral_code, verified_maker_override, avatar_key, avatar_image`,
     [user.id, user.first_name, user.username, user.id === OWNER_ID ? 'superadmin' : 'user', 'ZVX' + user.id.slice(-6), OWNER_ID]
   )
   if (user.id === OWNER_ID) await pool.query('UPDATE ex24_users SET verified_maker_override=TRUE, level_override=NULL WHERE telegram_id=$1',[user.id])
@@ -870,15 +871,15 @@ async function route(req, res) {
     const user = await authenticate(req)
     if (req.method === 'GET' && req.url === '/api/me') return send(res, 200, { ok: true, user })
     if (req.method === 'POST' && req.url === '/api/profile/avatar') {
-      const body=await readBody(req), avatarKey=String(body.avatar_key||'');
-      if(!['coin-lightning','crypto-chain','coin-stack','shield-diamond','premium-coin'].includes(avatarKey)) return send(res,400,{ok:false,code:'INVALID_AVATAR'});
-      const saved=await pool.query('UPDATE ex24_users SET avatar_key=$2,updated_at=now() WHERE telegram_id=$1 RETURNING avatar_key',[user.id,avatarKey]);
-      return send(res,200,{ok:true,avatar_key:saved.rows[0].avatar_key});
+      const body=await readBody(req,900000), avatarImage=body.avatar_image;
+      if (avatarImage !== null && (typeof avatarImage !== 'string' || avatarImage.length > 850000 || !/^data:image\\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(avatarImage))) return send(res,400,{ok:false,code:'INVALID_AVATAR_IMAGE',message:'Изображение слишком большое или имеет неподдерживаемый формат'});
+      const saved=await pool.query('UPDATE ex24_users SET avatar_image=$2,updated_at=now() WHERE telegram_id=$1 RETURNING avatar_image',[user.id,avatarImage]);
+      return send(res,200,{ok:true,avatar_image:saved.rows[0].avatar_image});
     }
     
     const publicUidProfileMatch = req.url.match(/^\/api\/users\/uid\/(\d+)$/)
     if (req.method === 'GET' && publicUidProfileMatch) {
-      const target = await pool.query('SELECT telegram_id,uid,first_name,username,created_at,verified_maker_override,avatar_key FROM ex24_users WHERE uid=$1 LIMIT 1',[publicUidProfileMatch[1]])
+      const target = await pool.query('SELECT telegram_id,uid,first_name,username,created_at,verified_maker_override,avatar_key,avatar_image FROM ex24_users WHERE uid=$1 LIMIT 1',[publicUidProfileMatch[1]])
       if (!target.rowCount) return send(res,404,{ok:false,code:'USER_NOT_FOUND',message:'Пользователь не найден'})
       const telegramId=target.rows[0].telegram_id
       const [activity,rating,offers,referrals,reviews]=await Promise.all([
@@ -891,7 +892,7 @@ async function route(req, res) {
       const total=Number(activity.rows[0]?.total_orders||0),completed=Number(activity.rows[0]?.completed_orders||0)
       const activeReferrals=Number(referrals.rows[0]?.active_referrals||0)
       return send(res,200,{ok:true,profile:{
-        uid:Number(target.rows[0].uid),first_name:target.rows[0].first_name,username:target.rows[0].username,avatar_key:target.rows[0].avatar_key,
+        uid:Number(target.rows[0].uid),first_name:target.rows[0].first_name,username:target.rows[0].username,avatar_key:target.rows[0].avatar_key,avatar_image:target.rows[0].avatar_image,
         created_at:target.rows[0].created_at,verified_maker:!!target.rows[0].verified_maker_override||activeReferrals>=25,
         total_orders:total,completed_orders:completed,completion_rate:total?Math.round(completed*1000/total)/10:0,
         rating_average:Number(rating.rows[0]?.rating_average||0),rating_count:Number(rating.rows[0]?.rating_count||0),
