@@ -671,7 +671,7 @@ async function handleUpdate(update) {
     const action = parts[1] || 'menu'
     const keyboard = { keyboard: [[{text:'/admin stats'},{text:'/admin users'}],[{text:'/admin reviews'},{text:'/admin close'}]], resize_keyboard:true, is_persistent:true }
     if (action === 'menu') {
-      await telegram('sendMessage', { chat_id:message.chat.id, text:'🛡 ZENVEX · ПАНЕЛЬ ГЛАВНОГО АДМИНИСТРАТОРА\n\nВыберите раздел или используйте команды:\n/admin stats — статистика\n/admin users — последние пользователи\n/admin verify UID on|off — галочка мейкера\n/admin level UID уровень|auto — уровень профиля\n/admin role UID user|operator — роль сотрудника\n/admin reviews [UID] — отзывы пользователя или последние отзывы\n/admin review_delete ID — удалить отзыв и пересчитать рейтинг\n/grantadmin TELEGRAM_ID — выдать администратора', reply_markup:keyboard })
+      await telegram('sendMessage', { chat_id:message.chat.id, text:'🛡 ZENVEX · ПАНЕЛЬ ВЛАДЕЛЬЦА\\n\\nВыберите действие:\\n📊 Статистика — /admin stats\\n👥 Пользователи и роли — /admin users\\n⭐ Отзывы — /admin reviews\\n\\nНазначить администратора: /grantadmin TELEGRAM_ID\\nГалочка и уровень: /admin verify UID on|off · /admin level UID уровень|auto', reply_markup:keyboard })
       return
     }
     if (action === 'close') {
