@@ -895,7 +895,7 @@ async function route(req, res) {
       const activeReferrals=Number(referrals.rows[0]?.active_referrals||0)
       return send(res,200,{ok:true,profile:{
         uid:Number(target.rows[0].uid),first_name:target.rows[0].first_name,username:target.rows[0].username,avatar_key:target.rows[0].avatar_key,avatar_image:target.rows[0].avatar_image,
-        created_at:target.rows[0].created_at,verified_maker:!!target.rows[0].verified_maker_override||activeReferrals>=25,
+        created_at:target.rows[0].created_at,verified_maker:!!target.rows[0].verified_maker_override,community_badge:activeReferrals>=25,
         total_orders:total,completed_orders:completed,completion_rate:total?Math.round(completed*1000/total)/10:0,
         rating_average:Number(rating.rows[0]?.rating_average||0),rating_count:Number(rating.rows[0]?.rating_count||0),
         active_offers:Number(offers.rows[0]?.active_offers||0),reviews:reviews.rows
@@ -1486,7 +1486,7 @@ async function route(req, res) {
           COALESCE(s.completed_orders,0)::int AS completed_orders,
           COALESCE(r.invited,0)::int AS referrals,
           COALESCE(ar.active_referrals,0)::int AS active_referrals,
-          (COALESCE(u.verified_maker_override,FALSE) OR COALESCE(ar.active_referrals,0)>=25) AS effective_verified_maker,
+          COALESCE(u.verified_maker_override,FALSE) AS effective_verified_maker,
           COALESCE(rt.rating_average,0)::numeric(3,2) AS rating_average,
           COALESCE(rt.rating_count,0)::int AS rating_count
         FROM ex24_users u
