@@ -681,19 +681,54 @@
 }
 
 
-/* Restore complete P2P offer card content; compact favorite star remains independent */
-.offer{position:relative;min-height:142px;height:142px;box-sizing:border-box;padding:12px 10px 11px;overflow:visible}
-.offer-top{padding-right:32px}
-.offer-bottom{margin-top:15px;align-items:flex-end}
-.offer-bottom>div{white-space:normal;line-height:1.45}
-.offer-favorite{position:absolute;top:8px;right:8px;z-index:2;display:flex;align-items:center;justify-content:center;width:22px;height:22px;min-width:22px;padding:0;margin:0;border-radius:8px;background:rgba(255,255,255,.035);border-color:rgba(255,255,255,.08);color:#aab7c5}
+/* P2P offer card: natural height keeps every detail and action visible */
+.offer{
+ position:relative;
+ display:block;
+ box-sizing:border-box;
+ width:100%;
+ height:auto!important;
+ min-height:142px;
+ padding:13px 14px;
+ overflow:visible;
+ flex:0 0 auto;
+}
+.offer-top{height:43px;min-height:43px;padding-right:32px;gap:11px}
+.offer-bottom{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:10px;
+ margin-top:12px;
+}
+.offer-bottom>div{
+ display:flex;
+ flex:1 1 auto;
+ min-width:0;
+ flex-direction:column;
+ gap:5px;
+ font-size:clamp(10px,2.9vw,12px);
+ line-height:1.35;
+ white-space:nowrap;
+}
+.offer-bottom .small-primary{flex:0 0 auto}
+.offer-favorite{
+ position:absolute;top:8px;right:8px;z-index:2;
+ display:flex;align-items:center;justify-content:center;
+ width:22px;height:22px;min-width:22px;
+ padding:0;margin:0;border-radius:8px;
+ background:rgba(255,255,255,.035);
+ border-color:rgba(255,255,255,.08);color:#aab7c5
+}
 .offer-favorite svg{width:10px;height:10px}
 .offer-favorite.saved{color:var(--cyan);background:rgba(22,185,237,.09);border-color:rgba(22,185,237,.32)}
 @media(max-width:620px){
- .mobile-stage .p2p-screen .offer{height:142px;min-height:142px;overflow:visible}
- .offer{padding:12px 10px 11px}
- .offer-top{padding-right:32px}
- .offer-bottom{margin-top:15px}
- .offer-bottom>div{font-size:9px;white-space:normal;line-height:1.45}
+ .mobile-stage .p2p-screen .offer{
+  height:auto!important;min-height:142px;overflow:visible;flex:0 0 auto
+ }
+ .offer{padding:13px 14px}
+ .offer-top{height:43px;min-height:43px;padding-right:32px}
+ .offer-bottom{margin-top:12px;align-items:center}
+ .offer-bottom>div{font-size:clamp(10px,2.9vw,12px);gap:5px;line-height:1.35}
  .offer-favorite{top:8px;right:8px}
 }
