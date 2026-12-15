@@ -829,3 +829,58 @@
  .screen::after,.screen :is(.offer,.balance-card,.profile-card,.notification-item){animation:none!important}
  .screen *{scroll-behavior:auto!important;transition:none!important}
 }
+
+
+/* ZENVEX glass treatment v2 — explicit mobile Mini App targets */
+.screen.p2p-screen .offer,
+.screen .balance-card,
+.screen .wallet-stats,
+.screen .transactions,
+.screen .profile-card,
+.screen .profile-menu,
+.screen .notification-item,
+.screen .waiting,
+.screen .counterparty,
+.screen .details,
+.screen .summary,
+.screen .referral-card,
+.screen .turnover-card,
+.screen .order-card,
+.screen .orders-tabs,
+.screen .p2p-search,
+.screen .filters button,
+.screen .filters select,
+.screen .filters input,
+.screen .segmented {
+  background-color: rgba(15, 32, 49, .58) !important;
+  background-image: linear-gradient(135deg, rgba(35, 67, 91, .48), rgba(7, 20, 35, .58)) !important;
+  border: 1px solid rgba(92, 190, 242, .24) !important;
+  box-shadow: 0 8px 26px rgba(0,0,0,.24), inset 0 1px 0 rgba(220,245,255,.09), 0 0 20px rgba(0,157,235,.10) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(145%) !important;
+  backdrop-filter: blur(18px) saturate(145%) !important;
+}
+.screen.p2p-screen .offer {
+  background: linear-gradient(135deg, rgba(27,53,73,.72), rgba(9,24,41,.70)) !important;
+  border-color: rgba(104,199,247,.30) !important;
+  box-shadow: 0 12px 30px rgba(0,0,0,.28), inset 0 1px 0 rgba(220,245,255,.11), 0 0 25px rgba(0,157,235,.13) !important;
+}
+.screen .primary, .screen .small-primary, .screen .segmented button.selected {
+  box-shadow: 0 6px 22px rgba(0,174,255,.34), 0 0 22px rgba(0,184,255,.20), inset 0 1px 0 rgba(255,255,255,.30) !important;
+  transition: filter .25s ease, box-shadow .25s ease, transform .2s ease !important;
+}
+.screen .primary:active, .screen .small-primary:active, .screen .segmented button:active {
+  transform: scale(.975);
+}
+.screen.p2p-screen::after {
+  opacity: 1 !important;
+  animation: zenvex-reference-glow 8s ease-in-out infinite alternate, zenvex-star-drift 28s linear infinite !important;
+}
+.screen::after {
+  pointer-events: none !important;
+}
+@media (max-width:620px) {
+  .mobile-stage>.screen.p2p-screen .offer {
+    background: linear-gradient(135deg, rgba(27,53,73,.72), rgba(9,24,41,.70)) !important;
+    border: 1px solid rgba(104,199,247,.30) !important;
+  }
+}
