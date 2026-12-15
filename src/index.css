@@ -735,7 +735,7 @@
 
 
 /* ZENVEX celestial ambience — decorative layers only; no layout or control changes. */
-.p2p-screen{isolation:isolate;position:relative}
+.p2p-screen{isolation:isolate}
 .p2p-screen::before{
  content:"";
  position:absolute;
@@ -778,7 +778,6 @@
  background-size:100% 100%;
  animation:zenvex-cosmic-flow 22s ease-in-out infinite alternate,zenvex-star-pulse 5.5s ease-in-out infinite alternate;
 }
-.p2p-screen>*{position:relative;z-index:1}
 .p2p-screen>.bottom-nav{z-index:4}
 @keyframes zenvex-moon-breathe{
  0%{opacity:.66;filter:drop-shadow(0 0 8px rgba(0,157,255,.12))}
