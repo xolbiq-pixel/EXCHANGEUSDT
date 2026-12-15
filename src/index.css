@@ -595,3 +595,6 @@
 .payment-method-option input:disabled{opacity:.35}
 .payment-method-count{display:block;color:#9eafbf;font-size:11px;margin-top:7px}
 @media(max-width:380px){.payment-method-grid{grid-template-columns:1fr}}
+
+.wallet-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
+.wallet-actions button{padding-left:5px;padding-right:5px;gap:4px;font-size:10px;white-space:nowrap}
