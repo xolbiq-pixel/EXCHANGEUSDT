@@ -1004,5 +1004,9 @@
 .offer-top>.seller>.avatar{background:#e6edf2!important;color:#253342!important;border:0!important;}
 
 /* Compact maker achievement marks on P2P listing cards: exact 10px icons. */
-.offer .achievement-badges svg,.offer .achievement-badges img,.offer .achievement-badges .achievement-badge{width:13px!important;height:13px!important;min-width:13px!important;min-height:13px!important;max-width:13px!important;max-height:13px!important;}
+.achievement-badges svg,.achievement-badges img,.achievement-badges .achievement-badge{width:14px!important;height:14px!important;min-width:14px!important;min-height:14px!important;max-width:14px!important;max-height:14px!important;}
 .offer .achievement-badges{gap:2px!important;margin-left:1px!important;}
+
+/* All achievement badges use a consistent 14px size throughout ZENVEX. */
+.achievement-badges{gap:2px!important;}
+.achievement-badges svg,.achievement-badges img,.achievement-badges .achievement-badge{width:14px!important;height:14px!important;min-width:14px!important;min-height:14px!important;max-width:14px!important;max-height:14px!important;}
