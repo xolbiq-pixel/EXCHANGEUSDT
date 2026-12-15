@@ -606,3 +606,9 @@
 .avatar-choice-art{width:72px;height:72px;display:grid;place-items:center;border-radius:17px;background:linear-gradient(145deg,#607f94,#20394b);color:#eaf8ff}
 .avatar-choice b{font-size:13px;text-align:center}
 .avatar-choice small{color:#27c3f1}
+
+.payment-method-option{display:flex;align-items:center;gap:11px}
+.payment-bank-logo{width:34px;height:34px;flex:0 0 34px;border-radius:10px;display:grid;place-items:center;background:#f7f9fc;overflow:hidden;color:#526579}
+.payment-bank-logo img{display:block;width:27px;height:27px;object-fit:contain}
+.payment-method-option>span:last-child{min-width:0}
+.functional-field input[inputmode="decimal"]{font-variant-numeric:tabular-nums;letter-spacing:.01em}
