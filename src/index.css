@@ -679,3 +679,25 @@
  .p2p-heading-meta p{font-size:13px}
  .filters .amount-inline-filter{height:45px;font-size:13px}
 }
+
+
+/* Offer card: favorite control in its own top-right corner */
+.offer{position:relative;height:auto;min-height:84px;padding:11px 10px 10px;overflow:hidden}
+.offer-top{height:auto;min-height:30px;padding-right:34px;align-items:flex-start}
+.offer-top .seller{padding-top:1px}
+.offer-favorite{position:absolute;top:8px;right:9px;z-index:2;width:29px;height:27px;min-width:29px;justify-content:center;padding:0;margin:0;border-radius:9px;background:rgba(255,255,255,.035);border-color:rgba(255,255,255,.08);color:#aab7c5}
+.offer-favorite.saved{color:var(--cyan);background:rgba(22,185,237,.09);border-color:rgba(22,185,237,.32)}
+.offer-bottom{align-items:flex-end;gap:8px;margin-top:8px}
+.offer-bottom>div:first-child{min-width:0;gap:4px}
+.offer-actions{display:flex;flex-direction:column;align-items:flex-end;justify-content:flex-end;gap:7px;flex:none}
+.offer-actions .price{margin:0;font-size:14px;line-height:1.15}
+.offer-actions .small-primary{height:28px;padding:0 11px;font-size:10px}
+@media(max-width:620px){
+ .offer{padding:11px 10px 10px}
+ .offer-top{padding-right:36px}
+ .offer-favorite{top:8px;right:8px;width:28px;height:27px}
+ .offer-bottom{gap:7px;margin-top:9px}
+ .offer-bottom>div:first-child{font-size:8px}
+ .offer-actions .price{font-size:14px}
+ .offer-actions .small-primary{height:27px;padding:0 10px;font-size:10px}
+}
