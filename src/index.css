@@ -948,3 +948,15 @@
 @media (prefers-reduced-motion: reduce) {
   .mobile-stage > .screen.p2p-screen .offer { animation: none !important; }
 }
+
+
+/* ZENVEX achievement marks */
+.achievement-badges{display:inline-flex;align-items:center;gap:4px;vertical-align:middle;margin-left:4px;white-space:nowrap}
+.achievement-badge{display:inline-flex;width:18px;height:18px;align-items:center;justify-content:center;vertical-align:middle;filter:drop-shadow(0 0 4px rgba(48,164,255,.32))}
+.achievement-badge svg{width:100%;height:100%;overflow:visible}
+.community-badge svg path:first-child{fill:url(#communityBadgeFill);fill:#c7d7e8;stroke:#f5fbff;stroke-width:.7;stroke-linejoin:round}
+.community-badge svg path:last-child{fill:none;stroke:#168fe8;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.elite-badge{filter:drop-shadow(0 0 5px rgba(54,169,255,.55))}
+.elite-badge svg path:first-child{fill:#208fe0;stroke:#b9e8ff;stroke-width:.8;stroke-linejoin:round}
+.elite-badge svg path:last-child{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.buy-seller .achievement-badge,.profile-name .achievement-badge{width:19px;height:19px}
