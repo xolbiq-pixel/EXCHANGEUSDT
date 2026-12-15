@@ -872,7 +872,7 @@ async function route(req, res) {
     if (req.method === 'GET' && req.url === '/api/me') return send(res, 200, { ok: true, user })
     if (req.method === 'POST' && req.url === '/api/profile/avatar') {
       const body=await readBody(req,900000), avatarImage=body.avatar_image;
-      if (avatarImage !== null && (typeof avatarImage !== 'string' || avatarImage.length > 850000 || !/^data:image\\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(avatarImage))) return send(res,400,{ok:false,code:'INVALID_AVATAR_IMAGE',message:'Изображение слишком большое или имеет неподдерживаемый формат'});
+      if (avatarImage !== null && (typeof avatarImage !== 'string' || avatarImage.length > 850000 || !(avatarImage.startsWith('data:image/jpeg;base64,') && /^[A-Za-z0-9+/]+=*$/.test(avatarImage.slice(23))))) return send(res,400,{ok:false,code:'INVALID_AVATAR_IMAGE',message:'Изображение слишком большое или имеет неподдерживаемый формат'});
       const saved=await pool.query('UPDATE ex24_users SET avatar_image=$2,updated_at=now() WHERE telegram_id=$1 RETURNING avatar_image',[user.id,avatarImage]);
       return send(res,200,{ok:true,avatar_image:saved.rows[0].avatar_image});
     }
