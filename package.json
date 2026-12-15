@@ -4,9 +4,13 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "turnkey:bootstrap": "node scripts/create-turnkey-wallet-once.js",
     "dev": "vite --host 0.0.0.0",
     "build": "tsc -b && vite build",
-    "preview": "vite preview --host 0.0.0.0"
+    "preview": "vite preview --host 0.0.0.0",
+    "test": "node --test",
+    "withdrawals:reconcile": "node scripts/reconcile-withdrawals.js",
+    "withdrawals:migrate:staging": "node scripts/apply-withdrawal-schema.js"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^4.3.4",
@@ -14,7 +18,8 @@
     "pg": "^8.16.3",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "nodemailer": "^6.10.1"
+    "nodemailer": "10.6.6",
+    "@turnkey/sdk-server": "8.11.0"
   },
   "devDependencies": {
     "autoprefixer": "^10.4.20",
@@ -24,5 +29,10 @@
     "vite": "^6.0.5",
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5"
+  },
+  "overrides": {
+    "@turnkey/wallet-stamper": "1.1.32",
+    "viem": "2.58.11",
+    "ws": "8.23.2"
   }
 }
