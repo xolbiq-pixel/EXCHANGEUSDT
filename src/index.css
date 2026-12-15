@@ -643,3 +643,6 @@
 .staff-tag.owner{background:rgba(222,164,58,.17);color:#ffd27b}
 .staff-tag.admin{background:rgba(20,151,204,.17);color:#83dfff}
 .staff-tag.operator{background:rgba(125,145,165,.15);color:#c3d0dd}
+
+.custom-amount-filter{grid-column:1/-1;width:100%;min-height:38px;padding:0 12px;border:1px solid rgba(148,166,185,.18);border-radius:13px;background:#111e2a;color:#edf3fa;font:inherit;font-size:13px;outline:none}
+.custom-amount-filter::placeholder{color:#8292a3}
