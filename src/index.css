@@ -990,3 +990,12 @@
 .offer .seller b{display:flex;align-items:center;gap:3px;white-space:nowrap}
 .offer .achievement-badges{gap:2px;margin-left:1px}
 .offer .achievement-badge{width:14px;height:14px;filter:drop-shadow(0 0 2px rgba(48,164,255,.25))}
+
+/* P2P listing: keep the round initials avatar, never show the maker-uploaded photo here. */
+.offer-top>.seller{flex-direction:row;align-items:center;gap:8px;min-width:0;background:transparent;padding:0;text-align:left;}
+.offer-top>.seller>.avatar{width:39px;height:39px;min-width:39px;max-width:39px;height:39px;flex:0 0 39px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:linear-gradient(145deg,#29485d,#172b3b);color:#e4f4fc;font-size:16px;font-weight:650;}
+.offer-top>.seller-copy{display:flex;flex-direction:column;justify-content:center;gap:3px;min-width:0;}
+.offer-top>.seller-copy>b{display:flex;align-items:center;gap:3px;white-space:nowrap;}
+.offer .achievement-badges{display:inline-flex;align-items:center;gap:2px;margin-left:1px;}
+.offer .achievement-badges svg,.offer .achievement-badges img{width:14px;height:14px;}
+@media(max-width:620px){.offer-top>.seller{gap:8px}.offer-top>.seller>.avatar{width:39px;height:39px;min-width:39px;max-width:39px;flex-basis:39px;font-size:16px}}
