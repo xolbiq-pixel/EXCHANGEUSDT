@@ -732,3 +732,39 @@
  .offer-bottom>div{font-size:clamp(10px,2.9vw,12px);gap:5px;line-height:1.35}
  .offer-favorite{top:8px;right:8px}
 }
+
+
+/* ZENVEX ambient background treatment — decorative only; preserves all UI geometry. */
+.p2p-screen{isolation:isolate}
+.p2p-screen::after{
+ content:"";
+ position:absolute;
+ inset:-12%;
+ z-index:0;
+ pointer-events:none;
+ opacity:.72;
+ background:
+  radial-gradient(ellipse 42% 25% at 104% 30%,rgba(0,157,235,.22),transparent 72%),
+  radial-gradient(ellipse 34% 23% at 2% 68%,rgba(0,111,190,.13),transparent 74%),
+  radial-gradient(ellipse 55% 18% at 82% 92%,rgba(0,91,157,.12),transparent 76%),
+  radial-gradient(ellipse 30% 20% at 70% 8%,rgba(27,139,220,.10),transparent 75%);
+ background-size:150% 150%;
+ animation:zenvex-ambient-drift 18s ease-in-out infinite alternate;
+}
+.p2p-screen>*{position:relative;z-index:1}
+.p2p-screen>.bottom-nav{z-index:4}
+.p2p-screen::before{
+ animation:zenvex-arc-breathe 7s ease-in-out infinite alternate;
+}
+@keyframes zenvex-ambient-drift{
+ 0%{background-position:0% 12%;opacity:.48;filter:blur(0)}
+ 50%{background-position:45% 52%;opacity:.82;filter:blur(2px)}
+ 100%{background-position:100% 88%;opacity:.58;filter:blur(0)}
+}
+@keyframes zenvex-arc-breathe{
+ 0%{opacity:.42;filter:drop-shadow(0 0 3px rgba(0,157,232,.4))}
+ 100%{opacity:.95;filter:drop-shadow(0 0 10px rgba(0,174,255,.82))}
+}
+@media(prefers-reduced-motion:reduce){
+ .p2p-screen::after,.p2p-screen::before{animation:none}
+}
