@@ -662,3 +662,20 @@
 .admin-verified-toggle{display:flex;align-items:center;gap:8px;margin:11px 0 6px;font-size:11px}
 .admin-verified-toggle input{accent-color:var(--cyan)}
 .admin-effective-status{display:block}
+
+
+/* Compact P2P header favorites control and direct amount entry */
+.p2p-heading-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.p2p-heading-meta p{min-width:0}
+.p2p-heading-meta>button{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:none;min-height:28px;padding:0 9px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--muted);font:inherit;font-size:11px;white-space:nowrap}
+.p2p-heading-meta>button.selected{color:var(--cyan);border-color:rgba(22,185,237,.35)}
+.p2p-heading-meta>button span{font-size:10px}
+.filters .amount-inline-filter{width:100%;min-width:0;height:45px;padding:0 12px;border:1px solid rgba(255,255,255,.035);border-radius:18px;background:#151f2a;color:#e1e7ed;font:inherit;font-size:13px;outline:none}
+.filters .amount-inline-filter::placeholder{color:#dce5ef;opacity:1}
+.filters .amount-inline-filter:focus{border-color:rgba(22,185,237,.55);box-shadow:0 0 0 2px rgba(22,185,237,.08)}
+@media(max-width:620px){
+ .p2p-heading-meta{gap:7px}
+ .p2p-heading-meta>button{min-height:32px;padding:0 9px;font-size:11px;border-radius:11px}
+ .p2p-heading-meta p{font-size:13px}
+ .filters .amount-inline-filter{height:45px;font-size:13px}
+}
