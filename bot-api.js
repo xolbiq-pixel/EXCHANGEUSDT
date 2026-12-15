@@ -130,7 +130,7 @@ CREATE TABLE IF NOT EXISTS ex24_wallet_accounts (
 CREATE TABLE IF NOT EXISTS ex24_wallet_transactions (
   id BIGSERIAL PRIMARY KEY,
   telegram_id TEXT NOT NULL REFERENCES ex24_users(telegram_id) ON DELETE CASCADE,
-  kind TEXT NOT NULL CHECK (kind IN ('test_credit','test_withdraw','transfer_in','transfer_out')),
+  kind TEXT NOT NULL CHECK (kind IN ('test_credit','test_withdraw','transfer_in','transfer_out','p2p_fee')),
   amount NUMERIC(24,6) NOT NULL CHECK (amount > 0),
   status TEXT NOT NULL DEFAULT 'completed' CHECK (status IN ('completed','rejected')),
   destination TEXT,
@@ -138,7 +138,7 @@ CREATE TABLE IF NOT EXISTS ex24_wallet_transactions (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 ALTER TABLE ex24_wallet_transactions DROP CONSTRAINT IF EXISTS ex24_wallet_transactions_kind_check;
-ALTER TABLE ex24_wallet_transactions ADD CONSTRAINT ex24_wallet_transactions_kind_check CHECK (kind IN ('test_credit','test_withdraw','transfer_in','transfer_out'));
+ALTER TABLE ex24_wallet_transactions ADD CONSTRAINT ex24_wallet_transactions_kind_check CHECK (kind IN ('test_credit','test_withdraw','transfer_in','transfer_out','p2p_fee'));
 CREATE INDEX IF NOT EXISTS ex24_wallet_tx_user_idx ON ex24_wallet_transactions(telegram_id,created_at DESC);
 CREATE TABLE IF NOT EXISTS ex24_wallet_contacts (
   owner_id TEXT NOT NULL REFERENCES ex24_users(telegram_id) ON DELETE CASCADE,
