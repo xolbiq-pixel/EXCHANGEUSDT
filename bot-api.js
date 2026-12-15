@@ -406,7 +406,7 @@ async function settleLedgerP2POrder(client,order) {
   const amount=String(order.escrow_amount);
   const feeResult=await client.query(
     'SELECT round($1::numeric*$2::numeric,6)::text AS fee,round($1::numeric*$2::numeric,6)>0 AS fee_positive,($1::numeric>0 AND $2::numeric>=0 AND round($1::numeric*$2::numeric,6)<=$1::numeric) AS is_valid',
-    [String(order.amount),String(order.fee_rate||'0.001')]
+    [String(order.amount),(order.buyer_id===OWNER_ID||order.seller_id===OWNER_ID)?'0':String(order.fee_rate||'0.001')]
   );
   if(!feeResult.rows[0]?.is_valid) throw new Error('INVALID_P2P_FEE');
   const fee=feeResult.rows[0].fee;
@@ -1216,12 +1216,6 @@ async function route(req, res) {
         );
         await client.query('COMMIT');
         const senderBalance=balances.rows.find(x=>x.telegram_id===user.id)?.available||'0';
-        if(out.posted||incoming.posted) {
-          try { await telegram('sendMessage',{chat_id:recipientId,text:'💸 ZENVEX · ВНУТРЕННИЙ ПЕРЕВОД\n\nВам зачислено '+amount+' USDT.\nUID отправителя: '+String(user.uid)+'.'}); }
-          catch(error) { console.warn('LEDGER_TRANSFER_NOTIFY_FAILED',recipientId,error.message); }
-          try { await telegram('sendMessage',{chat_id:user.id,text:'✅ ZENVEX · ПЕРЕВОД ВЫПОЛНЕН\n\nВы отправили '+amount+' USDT пользователю UID '+targetUid+'.'}); }
-          catch(error) { console.warn('LEDGER_TRANSFER_SENDER_NOTIFY_FAILED',user.id,error.message); }
-        }
         return send(res,200,{ok:true,duplicate:!out.posted&&!incoming.posted,balance:senderBalance,recipient_uid:targetUid,amount});
       } catch(error) {
         await client.query('ROLLBACK');
@@ -1266,14 +1260,6 @@ async function route(req, res) {
         await client.query("INSERT INTO ex24_wallet_transactions (telegram_id,kind,amount,destination,note) VALUES ($1,'transfer_in',$2,$3,$4)",[recipientId,amount,String(user.uid),'Внутренний перевод от UID '+String(user.uid)+' · без комиссии'])
         await client.query("INSERT INTO ex24_notifications(telegram_id,type,title,body,reference) VALUES($1,'transfer_out','Перевод выполнен',$2,$3),($4,'transfer_in','Входящий перевод',$5,$3)",[user.id,Number(amount.toFixed(6)).toString()+' USDT отправлено на UID '+targetUid+'.',String(targetUid),recipientId,Number(amount.toFixed(6)).toString()+' USDT от UID '+String(user.uid)+'.'])
         await client.query('COMMIT')
-        const creditedName=String(user.first_name||'Пользователь')
-        const creditedUid=String(user.uid||'—')
-        try {
-          await telegram('sendMessage',{chat_id:recipientId,text:'💸 ZENVEX · ПОПОЛНЕНИЕ БАЛАНСА\n\nВам зачислено '+Number(amount.toFixed(6)).toString()+' USDT.\nОтправитель: '+creditedName+'\nUID отправителя: '+creditedUid+'\nКомиссия: 0 USDT.'})
-        } catch(error) { console.warn('UID_TRANSFER_NOTIFY_FAILED',recipientId,error.message) }
-        try {
-          await telegram('sendMessage',{chat_id:user.id,text:'✅ ZENVEX · ПЕРЕВОД ВЫПОЛНЕН\n\nВы отправили '+Number(amount.toFixed(6)).toString()+' USDT пользователю UID '+targetUid+'.\nКомиссия: 0 USDT.'})
-        } catch(error) { console.warn('UID_TRANSFER_SENDER_NOTIFY_FAILED',user.id,error.message) }
         return send(res,200,{ok:true,balance:debit.rows[0].test_balance,recipient_uid:targetUid,amount:amount.toFixed(6)})
       } catch(error) { await client.query('ROLLBACK'); throw error } finally { client.release() }
     }
@@ -1548,7 +1534,7 @@ async function route(req, res) {
           if(order.escrow_provider==='ledger_v1') {
             fee=await settleLedgerP2POrder(client,order);
           } else {
-            const feeRate = Number(order.fee_rate || 0.001)
+            const feeRate = order.buyer_id===OWNER_ID||order.seller_id===OWNER_ID ? 0 : Number(order.fee_rate || 0.001)
             fee = Number((Number(order.amount)*feeRate).toFixed(6))
             const buyerCredit = Number((amount-fee).toFixed(6))
             if (buyerCredit < 0) { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'INVALID_APPEAL_AMOUNT'}) }
@@ -1753,7 +1739,7 @@ async function route(req, res) {
         const useLedgerEscrow=LEDGER_MODE;
         let created;
         if(useLedgerEscrow) {
-          created=await client.query("INSERT INTO ex24_orders (offer_id,buyer_id,seller_id,amount,price,status,expires_at,fee_rate,escrow_amount,escrow_status,escrow_provider) VALUES ($1,$2,$3,$4,$5,'accepted',now()+interval '45 minutes',0.001,$4,'held','ledger_v1') RETURNING *",[offerId,buyer,seller,amount,offer.price]);
+          created=await client.query("INSERT INTO ex24_orders (offer_id,buyer_id,seller_id,amount,price,status,expires_at,fee_rate,escrow_amount,escrow_status,escrow_provider) VALUES ($1,$2,$3,$4,$5,'accepted',now()+interval '45 minutes',CASE WHEN $2=$6 OR $3=$6 THEN 0 ELSE 0.001 END,$4,'held','ledger_v1') RETURNING *",[offerId,buyer,seller,amount,offer.price,OWNER_ID]);
           await client.query('INSERT INTO ex24_ledger_accounts(telegram_id) VALUES($1) ON CONFLICT(telegram_id) DO NOTHING',[seller]);
           const amountText=amount.toFixed(6);
           await postLedgerEntry(client,{telegramId:seller,reference:'p2p:'+created.rows[0].id+':reserve',kind:'p2p_reserve',availableDelta:'-'+amountText,heldDelta:amountText,metadata:{order_id:String(created.rows[0].id),offer_id:String(offerId)}});
@@ -1761,7 +1747,7 @@ async function route(req, res) {
           await client.query('INSERT INTO ex24_wallet_accounts (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',[seller]);
           const reserved=await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance-$2,updated_at=now() WHERE telegram_id=$1 AND test_balance >= $2 RETURNING test_balance::text',[seller,amount]);
           if(!reserved.rowCount){await client.query('ROLLBACK');return send(res,409,{ok:false,code:'INSUFFICIENT_SELLER_BALANCE',message:'У продавца недостаточно USDT на тестовом балансе для резерва ордера.'})}
-          created=await client.query("INSERT INTO ex24_orders (offer_id,buyer_id,seller_id,amount,price,status,expires_at,fee_rate,escrow_amount,escrow_status,escrow_provider) VALUES ($1,$2,$3,$4,$5,'accepted',now()+interval '45 minutes',0.001,$4,'held','legacy_test') RETURNING *",[offerId,buyer,seller,amount,offer.price]);
+          created=await client.query("INSERT INTO ex24_orders (offer_id,buyer_id,seller_id,amount,price,status,expires_at,fee_rate,escrow_amount,escrow_status,escrow_provider) VALUES ($1,$2,$3,$4,$5,'accepted',now()+interval '45 minutes',CASE WHEN $2=$6 OR $3=$6 THEN 0 ELSE 0.001 END,$4,'held','legacy_test') RETURNING *",[offerId,buyer,seller,amount,offer.price,OWNER_ID]);
         }
         await client.query("UPDATE ex24_offers SET available_amount=available_amount-$1, status=CASE WHEN available_amount-$1=0 THEN 'closed' ELSE status END WHERE id=$2", [amount,offerId])
         await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[created.rows[0].id,user.id,useLedgerEscrow?'Ордер автоматически открыт. USDT зарезервированы в защищённом внутреннем реестре до завершения или отмены сделки.':'Ордер автоматически открыт. USDT списаны с доступного тестового баланса и зарезервированы до завершения или отмены ордера.'])
@@ -1819,7 +1805,7 @@ async function route(req, res) {
           if(order.escrow_provider==='ledger_v1') {
             fee=await settleLedgerP2POrder(client,order);
           } else {
-            const feeRate = Number(order.fee_rate || 0.001)
+            const feeRate = order.buyer_id===OWNER_ID||order.seller_id===OWNER_ID ? 0 : Number(order.fee_rate || 0.001)
             fee = Number((Number(order.amount)*feeRate).toFixed(6))
             const buyerCredit = Number((Number(order.amount)-fee).toFixed(6))
             // The platform fee belongs only to the configured project owner, never to all staff accounts.
