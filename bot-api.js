@@ -1480,7 +1480,7 @@ async function route(req, res) {
     if (req.method === 'GET' && req.url === '/api/admin/users') {
       if (user.id !== OWNER_ID) return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
       const result = await pool.query(`
-        SELECT u.telegram_id,u.uid,u.first_name,u.username,u.role,u.level_override,COALESCE(u.level_override,CASE WHEN COALESCE(s.turnover_rub,0)>10000000 THEN 'VIP' WHEN COALESCE(s.turnover_rub,0)>=5000000 THEN 'Эксперт' WHEN COALESCE(s.turnover_rub,0)>=1000000 THEN 'Опытный' ELSE 'Новичок' END) AS effective_level,u.verified_maker_override,u.created_at,
+        SELECT u.telegram_id,u.uid,u.first_name,u.username,u.avatar_image,u.role,u.level_override,COALESCE(u.level_override,CASE WHEN COALESCE(s.turnover_rub,0)>10000000 THEN 'VIP' WHEN COALESCE(s.turnover_rub,0)>=5000000 THEN 'Эксперт' WHEN COALESCE(s.turnover_rub,0)>=1000000 THEN 'Опытный' ELSE 'Новичок' END) AS effective_level,u.verified_maker_override,u.created_at,
           COALESCE(s.turnover_rub,0)::numeric(24,2) AS turnover_rub,
           
           COALESCE(s.completed_orders,0)::int AS completed_orders,
