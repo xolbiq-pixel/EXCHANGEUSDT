@@ -174,8 +174,20 @@ CREATE TABLE IF NOT EXISTS ex24_wallet_transactions (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 ALTER TABLE ex24_wallet_transactions DROP CONSTRAINT IF EXISTS ex24_wallet_transactions_kind_check;
-ALTER TABLE ex24_wallet_transactions ADD CONSTRAINT ex24_wallet_transactions_kind_check CHECK (kind IN ('test_credit','test_withdraw','transfer_in','transfer_out','p2p_fee'));
+ALTER TABLE ex24_wallet_transactions ADD CONSTRAINT ex24_wallet_transactions_kind_check CHECK (kind IN ('test_credit','test_withdraw','transfer_in','transfer_out','p2p_fee','p2p_sell','p2p_buy'));
 CREATE INDEX IF NOT EXISTS ex24_wallet_tx_user_idx ON ex24_wallet_transactions(telegram_id,created_at DESC);
+-- Keep both sides of completed legacy P2P trades visible in wallet history.
+INSERT INTO ex24_wallet_transactions(telegram_id,kind,amount,note,created_at)
+SELECT o.seller_id,'p2p_sell',o.amount,'Продажа USDT · ордер №'||o.id,o.completed_at
+FROM ex24_orders o
+WHERE o.status='completed' AND o.escrow_provider='legacy_test'
+AND NOT EXISTS (SELECT 1 FROM ex24_wallet_transactions t WHERE t.telegram_id=o.seller_id AND t.kind='p2p_sell' AND t.note='Продажа USDT · ордер №'||o.id);
+INSERT INTO ex24_wallet_transactions(telegram_id,kind,amount,note,created_at)
+SELECT o.buyer_id,'p2p_buy',GREATEST(o.amount-COALESCE(o.fee_amount,0),0),'Покупка USDT · ордер №'||o.id,o.completed_at
+FROM ex24_orders o
+WHERE o.status='completed' AND o.escrow_provider='legacy_test'
+AND NOT EXISTS (SELECT 1 FROM ex24_wallet_transactions t WHERE t.telegram_id=o.buyer_id AND t.kind='p2p_buy' AND t.note='Покупка USDT · ордер №'||o.id);
+
 CREATE UNIQUE INDEX IF NOT EXISTS ex24_wallet_p2p_fee_history_unique_idx
   ON ex24_wallet_transactions(telegram_id,note) WHERE kind='p2p_fee';
 -- Backfill missing history rows only; the already-credited wallet balance is not changed.
@@ -1808,6 +1820,8 @@ async function route(req, res) {
             if (!feeRecord.rowCount) { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'ORDER_FEE_ALREADY_POSTED'}) }
             await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.buyer_id,buyerCredit])
             if (fee > 0) { await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[OWNER_ID,fee]); await client.query("INSERT INTO ex24_wallet_transactions (telegram_id,kind,amount,note) VALUES ($1,'p2p_fee',$2,$3)",[OWNER_ID,fee,'Комиссия биржи за ордер №'+order.id]) }
+            await client.query("INSERT INTO ex24_wallet_transactions (telegram_id,kind,amount,note) VALUES ($1,'p2p_sell',$2,$3)",[order.seller_id,order.amount,'Продажа USDT · ордер №'+order.id])
+            await client.query("INSERT INTO ex24_wallet_transactions (telegram_id,kind,amount,note) VALUES ($1,'p2p_buy',$2,$3)",[order.buyer_id,buyerCredit,'Покупка USDT · ордер №'+order.id])
   
           }
           await client.query("UPDATE ex24_orders SET escrow_status='released',fee_amount=$2 WHERE id=$1",[order.id,fee])
