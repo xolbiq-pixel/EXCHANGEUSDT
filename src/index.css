@@ -951,7 +951,7 @@
 
 
 /* ZENVEX achievement marks */
-.achievement-badges{display:inline-flex;align-items:center;gap:4px;vertical-align:middle;margin-left:4px;white-space:nowrap}
+.achievement-badges{display:inline-flex;align-items:center;gap:1px;vertical-align:middle;margin-left:0!important;white-space:nowrap}
 .profile-name b .achievement-badges{margin-left:0!important;gap:1px!important;vertical-align:middle;}
 .profile-name b{gap:1px!important;}
 .achievement-badge.elite-badge img{display:block;object-fit:contain;}
