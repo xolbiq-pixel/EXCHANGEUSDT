@@ -1004,5 +1004,5 @@
 .offer-top>.seller>.avatar{background:#e6edf2!important;color:#253342!important;border:0!important;}
 
 /* Compact maker achievement marks on P2P listing cards: exact 10px icons. */
-.offer .achievement-badges svg,.offer .achievement-badges img,.offer .achievement-badges .achievement-badge{width:10px!important;height:10px!important;min-width:10px!important;min-height:10px!important;max-width:10px!important;max-height:10px!important;}
+.offer .achievement-badges svg,.offer .achievement-badges img,.offer .achievement-badges .achievement-badge{width:13px!important;height:13px!important;min-width:13px!important;min-height:13px!important;max-width:13px!important;max-height:13px!important;}
 .offer .achievement-badges{gap:2px!important;margin-left:1px!important;}
