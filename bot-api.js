@@ -1411,8 +1411,12 @@ async function route(req, res) {
       const result=await pool.query("SELECT u.telegram_id,u.uid,u.first_name,u.username,u.role,u.level_override,u.verified_maker_override,u.created_at,COALESCE(s.turnover_rub,0)::numeric(24,2) AS turnover_rub,COALESCE(s.turnover_usdt,0)::numeric(24,4) AS turnover_usdt,COALESCE(s.completed_orders,0)::int AS completed_orders,COALESCE(rt.rating_average,0)::numeric(3,2) AS rating_average,COALESCE(rt.rating_count,0)::int AS rating_count,COALESCE(ref.active_referrals,0)::int AS active_referrals FROM ex24_users u LEFT JOIN LATERAL (SELECT SUM(amount*price) AS turnover_rub,SUM(amount) AS turnover_usdt,COUNT(*) AS completed_orders FROM ex24_orders WHERE status='completed' AND (buyer_id=u.telegram_id OR seller_id=u.telegram_id)) s ON true LEFT JOIN LATERAL (SELECT AVG(score) AS rating_average,COUNT(*) AS rating_count FROM ex24_order_ratings WHERE rated_user_id=u.telegram_id AND deleted_at IS NULL) rt ON true LEFT JOIN LATERAL (SELECT COUNT(*) AS active_referrals FROM ex24_users r WHERE r.referred_by=u.telegram_id AND EXISTS(SELECT 1 FROM ex24_offers o WHERE o.owner_id=r.telegram_id AND o.deleted_at IS NULL) AND EXISTS(SELECT 1 FROM ex24_orders ord WHERE ord.status='completed' AND (ord.buyer_id=r.telegram_id OR ord.seller_id=r.telegram_id) AND ord.amount*ord.price>0)) ref ON true WHERE "+(isUid?"u.uid=$1":"u.telegram_id=$1"),[identifier])
       if(!result.rows.length)return send(res,404,{ok:false,code:'USER_NOT_FOUND'})
       const p=result.rows[0],turnover=Number(p.turnover_rub||0)
-      const reviews=await pool.query("SELECT r.score,r.comment,r.created_at,r.order_id,CASE WHEN r.is_anonymous THEN 'Анонимный пользователь' ELSE COALESCE(u.first_name,u.username,'Участник') END AS rater_name,CASE WHEN r.is_anonymous THEN NULL ELSE u.username END AS rater_username,r.is_anonymous FROM ex24_order_ratings r JOIN ex24_users u ON u.telegram_id=r.rater_id WHERE r.rated_user_id=$1 AND r.deleted_at IS NULL ORDER BY r.created_at DESC LIMIT 100",[p.telegram_id])
-      return send(res,200,{ok:true,profile:{...p,reviews:reviews.rows,level:p.level_override||(turnover>10000000?'VIP':turnover>=5000000?'Эксперт':turnover>=1000000?'Опытный':'Новичок'),verified_maker:Number(p.active_referrals||0)>=25||!!p.verified_maker_override}})
+      const [reviews,monthly]=await Promise.all([
+        pool.query("SELECT r.score,r.comment,r.created_at,r.order_id,CASE WHEN r.is_anonymous THEN 'Анонимный пользователь' ELSE COALESCE(u.first_name,u.username,'Участник') END AS rater_name,CASE WHEN r.is_anonymous THEN NULL ELSE u.username END AS rater_username,r.is_anonymous FROM ex24_order_ratings r JOIN ex24_users u ON u.telegram_id=r.rater_id WHERE r.rated_user_id=$1 AND r.deleted_at IS NULL ORDER BY r.created_at DESC LIMIT 100",[p.telegram_id]),
+        pool.query("SELECT COALESCE(SUM(amount*price),0)::numeric(24,2) AS monthly_turnover_rub FROM ex24_orders WHERE status='completed' AND (buyer_id=$1 OR seller_id=$1) AND COALESCE(completed_at,updated_at,created_at)>=date_trunc('month',now())",[p.telegram_id])
+      ])
+      const monthlyTurnover=Number(monthly.rows[0]?.monthly_turnover_rub||0),activeReferrals=Number(p.active_referrals||0)
+      return send(res,200,{ok:true,profile:{...p,reviews:reviews.rows,level:p.level_override||(turnover>10000000?'VIP':turnover>=5000000?'Эксперт':turnover>=1000000?'Опытный':'Новичок'),verified_maker:!!p.verified_maker_override,community_badge:activeReferrals>=25,elite_badge:monthlyTurnover>=5000000,monthly_turnover_rub:monthlyTurnover}})
     }
     const ownTurnoverMatch=new URL(req.url,'http://localhost').pathname.match(/^\/api\/profile\/turnover$/)
     if(req.method==='GET'&&ownTurnoverMatch) {
@@ -1439,10 +1443,13 @@ async function route(req, res) {
       const turnover = Number(result.rows[0]?.turnover_rub || 0)
       const levelResult = await pool.query('SELECT level_override,role,verified_maker_override FROM ex24_users WHERE telegram_id=$1',[user.id])
       const level = levelResult.rows[0]?.level_override || (turnover > 10000000 ? 'VIP' : turnover >= 5000000 ? 'Эксперт' : turnover >= 1000000 ? 'Опытный' : 'Новичок')
-      const rating = await pool.query('SELECT COALESCE(AVG(score),0)::numeric(3,2) AS average, COUNT(*)::int AS count FROM ex24_order_ratings WHERE rated_user_id=$1 AND deleted_at IS NULL',[user.id])
-      const activeReferrals=Number(referrals.rows[0]?.active||0)
+      const [rating,monthly] = await Promise.all([
+        pool.query('SELECT COALESCE(AVG(score),0)::numeric(3,2) AS average, COUNT(*)::int AS count FROM ex24_order_ratings WHERE rated_user_id=$1 AND deleted_at IS NULL',[user.id]),
+        pool.query("SELECT COALESCE(SUM(amount*price),0)::numeric(24,2) AS monthly_turnover_rub FROM ex24_orders WHERE status='completed' AND (buyer_id=$1 OR seller_id=$1) AND COALESCE(completed_at,updated_at,created_at)>=date_trunc('month',now())",[user.id])
+      ])
+      const activeReferrals=Number(referrals.rows[0]?.active||0),monthlyTurnover=Number(monthly.rows[0]?.monthly_turnover_rub||0)
       const completedOrders=Number(result.rows[0]?.completed_orders||0), totalOrders=Number(result.rows[0]?.total_orders||0)
-      return send(res,200,{ok:true,turnover_rub:turnover,turnover_usdt:Number(result.rows[0]?.turnover_usdt||0),completed_orders:completedOrders,total_orders:totalOrders,completion_rate:totalOrders?Math.round(completedOrders*1000/totalOrders)/10:0,referrals:Number(referrals.rows[0]?.invited||0),active_referrals:activeReferrals,level,role:levelResult.rows[0]?.role||user.role,verified_maker:activeReferrals>=25||!!levelResult.rows[0]?.verified_maker_override,rating_average:Number(rating.rows[0]?.average||0),rating_count:rating.rows[0]?.count||0})
+      return send(res,200,{ok:true,turnover_rub:turnover,turnover_usdt:Number(result.rows[0]?.turnover_usdt||0),monthly_turnover_rub:monthlyTurnover,community_badge:activeReferrals>=25,elite_badge:monthlyTurnover>=5000000,completed_orders:completedOrders,total_orders:totalOrders,completion_rate:totalOrders?Math.round(completedOrders*1000/totalOrders)/10:0,referrals:Number(referrals.rows[0]?.invited||0),active_referrals:activeReferrals,level,role:levelResult.rows[0]?.role||user.role,verified_maker:!!levelResult.rows[0]?.verified_maker_override,rating_average:Number(rating.rows[0]?.average||0),rating_count:Number(rating.rows[0]?.count||0)})
     }
     if (req.method === 'GET' && req.url === '/api/referrals') {
       const result = await pool.query(
@@ -1467,7 +1474,7 @@ async function route(req, res) {
          WHERE u.referred_by=$1 ORDER BY u.created_at DESC LIMIT 100`, [user.id])
       const stats = result.rows[0] || {}, active = Number(stats.active || 0)
       return send(res,200,{ok:true,invited:Number(stats.invited||0),published:Number(stats.published||0),active,
-        referred_turnover_rub:Number(stats.referred_turnover_rub||0),verified_maker:active>=25 || !!user.verified_maker_override,goal:25,people:people.rows,
+        referred_turnover_rub:Number(stats.referred_turnover_rub||0),verified_maker:!!user.verified_maker_override,community_badge:active>=25,goal:25,people:people.rows,
         code:user.referral_code||('ZVX'+user.id.slice(-6))})
     }
     if (req.method === 'GET' && req.url === '/api/admin/users') {
@@ -1651,12 +1658,13 @@ async function route(req, res) {
             WHERE ref.referred_by=u.telegram_id
               AND EXISTS(SELECT 1 FROM ex24_offers ro WHERE ro.owner_id=ref.telegram_id AND ro.deleted_at IS NULL)
               AND EXISTS(SELECT 1 FROM ex24_orders rr WHERE rr.status='completed' AND (rr.buyer_id=ref.telegram_id OR rr.seller_id=ref.telegram_id) AND rr.amount*rr.price>0)
-          )::int AS active_referrals
+          )::int AS active_referrals,
+          COALESCE((SELECT SUM(em.amount*em.price) FROM ex24_orders em WHERE em.status='completed' AND (em.buyer_id=u.telegram_id OR em.seller_id=u.telegram_id) AND COALESCE(em.completed_at,em.updated_at,em.created_at)>=date_trunc('month',now())),0)::numeric(24,2) AS monthly_turnover_rub
         FROM ex24_offers o JOIN ex24_users u ON u.telegram_id=o.owner_id`
       const result = mine
         ? await pool.query(ownerSelect+` WHERE o.owner_id=$1 AND o.deleted_at IS NULL ORDER BY o.created_at DESC LIMIT 100`,[user.id])
         : await pool.query(ownerSelect+` WHERE o.status='active' AND o.deleted_at IS NULL AND o.owner_id<>$1 ORDER BY o.created_at DESC LIMIT 100`,[user.id])
-      for (const offer of result.rows) { offer.verified_maker = !!offer.verified_maker_override || Number(offer.active_referrals||0) >= 25; offer.owner_completion_rate = Number(offer.owner_total_orders||0) ? Math.round(Number(offer.owner_completed_orders||0)*100/Number(offer.owner_total_orders)) : 0 }
+      for (const offer of result.rows) { offer.verified_maker = !!offer.verified_maker_override; offer.community_badge = Number(offer.active_referrals||0) >= 25; offer.elite_badge = Number(offer.monthly_turnover_rub||0) >= 5000000; offer.owner_completion_rate = Number(offer.owner_total_orders||0) ? Math.round(Number(offer.owner_completed_orders||0)*100/Number(offer.owner_total_orders)) : 0 }
       return send(res, 200, { ok: true, offers: result.rows })
     }
     const offerUpdateMatch = req.url.match(/^\/api\/offers\/(\d+)$/)
