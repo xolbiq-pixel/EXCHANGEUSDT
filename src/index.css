@@ -646,3 +646,5 @@
 
 .custom-amount-filter{grid-column:1/-1;width:100%;min-height:38px;padding:0 12px;border:1px solid rgba(148,166,185,.18);border-radius:13px;background:#111e2a;color:#edf3fa;font:inherit;font-size:13px;outline:none}
 .custom-amount-filter::placeholder{color:#8292a3}
+
+.favorites-toggle-row{display:flex;justify-content:flex-end;margin:-5px 0 10px}.favorites-toggle-row button,.favorite-maker-button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);color:var(--muted);padding:8px 11px;font-size:12px}.favorites-toggle-row button.selected,.favorite-maker-button.saved{color:var(--cyan);border-color:rgba(22,185,237,.35)}.favorites-toggle-row button span{font-size:11px;color:inherit}.favorite-maker-button{padding:5px 7px;margin-left:6px;background:transparent}
