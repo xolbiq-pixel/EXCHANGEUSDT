@@ -884,3 +884,67 @@
     border: 1px solid rgba(104,199,247,.30) !important;
   }
 }
+
+
+/* ZENVEX mobile visual correction: make glass visibly render on Telegram Mini App. */
+@media (max-width: 620px) {
+  .mobile-stage > .screen,
+  .mobile-stage > .screen.p2p-screen {
+    isolation: isolate;
+    background-color: #020918 !important;
+  }
+  .mobile-stage > .screen.p2p-screen .offer,
+  .mobile-stage > .screen .balance-card,
+  .mobile-stage > .screen .wallet-stats,
+  .mobile-stage > .screen .transactions,
+  .mobile-stage > .screen .profile-card,
+  .mobile-stage > .screen .profile-menu,
+  .mobile-stage > .screen .notification-item,
+  .mobile-stage > .screen .waiting,
+  .mobile-stage > .screen .counterparty,
+  .mobile-stage > .screen .details,
+  .mobile-stage > .screen .summary,
+  .mobile-stage > .screen .referral-card,
+  .mobile-stage > .screen .turnover-card,
+  .mobile-stage > .screen .order-card,
+  .mobile-stage > .screen .orders-tabs,
+  .mobile-stage > .screen .p2p-search,
+  .mobile-stage > .screen .filters button,
+  .mobile-stage > .screen .filters select,
+  .mobile-stage > .screen .filters input,
+  .mobile-stage > .screen .segmented {
+    background: linear-gradient(145deg, rgba(28, 54, 75, .88), rgba(8, 24, 42, .82)) !important;
+    background-color: rgba(13, 31, 49, .84) !important;
+    border: 1px solid rgba(103, 197, 246, .34) !important;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .30), inset 0 1px 0 rgba(220, 245, 255, .13), 0 0 20px rgba(0, 157, 235, .13) !important;
+    -webkit-backdrop-filter: blur(16px) saturate(155%) !important;
+    backdrop-filter: blur(16px) saturate(155%) !important;
+  }
+  .mobile-stage > .screen.p2p-screen .offer {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, rgba(29, 58, 80, .91), rgba(8, 25, 43, .86)) !important;
+    border: 1px solid rgba(111, 204, 255, .40) !important;
+    box-shadow: 0 12px 32px rgba(0,0,0,.32), inset 0 1px 0 rgba(226,247,255,.15), 0 0 26px rgba(0,164,255,.17) !important;
+    animation: zenvex-mobile-card-breathe 6s ease-in-out infinite !important;
+  }
+  .mobile-stage > .screen .primary,
+  .mobile-stage > .screen .small-primary,
+  .mobile-stage > .screen .segmented button.selected {
+    box-shadow: 0 7px 24px rgba(0,174,255,.38), 0 0 24px rgba(0,184,255,.22), inset 0 1px 0 rgba(255,255,255,.34) !important;
+  }
+  .mobile-stage > .screen .bottom-nav button.active svg {
+    filter: drop-shadow(0 0 9px rgba(32,194,255,.82)) !important;
+  }
+  .mobile-stage > .screen.p2p-screen::after {
+    opacity: 1 !important;
+    animation: zenvex-reference-glow 7s ease-in-out infinite alternate, zenvex-star-drift 24s linear infinite !important;
+  }
+}
+@keyframes zenvex-mobile-card-breathe {
+  0%, 100% { box-shadow: 0 10px 28px rgba(0,0,0,.30), inset 0 1px 0 rgba(226,247,255,.12), 0 0 18px rgba(0,164,255,.11); }
+  50% { box-shadow: 0 13px 34px rgba(0,0,0,.32), inset 0 1px 0 rgba(226,247,255,.18), 0 0 29px rgba(0,174,255,.22); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-stage > .screen.p2p-screen .offer { animation: none !important; }
+}
