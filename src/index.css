@@ -985,3 +985,8 @@
 /* Hard-lock the purchase-sheet maker portrait to a true circle on every mobile breakpoint. */
 .buy-offer-details .buy-seller>span.avatar{display:block!important;box-sizing:border-box!important;width:48px!important;height:48px!important;min-width:48px!important;max-width:48px!important;min-height:48px!important;max-height:48px!important;flex:0 0 48px!important;aspect-ratio:1/1!important;padding:0!important;border-radius:50%!important;overflow:hidden!important;line-height:0!important}
 .buy-offer-details .buy-seller>span.avatar img{display:block!important;box-sizing:border-box!important;width:100%!important;height:100%!important;min-width:100%!important;max-width:100%!important;min-height:100%!important;max-height:100%!important;object-fit:cover!important;object-position:center!important;border-radius:50%!important;margin:0!important}
+
+/* Compact achievement marks beside maker names; listing cards intentionally have no avatar. */
+.offer .seller b{display:flex;align-items:center;gap:3px;white-space:nowrap}
+.offer .achievement-badges{gap:2px;margin-left:1px}
+.offer .achievement-badge{width:14px;height:14px;filter:drop-shadow(0 0 2px rgba(48,164,255,.25))}
