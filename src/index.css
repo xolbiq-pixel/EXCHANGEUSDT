@@ -967,3 +967,11 @@
 .achievement-progress>i{display:block;height:5px;border-radius:99px;background:rgba(125,164,203,.14);overflow:hidden}
 .achievement-progress>i>span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#278fd5,#82d7ff);box-shadow:0 0 9px rgba(49,159,235,.45);transition:width .35s ease}
 .achievement-progress>i>.elite-progress-fill{background:linear-gradient(90deg,#8b9bb4,#e8f4ff);box-shadow:0 0 8px rgba(204,226,255,.35)}
+
+/* Maker avatar photos and admin achievement summary */
+.avatar img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.admin-managed-identity{display:flex;align-items:center;gap:9px;min-width:0}
+.admin-managed-identity>img,.admin-avatar-fallback{width:38px;height:38px;flex:0 0 38px;border-radius:10px;object-fit:cover;background:linear-gradient(145deg,#193448,#0c1925);display:grid;place-items:center;color:#c9e8f5;font-weight:700}
+.admin-managed-identity>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.admin-achievement-status{display:grid;gap:5px;margin-top:9px;padding:8px 9px;border-radius:9px;background:rgba(22,39,55,.75);border:1px solid rgba(95,160,205,.13);font-size:10px;color:#aebdca}
+.admin-achievement-status>span{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
