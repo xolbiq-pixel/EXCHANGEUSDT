@@ -587,3 +587,11 @@
 @media(max-width:620px){
   .mobile-stage .p2p-screen .offer{height:138px;}
 }
+
+.payment-method-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-height:230px;overflow:auto;padding:2px 1px}
+.payment-method-option{display:flex;align-items:center;gap:8px;min-width:0;padding:9px 10px;border:1px solid rgba(180,205,225,.12);border-radius:10px;background:#111d28;color:#dce7f0;font-size:12px;line-height:1.25;cursor:pointer}
+.payment-method-option.selected{border-color:rgba(38,190,239,.75);background:rgba(15,145,194,.18);color:#fff}
+.payment-method-option input{width:15px;height:15px;flex:none;accent-color:#18b8e8;margin:0}
+.payment-method-option input:disabled{opacity:.35}
+.payment-method-count{display:block;color:#9eafbf;font-size:11px;margin-top:7px}
+@media(max-width:380px){.payment-method-grid{grid-template-columns:1fr}}
