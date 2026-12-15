@@ -174,7 +174,7 @@ CREATE TABLE IF NOT EXISTS ex24_wallet_transactions (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 ALTER TABLE ex24_wallet_transactions DROP CONSTRAINT IF EXISTS ex24_wallet_transactions_kind_check;
-ALTER TABLE ex24_wallet_transactions ADD CONSTRAINT ex24_wallet_transactions_kind_check CHECK (kind IN ('test_credit','test_withdraw','transfer_in','transfer_out','p2p_fee'));
+ALTER TABLE ex24_wallet_transactions ADD CONSTRAINT ex24_wallet_transactions_kind_check CHECK (kind IN ('test_credit','test_withdraw','transfer_in','transfer_out','p2p_fee','p2p_buy','p2p_sell'));
 CREATE INDEX IF NOT EXISTS ex24_wallet_tx_user_idx ON ex24_wallet_transactions(telegram_id,created_at DESC);
 CREATE UNIQUE INDEX IF NOT EXISTS ex24_wallet_p2p_fee_history_unique_idx
   ON ex24_wallet_transactions(telegram_id,note) WHERE kind='p2p_fee';
