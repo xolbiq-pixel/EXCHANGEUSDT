@@ -902,7 +902,7 @@ async function route(req, res) {
       }})
     }
     if(req.method==='GET'&&req.url==='/api/favorites') {
-      const result=await pool.query("SELECT u.uid,u.telegram_id,u.first_name,u.username,u.verified_maker_override,u.role,f.created_at,COALESCE(s.rating_average,0)::numeric(3,2) AS rating_average,COALESCE(s.rating_count,0)::int AS rating_count,COALESCE(s.completed_orders,0)::int AS completed_orders FROM ex24_favorite_makers f JOIN ex24_users u ON u.telegram_id=f.maker_id LEFT JOIN LATERAL (SELECT AVG(score) AS rating_average,COUNT(*) AS rating_count FROM ex24_order_ratings WHERE rated_user_id=u.telegram_id AND deleted_at IS NULL) s ON true WHERE f.owner_id=$1 ORDER BY f.created_at DESC",[user.id]);
+      const result=await pool.query("SELECT u.uid,u.telegram_id,u.first_name,u.username,u.verified_maker_override,u.role,f.created_at,COALESCE(s.rating_average,0)::numeric(3,2) AS rating_average,COALESCE(s.rating_count,0)::int AS rating_count,COALESCE(s.completed_orders,0)::int AS completed_orders FROM ex24_favorite_makers f JOIN ex24_users u ON u.telegram_id=f.maker_id LEFT JOIN LATERAL (SELECT AVG(score) AS rating_average,COUNT(*) AS rating_count,(SELECT COUNT(*) FROM ex24_orders eo WHERE eo.status='completed' AND (eo.buyer_id=u.telegram_id OR eo.seller_id=u.telegram_id)) AS completed_orders FROM ex24_order_ratings WHERE rated_user_id=u.telegram_id AND deleted_at IS NULL) s ON true WHERE f.owner_id=$1 ORDER BY f.created_at DESC",[user.id]);
       return send(res,200,{ok:true,favorites:result.rows});
     }
     if(req.method==='POST'&&req.url==='/api/favorites') {
