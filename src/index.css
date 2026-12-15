@@ -734,36 +734,65 @@
 }
 
 
-/* ZENVEX ambient background treatment — decorative only; preserves all UI geometry. */
-.p2p-screen{isolation:isolate}
+/* ZENVEX celestial ambience — decorative layers only; no layout or control changes. */
+.p2p-screen{isolation:isolate;position:relative}
+.p2p-screen::before{
+ content:"";
+ position:absolute;
+ z-index:0;
+ pointer-events:none;
+ top:0;right:0;
+ width:100%;height:100%;
+ opacity:.96;
+ background:
+  /* translucent moon, deliberately high and to the right */
+  radial-gradient(circle at 100% 0%,rgba(255,255,255,.72) 0 1px,transparent 2px),
+  radial-gradient(circle at 100% 0%,rgba(4,17,34,.02) 0 31px,rgba(0,10,24,.10) 38px,rgba(4,23,43,.62) 57px,rgba(0,163,255,.36) 59px,rgba(0,163,255,.08) 62px,transparent 69px),
+  radial-gradient(circle at 100% 0%,rgba(0,0,0,0) 0 48px,rgba(37,177,255,.48) 49px,rgba(37,177,255,.06) 51px,transparent 55px),
+  radial-gradient(ellipse 55% 26% at 100% 0%,rgba(0,149,255,.18),transparent 72%),
+  radial-gradient(ellipse 48% 24% at 0% 47%,rgba(0,115,200,.12),transparent 72%);
+ background-repeat:no-repeat;
+ background-size:100% 100%;
+ filter:drop-shadow(0 0 18px rgba(0,157,255,.14));
+ animation:zenvex-moon-breathe 9s ease-in-out infinite alternate;
+}
 .p2p-screen::after{
  content:"";
  position:absolute;
- inset:-12%;
+ inset:0;
  z-index:0;
  pointer-events:none;
- opacity:.72;
+ opacity:.76;
  background:
-  radial-gradient(ellipse 42% 25% at 104% 30%,rgba(0,157,235,.22),transparent 72%),
-  radial-gradient(ellipse 34% 23% at 2% 68%,rgba(0,111,190,.13),transparent 74%),
-  radial-gradient(ellipse 55% 18% at 82% 92%,rgba(0,91,157,.12),transparent 76%),
-  radial-gradient(ellipse 30% 20% at 70% 8%,rgba(27,139,220,.10),transparent 75%);
- background-size:150% 150%;
- animation:zenvex-ambient-drift 18s ease-in-out infinite alternate;
+  radial-gradient(circle at 82% 11%,rgba(111,219,255,.95) 0 1px,transparent 2px),
+  radial-gradient(circle at 91% 23%,rgba(72,194,255,.85) 0 1px,transparent 2px),
+  radial-gradient(circle at 12% 34%,rgba(66,183,255,.8) 0 1px,transparent 2px),
+  radial-gradient(circle at 72% 42%,rgba(99,212,255,.65) 0 1px,transparent 2px),
+  radial-gradient(circle at 28% 65%,rgba(63,177,255,.65) 0 1px,transparent 2px),
+  radial-gradient(circle at 87% 78%,rgba(70,194,255,.7) 0 1px,transparent 2px),
+  radial-gradient(ellipse 72% 16% at 110% 17%,transparent 66%,rgba(0,166,255,.38) 67%,rgba(0,166,255,.07) 68%,transparent 72%),
+  radial-gradient(ellipse 82% 19% at -8% 82%,transparent 67%,rgba(0,166,255,.32) 68%,rgba(0,166,255,.05) 69%,transparent 73%),
+  radial-gradient(ellipse 58% 13% at 100% 93%,transparent 67%,rgba(0,166,255,.25) 68%,transparent 72%),
+  radial-gradient(ellipse 45% 20% at 100% 24%,rgba(0,127,220,.20),transparent 74%),
+  radial-gradient(ellipse 45% 18% at 0% 72%,rgba(0,103,190,.13),transparent 75%);
+ background-size:100% 100%;
+ animation:zenvex-cosmic-flow 22s ease-in-out infinite alternate,zenvex-star-pulse 5.5s ease-in-out infinite alternate;
 }
 .p2p-screen>*{position:relative;z-index:1}
 .p2p-screen>.bottom-nav{z-index:4}
-.p2p-screen::before{
- animation:zenvex-arc-breathe 7s ease-in-out infinite alternate;
+@keyframes zenvex-moon-breathe{
+ 0%{opacity:.66;filter:drop-shadow(0 0 8px rgba(0,157,255,.12))}
+ 50%{opacity:.98;filter:drop-shadow(0 0 22px rgba(0,174,255,.28))}
+ 100%{opacity:.78;filter:drop-shadow(0 0 14px rgba(0,157,255,.2))}
 }
-@keyframes zenvex-ambient-drift{
- 0%{background-position:0% 12%;opacity:.48;filter:blur(0)}
- 50%{background-position:45% 52%;opacity:.82;filter:blur(2px)}
- 100%{background-position:100% 88%;opacity:.58;filter:blur(0)}
+@keyframes zenvex-cosmic-flow{
+ 0%{background-position:0 0,0 0,0 0,0 0,0 0,0 0,0% 0%,0% 100%,100% 100%,100% 0%,0% 100%;transform:translate3d(0,0,0)}
+ 50%{background-position:0 0,0 0,0 0,0 0,0 0,0 0,7% 8%,8% 93%,92% 94%,96% 8%,4% 92%;transform:translate3d(0,-5px,0)}
+ 100%{background-position:0 0,0 0,0 0,0 0,0 0,0 0,14% 15%,15% 86%,85% 88%,92% 15%,8% 85%;transform:translate3d(0,3px,0)}
 }
-@keyframes zenvex-arc-breathe{
- 0%{opacity:.42;filter:drop-shadow(0 0 3px rgba(0,157,232,.4))}
- 100%{opacity:.95;filter:drop-shadow(0 0 10px rgba(0,174,255,.82))}
+@keyframes zenvex-star-pulse{
+ 0%{opacity:.48;filter:drop-shadow(0 0 2px rgba(0,157,255,.2))}
+ 100%{opacity:.88;filter:drop-shadow(0 0 8px rgba(0,174,255,.55))}
 }
 @media(prefers-reduced-motion:reduce){
  .p2p-screen::after,.p2p-screen::before{animation:none}
