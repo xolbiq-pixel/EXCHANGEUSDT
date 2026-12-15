@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   bootstrap:
-    if: ${{ github.ref == 'refs/heads/main' && inputs.confirm == 'CREATE_ZENVEX_WALLET' }}
+    if: ${{ github.ref == 'refs/heads/feature/turnkey-tron-custody' && inputs.confirm == 'CREATE_ZENVEX_WALLET' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
