@@ -1226,3 +1226,7 @@
 .admin-audit article>div b{font-size:11px;overflow-wrap:anywhere}
 .admin-audit article>span{font-size:12px;text-transform:capitalize}
 .admin-audit article>small{font-size:10px;color:var(--muted,#8b98a9)}
+
+
+/* Keep maker rating, completed deals and completion rate on one compact line. */
+.p2p-screen .offer-top .seller-copy small{white-space:nowrap!important;flex-wrap:nowrap!important;display:flex;align-items:center;gap:5px;font-size:clamp(10px,2.7vw,12px);line-height:1.25;min-width:0}
