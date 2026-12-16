@@ -1283,6 +1283,10 @@ async function route(req, res) {
         return send(res,200,{ok:true,balance:debit.rows[0].test_balance,recipient_uid:targetUid,amount:amount.toFixed(6)})
       } catch(error) { await client.query('ROLLBACK'); throw error } finally { client.release() }
     }
+    if (req.method === 'GET' && req.url === '/api/support') {
+      const result = await pool.query('SELECT id,direction,message,created_at FROM ex24_support_messages WHERE telegram_id=$1 ORDER BY created_at ASC,id ASC LIMIT 300',[user.id])
+      return send(res,200,{ok:true,messages:result.rows,email:SUPPORT_EMAIL})
+    }
     if (req.method === 'POST' && req.url === '/api/support') {
       const b = await readBody(req), message = String(b.message || '').trim()
       if (message.length < 5 || message.length > 3000) return send(res,400,{ok:false,code:'INVALID_MESSAGE'})
