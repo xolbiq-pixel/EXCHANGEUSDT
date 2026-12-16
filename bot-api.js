@@ -79,6 +79,19 @@ $uiddo$;
 ALTER TABLE ex24_users ALTER COLUMN uid SET DEFAULT ex24_generate_uid();
 ALTER TABLE ex24_users ALTER COLUMN uid SET NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS ex24_users_uid_unique ON ex24_users(uid);
+CREATE TABLE IF NOT EXISTS ex24_wallet_recipients (
+  id BIGSERIAL PRIMARY KEY,
+  owner_telegram_id TEXT NOT NULL REFERENCES ex24_users(telegram_id) ON DELETE CASCADE,
+  recipient_uid BIGINT NOT NULL,
+  label TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE(owner_telegram_id,recipient_uid),
+  CHECK (recipient_uid > 0),
+  CHECK (length(label) BETWEEN 1 AND 40)
+);
+CREATE INDEX IF NOT EXISTS ex24_wallet_recipients_owner_idx ON ex24_wallet_recipients(owner_telegram_id,created_at DESC);
+
 CREATE TABLE IF NOT EXISTS ex24_offers (
   id BIGSERIAL PRIMARY KEY, owner_id TEXT NOT NULL REFERENCES ex24_users(telegram_id),
   side TEXT NOT NULL CHECK (side IN ('buy','sell')), asset TEXT NOT NULL DEFAULT 'USDT',
@@ -1160,6 +1173,32 @@ async function route(req, res) {
         await client.query('COMMIT');
         return send(res,200,{ok:true,test_mode:true,grants:results});
       } catch(error) { await client.query('ROLLBACK'); throw error; } finally { client.release(); }
+    }
+    if (req.method === 'GET' && req.url === '/api/wallet/recipients') {
+      const result=await pool.query(
+        'SELECT r.recipient_uid AS uid,r.label,u.first_name FROM ex24_wallet_recipients r JOIN ex24_users u ON u.uid=r.recipient_uid WHERE r.owner_telegram_id=$1 ORDER BY r.label COLLATE "C",r.created_at DESC',
+        [user.id]
+      );
+      return send(res,200,{ok:true,recipients:result.rows});
+    }
+    if (req.method === 'POST' && req.url === '/api/wallet/recipients') {
+      const b=await readBody(req), recipientUid=Number(b.uid), label=String(b.label||'').trim();
+      if(!Number.isSafeInteger(recipientUid)||recipientUid<1||label.length<1||label.length>40)
+        return send(res,400,{ok:false,code:'INVALID_RECIPIENT'});
+      if(recipientUid===Number(user.uid)) return send(res,400,{ok:false,code:'SELF_RECIPIENT'});
+      const recipient=await pool.query('SELECT uid FROM ex24_users WHERE uid=$1 LIMIT 1',[recipientUid]);
+      if(!recipient.rowCount) return send(res,404,{ok:false,code:'RECIPIENT_NOT_FOUND'});
+      const saved=await pool.query(
+        'INSERT INTO ex24_wallet_recipients(owner_telegram_id,recipient_uid,label) VALUES($1,$2,$3) ON CONFLICT(owner_telegram_id,recipient_uid) DO UPDATE SET label=EXCLUDED.label,updated_at=now() RETURNING recipient_uid AS uid,label',
+        [user.id,recipientUid,label]
+      );
+      return send(res,200,{ok:true,recipient:saved.rows[0]});
+    }
+    const recipientDeleteMatch=req.url.match(/^\\/api\\/wallet\\/recipients\\/(\\d+)$/);
+    if(req.method==='DELETE'&&recipientDeleteMatch){
+      const removed=await pool.query('DELETE FROM ex24_wallet_recipients WHERE owner_telegram_id=$1 AND recipient_uid=$2 RETURNING recipient_uid',[user.id,Number(recipientDeleteMatch[1])]);
+      if(!removed.rowCount)return send(res,404,{ok:false,code:'RECIPIENT_NOT_FOUND'});
+      return send(res,200,{ok:true});
     }
     if (req.method === 'POST' && req.url === '/api/wallet/test-credit') {
       if(!TEST_MODE) return send(res,404,{ok:false,code:'TEST_MODE_ONLY'});
