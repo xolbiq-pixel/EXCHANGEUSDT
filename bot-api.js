@@ -1936,6 +1936,8 @@ async function route(req, res) {
       }
       const b = await readBody(req), message = String(b.message || '').trim()
       if (!message || message.length > 2000) return send(res,400,{ok:false,code:'INVALID_MESSAGE'})
+      const recentMessages=await pool.query("SELECT COUNT(*)::int AS count FROM ex24_order_messages WHERE sender_id=$1 AND created_at>=now()-interval '1 minute'",[user.id])
+      if(recentMessages.rows[0].count>=20) { await pool.query('INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,$2,$3,$4)',[user.id,'chat_rate_limited',String(order.id),JSON.stringify({window_seconds:60,limit:20})]); return send(res,429,{ok:false,code:'MESSAGE_RATE_LIMIT',message:'Слишком много сообщений. Подождите минуту и попробуйте снова.'}) }
       const saved = await pool.query('INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3) RETURNING id,sender_id,message,created_at',[order.id,user.id,message])
       return send(res,201,{ok:true,message:{...saved.rows[0],sender_username:user.username||null}})
     }
