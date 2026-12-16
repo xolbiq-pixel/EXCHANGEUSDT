@@ -587,3 +587,47 @@
 @media(max-width:620px){
   .mobile-stage .p2p-screen .offer{height:138px;}
 }
+
+
+/* ZENVEX P2P refinements: responsive offer cards and vertical payment selection. */
+.offer{
+  box-sizing:border-box;
+  width:100%;
+  height:auto;
+  min-height:96px;
+  max-width:100%;
+}
+.offer-top{min-width:0;max-width:100%}
+.offer-top .seller{flex:1;min-width:0}
+.offer-top .seller b{white-space:normal;overflow-wrap:anywhere;word-break:normal}
+.offer-top .price{flex:none}
+.offer-bottom{align-items:flex-start;gap:12px;min-width:0;max-width:100%}
+.offer-bottom>div{
+  flex:1 1 auto;
+  min-width:0;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  word-break:break-word;
+  line-height:1.45;
+}
+.offer-bottom>div>span{display:block;white-space:normal;overflow-wrap:anywhere}
+.offer-bottom .small-primary{flex:0 0 auto;align-self:flex-end}
+.payment-methods-field{display:flex;flex-direction:column;gap:10px;margin:14px 0;color:#aebbc9;font-size:13px}
+.payment-methods-list{display:flex;flex-direction:column;gap:7px;width:100%;max-width:100%;min-width:0;overflow-x:hidden}
+.payment-methods-list label{
+  display:flex;align-items:center;gap:11px;width:100%;min-width:0;box-sizing:border-box;
+  padding:12px 13px;border:1px solid #293847;border-radius:12px;background:#0a141f;
+  color:#e7edf4;overflow-wrap:anywhere;
+}
+.payment-methods-list label span{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.payment-methods-list input{width:18px;height:18px;flex:0 0 18px;accent-color:#18b8ed}
+html,body,#root,.app-shell,.mobile-stage,.screen{max-width:100%;overflow-x:hidden}
+@media(max-width:620px){
+  .offer{height:auto;min-height:112px;padding:12px;overflow:visible}
+  .offer-top{height:auto;min-height:33px}
+  .offer-bottom{margin-top:11px;gap:10px}
+  .offer-bottom>div{font-size:10px;line-height:1.5}
+  .offer-bottom .small-primary{height:34px;padding:0 12px;font-size:11px}
+  .payment-methods-list{gap:8px}
+  .payment-methods-list label{min-height:46px;padding:12px 14px}
+}
