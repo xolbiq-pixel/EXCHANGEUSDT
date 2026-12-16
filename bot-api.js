@@ -1164,7 +1164,7 @@ async function route(req, res) {
       if(!TEST_MODE) return send(res,404,{ok:false,code:'TEST_MODE_ONLY'});
       if(LEDGER_MODE) return send(res,409,{ok:false,code:'LEGACY_WALLET_DISABLED'});
       const b=await readBody(req), amount=safeNumber(b.amount)
-      if(amount>1000) return send(res,400,{ok:false,code:'TEST_CREDIT_LIMIT',message:'Максимум 1000 тестовых USDT за операцию'})
+      if(amount>50000) return send(res,400,{ok:false,code:'TEST_CREDIT_LIMIT',message:'Максимум 50 000 тестовых USDT за одно пополнение'})
       const client=await pool.connect()
       try {
         await client.query('BEGIN')
@@ -1706,7 +1706,7 @@ async function route(req, res) {
         return send(res,200,{ok:true,offer:updated.rows[0]})
       } catch(error) {
         await client.query('ROLLBACK')
-        if (error.message === 'INSUFFICIENT_OFFER_BALANCE') return send(res,409,{ok:false,code:error.message,message:'Объём объявления превышает доступный баланс USDT с учётом других активных объявлений.',available_balance:error.availableBalance,already_advertised:error.alreadyAdvertised,max_offer:error.maxOffer})
+        if (error.message === 'INSUFFICIENT_OFFER_BALANCE') return send(res,409,{ok:false,code:error.message,message:'Недостаточно USDT для такого объёма. Баланс: '+Number(error.availableBalance||0).toLocaleString('ru-RU')+' USDT; уже размещено в активных объявлениях: '+Number(error.alreadyAdvertised||0).toLocaleString('ru-RU')+' USDT; сейчас можно указать максимум '+Number(error.maxOffer||0).toLocaleString('ru-RU')+' USDT.',available_balance:error.availableBalance,already_advertised:error.alreadyAdvertised,max_offer:error.maxOffer})
         throw error
       } finally { client.release() }
     }
