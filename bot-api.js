@@ -1524,6 +1524,18 @@ async function route(req, res) {
         referred_turnover_rub:Number(stats.referred_turnover_rub||0),verified_maker:!!user.verified_maker_override,community_badge:active>=25,goal:25,people:people.rows,
         code:user.referral_code||('ZVX'+user.id.slice(-6)),referral_url:await (async()=>{try{if(!telegramBotUsernameCache){const bot=await telegram('getMe');telegramBotUsernameCache=bot.username||null}return telegramBotUsernameCache?'https://t.me/'+telegramBotUsernameCache+'?start='+(user.referral_code||('ZVX'+user.id.slice(-6))):null}catch(error){console.warn('REFERRAL_LINK_BUILD_FAILED',error.message);return null}})()})
     }
+    if (req.method === 'GET' && req.url === '/api/admin/analytics') {
+      if (user.id !== OWNER_ID) return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
+      const [users,offers,orders,turnover,fees,activity] = await Promise.all([
+        pool.query("SELECT COUNT(*)::int AS total,COUNT(*) FILTER (WHERE created_at>=now()-interval '7 days')::int AS new_7d FROM ex24_users"),
+        pool.query("SELECT COUNT(*) FILTER (WHERE status='active' AND deleted_at IS NULL)::int AS active,COUNT(*) FILTER (WHERE created_at>=now()-interval '7 days' AND deleted_at IS NULL)::int AS created_7d FROM ex24_offers"),
+        pool.query("SELECT COUNT(*)::int AS total,COUNT(*) FILTER (WHERE status='completed')::int AS completed,COUNT(*) FILTER (WHERE status='disputed')::int AS disputed,COUNT(*) FILTER (WHERE status IN ('created','accepted','paid','disputed'))::int AS open FROM ex24_orders"),
+        pool.query("SELECT COALESCE(SUM(amount*price),0)::numeric(24,2) AS total,COALESCE(SUM(amount*price) FILTER (WHERE COALESCE(completed_at,updated_at,created_at)>=now()-interval '30 days'),0)::numeric(24,2) AS last_30d FROM ex24_orders WHERE status='completed'"),
+        pool.query("SELECT COALESCE(SUM(amount),0)::numeric(24,6) AS total,COALESCE(SUM(amount) FILTER (WHERE created_at>=now()-interval '30 days'),0)::numeric(24,6) AS last_30d FROM ex24_p2p_fees"),
+        pool.query("SELECT COUNT(DISTINCT telegram_id)::int AS active_30d FROM (SELECT buyer_id AS telegram_id FROM ex24_orders WHERE created_at>=now()-interval '30 days' UNION SELECT seller_id FROM ex24_orders WHERE created_at>=now()-interval '30 days' UNION SELECT owner_id FROM ex24_offers WHERE created_at>=now()-interval '30 days') x")
+      ])
+      return send(res,200,{ok:true,users:users.rows[0],offers:offers.rows[0],orders:orders.rows[0],turnover:turnover.rows[0],fees:fees.rows[0],activity:activity.rows[0],generated_at:new Date().toISOString()})
+    }
     if (req.method === 'GET' && req.url === '/api/admin/users') {
       if (user.id !== OWNER_ID) return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
       const result = await pool.query(`
