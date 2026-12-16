@@ -1013,3 +1013,5 @@
 /* All achievement badges use a consistent 14px size throughout ZENVEX. */
 .achievement-badges{gap:2px!important;}
 .achievement-badges svg,.achievement-badges img,.achievement-badges .achievement-badge{width:14px!important;height:14px!important;min-width:14px!important;min-height:14px!important;max-width:14px!important;max-height:14px!important;}
+
+.offer-balance-hint{margin:-2px 0 12px;padding:10px 12px;border:1px solid rgba(75,190,235,.24);border-radius:12px;background:rgba(20,66,95,.28);color:#a9bdce;font-size:12px;line-height:1.45}.offer-balance-hint b{color:#55c9f3;font-weight:700}
