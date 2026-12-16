@@ -1548,11 +1548,12 @@ async function route(req, res) {
       if(!order.rowCount) return send(res,404,{ok:false,code:'APPEAL_NOT_FOUND'})
       return send(res,200,{ok:true,order:order.rows[0],evidence:evidence.rows,messages:messages.rows})
     }
-    if (req.method === 'GET' && req.url === '/api/admin/audit') {
+    if (req.method === 'GET' && req.url.startsWith('/api/admin/audit')) {
       if (user.id !== OWNER_ID) return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
+      const url=new URL(req.url,'http://localhost'),limit=Math.min(100,Math.max(1,Number(url.searchParams.get('limit')||50)))
       const result=await pool.query(`SELECT a.id,a.actor_id,a.action,a.target_id,a.details,a.created_at,u.uid AS actor_uid,u.first_name AS actor_name,u.username AS actor_username
         FROM ex24_audit_log a LEFT JOIN ex24_users u ON u.telegram_id=a.actor_id
-        ORDER BY a.created_at DESC,a.id DESC LIMIT 100`)
+        ORDER BY a.created_at DESC,a.id DESC LIMIT $1`,[limit])
       return send(res,200,{ok:true,events:result.rows})
     }
     if (req.method === 'GET' && req.url === '/api/admin/appeals') {
@@ -1577,12 +1578,6 @@ async function route(req, res) {
         pool.query("SELECT COUNT(DISTINCT telegram_id)::int AS active_30d FROM (SELECT buyer_id AS telegram_id FROM ex24_orders WHERE created_at>=now()-interval '30 days' UNION SELECT seller_id FROM ex24_orders WHERE created_at>=now()-interval '30 days' UNION SELECT owner_id FROM ex24_offers WHERE created_at>=now()-interval '30 days') x")
       ])
       return send(res,200,{ok:true,users:users.rows[0],offers:offers.rows[0],orders:orders.rows[0],turnover:turnover.rows[0],fees:fees.rows[0],activity:activity.rows[0],generated_at:new Date().toISOString()})
-    }
-    if (req.method === 'GET' && req.url.startsWith('/api/admin/audit')) {
-      if (user.id !== OWNER_ID) return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
-      const url=new URL(req.url,'http://localhost'),limit=Math.min(100,Math.max(1,Number(url.searchParams.get('limit')||50)))
-      const result=await pool.query('SELECT a.id,a.actor_id,u.username AS actor_username,a.action,a.target_id,a.details,a.created_at FROM ex24_audit_log a LEFT JOIN ex24_users u ON u.telegram_id=a.actor_id ORDER BY a.id DESC LIMIT $1',[limit])
-      return send(res,200,{ok:true,events:result.rows})
     }
     if (req.method === 'GET' && req.url === '/api/admin/users') {
       if (user.id !== OWNER_ID) return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
