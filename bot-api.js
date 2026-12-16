@@ -1548,6 +1548,13 @@ async function route(req, res) {
       if(!order.rowCount) return send(res,404,{ok:false,code:'APPEAL_NOT_FOUND'})
       return send(res,200,{ok:true,order:order.rows[0],evidence:evidence.rows,messages:messages.rows})
     }
+    if (req.method === 'GET' && req.url === '/api/admin/audit') {
+      if (user.id !== OWNER_ID) return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
+      const result=await pool.query(`SELECT a.id,a.actor_id,a.action,a.target_id,a.details,a.created_at,u.uid AS actor_uid,u.first_name AS actor_name,u.username AS actor_username
+        FROM ex24_audit_log a LEFT JOIN ex24_users u ON u.telegram_id=a.actor_id
+        ORDER BY a.created_at DESC,a.id DESC LIMIT 100`)
+      return send(res,200,{ok:true,events:result.rows})
+    }
     if (req.method === 'GET' && req.url === '/api/admin/appeals') {
       if (user.id !== OWNER_ID) return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
       const result=await pool.query(`SELECT o.id,o.offer_id,o.buyer_id,o.seller_id,o.amount::text,o.price::text,o.status,o.appeal_previous_status,o.appeal_opened_by,o.created_at,o.updated_at,o.completed_at,
