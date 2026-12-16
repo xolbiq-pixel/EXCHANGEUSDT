@@ -18,6 +18,7 @@ const BYBIT_API_SECRET = process.env.BYBIT_API_SECRET || ''
 const BYBIT_API_BASE_URL = (process.env.BYBIT_API_BASE_URL || 'https://api.bybit.eu').replace(/\/$/, '')
 const BYBIT_RECV_WINDOW = '5000'
 let bybitP2PCache = { at: 0, value: null }
+let telegramBotUsernameCache = null
 const OWNER_ID = process.env.EX24_OWNER_TELEGRAM_ID || '8537353519'
 const OWNER_ONLY = process.env.EX24_OWNER_ONLY === 'true'
 const ALLOWED_TELEGRAM_IDS = new Set([OWNER_ID, ...(process.env.EX24_ALLOWED_TELEGRAM_IDS || '').split(',').map(id => id.trim()).filter(Boolean)])
@@ -1477,7 +1478,7 @@ async function route(req, res) {
       const stats = result.rows[0] || {}, active = Number(stats.active || 0)
       return send(res,200,{ok:true,invited:Number(stats.invited||0),published:Number(stats.published||0),active,
         referred_turnover_rub:Number(stats.referred_turnover_rub||0),verified_maker:!!user.verified_maker_override,community_badge:active>=25,goal:25,people:people.rows,
-        code:user.referral_code||('ZVX'+user.id.slice(-6))})
+        code:user.referral_code||('ZVX'+user.id.slice(-6)),referral_url:await (async()=>{try{if(!telegramBotUsernameCache){const bot=await telegram('getMe');telegramBotUsernameCache=bot.username||null}return telegramBotUsernameCache?'https://t.me/'+telegramBotUsernameCache+'?start='+(user.referral_code||('ZVX'+user.id.slice(-6))):null}catch(error){console.warn('REFERRAL_LINK_BUILD_FAILED',error.message);return null}})()})
     }
     if (req.method === 'GET' && req.url === '/api/admin/users') {
       if (user.id !== OWNER_ID) return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
