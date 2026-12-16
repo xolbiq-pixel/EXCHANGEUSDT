@@ -1249,3 +1249,14 @@
 .transfer-recipient-name{margin:0 0 9px}
 .transfer-save-actions{display:flex;gap:9px}
 .transfer-save-actions button{flex:1;min-height:44px}
+
+
+/* Match the address-book button to the UID input and keep it compact. */
+.transfer-uid-row{grid-template-columns:minmax(0,1fr) 54px;gap:10px;align-items:end}
+.transfer-book-trigger{width:54px;height:54px;min-width:54px;max-width:54px;min-height:54px;max-height:54px;padding:0;border-radius:16px;align-self:end}
+.transfer-book-trigger svg{width:22px;height:22px}
+@media(max-width:620px){
+  .functional-modal-backdrop:has(.functional-modal input:focus){align-items:flex-start;overflow-y:auto;padding-top:calc(env(safe-area-inset-top,0px) + 10px);padding-bottom:12px}
+  .functional-modal-backdrop:has(.functional-modal input:focus) .functional-modal{max-height:52dvh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+  .functional-modal-backdrop:has(.functional-modal input:focus) .functional-modal::-webkit-scrollbar{display:none}
+}
