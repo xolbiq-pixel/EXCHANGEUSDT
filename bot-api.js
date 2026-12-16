@@ -1918,7 +1918,9 @@ async function route(req, res) {
       const found = await pool.query('SELECT id,buyer_id,seller_id,status FROM ex24_orders WHERE id=$1',[orderEvidenceMatch[1]])
       if (!found.rowCount) return send(res,404,{ok:false,code:'ORDER_NOT_FOUND'})
       const order=found.rows[0]
-      if (![order.buyer_id,order.seller_id].includes(user.id) && user.id!==OWNER_ID) return send(res,403,{ok:false,code:'NOT_ORDER_PARTICIPANT'})
+      const isOrderParticipant=[order.buyer_id,order.seller_id].includes(user.id)
+      if(!isOrderParticipant && user.id!==OWNER_ID) return send(res,403,{ok:false,code:'NOT_ORDER_PARTICIPANT'})
+      if(req.method==='POST' && !isOrderParticipant) return send(res,403,{ok:false,code:'NOT_ORDER_PARTICIPANT',message:'Добавлять доказательства могут только участники ордера.'})
       if(req.method==='GET'){
         const items=await pool.query('SELECT e.id,e.sender_id,u.username AS sender_username,e.description,e.evidence_url,e.created_at FROM ex24_order_evidence e JOIN ex24_users u ON u.telegram_id=e.sender_id WHERE e.order_id=$1 ORDER BY e.id ASC LIMIT 100',[order.id])
         return send(res,200,{ok:true,evidence:items.rows})
