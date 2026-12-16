@@ -1698,12 +1698,12 @@ async function route(req, res) {
       const client = await pool.connect()
       try {
         await client.query('BEGIN')
-        const current = await client.query("SELECT id FROM ex24_offers WHERE id=$1 AND owner_id=$2 AND deleted_at IS NULL AND status<>'closed' FOR UPDATE",[offerUpdateMatch[1],user.id])
+        const current = await client.query("SELECT id FROM ex24_offers WHERE id=$1 AND owner_id=$2 AND deleted_at IS NULL FOR UPDATE",[offerUpdateMatch[1],user.id])
         if (!current.rowCount) { await client.query('ROLLBACK'); return send(res,404,{ok:false,code:'OFFER_NOT_FOUND_OR_NOT_EDITABLE'}) }
         if (side === 'sell') await assertSellOfferCapacity(client,user.id,available,offerUpdateMatch[1])
         const methods = Array.isArray(b.payment_methods) ? b.payment_methods.filter(x => typeof x === 'string').slice(0,8) : []
         const updated = await client.query(
-          "UPDATE ex24_offers SET side=$1,price=$2,min_amount=$3,max_amount=$4,available_amount=$5,payment_methods=$6,terms=$7,updated_at=now() WHERE id=$8 AND owner_id=$9 AND deleted_at IS NULL AND status<>'closed' RETURNING *",
+          "UPDATE ex24_offers SET side=$1,price=$2,min_amount=$3,max_amount=$4,available_amount=$5,payment_methods=$6,terms=$7,updated_at=now() WHERE id=$8 AND owner_id=$9 AND deleted_at IS NULL RETURNING *",
           [side,price,min,max,available,methods,String(b.terms||'').slice(0,1000),offerUpdateMatch[1],user.id]
         )
         await client.query('INSERT INTO ex24_audit_log (actor_id,action,target_id,details) VALUES ($1,$2,$3,$4)',[user.id,'offer_updated',offerUpdateMatch[1],JSON.stringify({side,price,min,max,available})])
