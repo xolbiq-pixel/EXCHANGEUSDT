@@ -1752,6 +1752,10 @@ async function route(req, res) {
       const client = await pool.connect()
       try {
         await client.query('BEGIN')
+        // Per-user transaction lock prevents concurrent requests bypassing the 2+2 offer cap.
+        await client.query('SELECT pg_advisory_xact_lock(hashtext($1))',[String(user.id)])
+        const sideCount=await client.query("SELECT COUNT(*)::int AS count FROM ex24_offers WHERE owner_id=$1 AND side=$2 AND status IN ('active','paused') AND deleted_at IS NULL",[user.id,side])
+        if(Number(sideCount.rows[0]?.count||0)>=2){await client.query('ROLLBACK');return send(res,409,{ok:false,code:'OFFER_SIDE_LIMIT_REACHED',side,limit:2,message:side==='buy'?'Можно иметь не более двух активных или приостановленных объявлений на покупку.':'Можно иметь не более двух активных или приостановленных объявлений на продажу.'})}
         if (side === 'sell') await assertSellOfferCapacity(client,user.id,available)
         const methods = Array.isArray(b.payment_methods) ? b.payment_methods.filter(x => typeof x === 'string').slice(0,8) : []
         const result = await client.query(
