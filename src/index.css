@@ -1115,3 +1115,20 @@
   .p2p-screen .offer-bottom{grid-template-columns:minmax(0,1fr)}
   .p2p-screen .offer-bottom .small-primary{justify-self:stretch;width:100%}
 }
+
+
+/* Internal transfer recipient address book */
+.transfer-address-book{margin:14px 0;padding:12px;background:#0b1621;border:1px solid #293847;border-radius:14px}
+.transfer-address-book-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;color:#eef4fa;font-size:14px}
+.transfer-address-book-head span,.transfer-book-empty{color:#8fa1b2;font-size:12px}
+.transfer-contact{display:flex;align-items:center;gap:6px;padding:8px 0;border-top:1px solid rgba(150,180,205,.12)}
+.transfer-contact-select{display:flex;align-items:center;gap:10px;flex:1;min-width:0;text-align:left;background:transparent;border:0;color:#eef4fa;padding:2px}
+.transfer-contact-select>span:nth-child(2){display:flex;flex-direction:column;gap:3px;min-width:0}
+.transfer-contact-select b{font-size:13px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.transfer-contact-select small{font-size:11px;color:#91a2b3}
+.transfer-contact-avatar{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:50%;background:#17334a;color:#54c9f3;font-weight:700}
+.transfer-contact-use{margin-left:auto;color:#35b9ec;font-size:11px;white-space:nowrap}
+.transfer-contact-delete{display:grid;place-items:center;width:32px;height:32px;flex:0 0 32px;border:0;border-radius:9px;background:rgba(255,255,255,.06);color:#9eafbf}
+.transfer-contact.selected{background:rgba(36,177,226,.08);border-radius:9px;padding-left:6px;padding-right:4px}
+.transfer-recipient-name{margin-top:8px}
+.transfer-save-contact{display:flex;align-items:center;justify-content:center;gap:7px;margin:2px 0 10px!important}
