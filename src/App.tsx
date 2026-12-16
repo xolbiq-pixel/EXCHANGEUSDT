@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Bell, Menu, Search, Copy, BookOpen, ChevronDown, ChevronLeft, ChevronRight, Eye, EyeOff, ArrowDownToLine, ArrowUpFromLine, ArrowDownUp, Wallet, Home, UserRound, ShieldCheck, Headphones, Layers3, CreditCard, Star, ClipboardList, Coins, X, Send, Plus, Pencil, AlertCircle, Zap, Link2, Shield, Gem } from 'lucide-react'
 import { api, apiPost, authenticate } from './api'
 
@@ -26,7 +27,7 @@ function AchievementBadges({community,elite,onInfo}:{community?:boolean;elite?:b
 function RoleBadge({role,onClick}:{role?:string;onClick:()=>void}){const labels:Row={superadmin:'Владелец',admin:'Администратор',operator:'Оператор'};const label=labels[role||''];return label?<button type="button" className={'role-badge role-'+role} onClick={onClick}>{label}</button>:null}
 function Status(){return <div className="status"><b>18:42</b><span className="status-icons"><i className="signal"/><i className="wifi"/><i className="battery"/></span></div>}
 function Nav({active,change}:{active:Screen;change?:(s:Screen)=>void}){return <div className="bottom-nav">{nav.map(({id,label,icon:I})=><button key={id} className={active===id?'active':''} onClick={()=>change?.(id)}><I size={17}/><span>{label}</span></button>)}</div>}
-function Modal({title,close,children}:{title:string;close:()=>void;children:any}){return <div className="functional-modal-backdrop" onClick={close}><section className="functional-modal" onClick={e=>e.stopPropagation()}><header><b>{title}</b><button onClick={close}><X size={20}/></button></header>{children}</section></div>}
+function Modal({title,close,children}:{title:string;close:()=>void;children:any}){return createPortal(<div className="functional-modal-backdrop" onClick={close}><section className="functional-modal" onClick={e=>e.stopPropagation()}><header><b>{title}</b><button type="button" onClick={close}><X size={20}/></button></header>{children}</section></div>,document.body)}
 function Field({label,value,set,placeholder}:{label:string;value:string;set:(s:string)=>void;placeholder?:string}){return <label className="functional-field"><span>{label}</span><input type="text" inputMode="decimal" autoComplete="off" spellCheck={false} value={value} onChange={e=>set(e.target.value.replace(/[^0-9.,]/g,""))} placeholder={placeholder||"Например, 100.4050"}/></label>}
 function TurnoverCard({data,days,onDaysChange}:{data:Row|null;days:number;onDaysChange:(days:number)=>void}){
  const points:Row[]=data?.points||[], values=points.map(p=>Number(p.turnover_usdt||0)), max=Math.max(0,...values), total=values.reduce((a,b)=>a+b,0)
