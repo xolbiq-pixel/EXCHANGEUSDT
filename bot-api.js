@@ -1194,7 +1194,7 @@ async function route(req, res) {
       );
       return send(res,200,{ok:true,recipient:saved.rows[0]});
     }
-    const recipientDeleteMatch=req.url.match(/^\\/api\\/wallet\\/recipients\\/(\\d+)$/);
+    const recipientDeleteMatch=req.url.match(/^\/api\/wallet\/recipients\/(\d+)$/);
     if(req.method==='DELETE'&&recipientDeleteMatch){
       const removed=await pool.query('DELETE FROM ex24_wallet_recipients WHERE owner_telegram_id=$1 AND recipient_uid=$2 RETURNING recipient_uid',[user.id,Number(recipientDeleteMatch[1])]);
       if(!removed.rowCount)return send(res,404,{ok:false,code:'RECIPIENT_NOT_FOUND'});
