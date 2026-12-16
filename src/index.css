@@ -1230,3 +1230,22 @@
 
 /* Keep maker rating, completed deals and completion rate on one compact line. */
 .p2p-screen .offer-top .seller-copy small{white-space:nowrap!important;flex-wrap:nowrap!important;display:flex;align-items:center;gap:5px;font-size:clamp(10px,2.7vw,12px);line-height:1.25;min-width:0}
+
+
+/* Compact transfer recipient controls: UID field with a separate address-book trigger. */
+.transfer-uid-row{display:grid;grid-template-columns:minmax(0,1fr) 54px;gap:10px;align-items:end;position:relative}
+.transfer-uid-row .functional-field{min-width:0;margin:0}
+.transfer-book-trigger{height:54px;width:54px;display:grid;place-items:center;border:1px solid rgba(112,164,201,.34);border-radius:16px;background:rgba(9,22,37,.9);color:#c8d8e8;flex:none}
+.transfer-book-trigger.active{border-color:#20b9ed;color:#31c7f5;background:rgba(16,123,170,.16)}
+.transfer-book-popover{margin-top:9px;padding:12px;border:1px solid rgba(112,164,201,.28);border-radius:15px;background:#0b1724;display:flex;flex-direction:column;gap:8px;max-height:190px;overflow:auto}
+.transfer-book-popover-head{display:flex;justify-content:space-between;align-items:center;color:#e5edf6}
+.transfer-book-popover-head span,.transfer-book-popover>small{color:#91a4b8}
+.transfer-book-option{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px;border-radius:10px;background:rgba(255,255,255,.035)}
+.transfer-book-option>button:first-child{display:flex;flex:1;min-width:0;flex-direction:column;align-items:flex-start;gap:3px;border:0;background:transparent;color:#e8f0fa;text-align:left}
+.transfer-book-option small{color:#93a7ba}
+.transfer-save-area{margin:8px 0 14px}
+.transfer-add-book-link{display:inline-flex;align-items:center;gap:7px;padding:4px 0;border:0;background:transparent;color:#39c6f3;font-weight:650}
+.transfer-add-book-link:disabled{opacity:.4}
+.transfer-recipient-name{margin:0 0 9px}
+.transfer-save-actions{display:flex;gap:9px}
+.transfer-save-actions button{flex:1;min-height:44px}
