@@ -1260,3 +1260,16 @@
   .functional-modal-backdrop:has(.functional-modal input:focus) .functional-modal{max-height:52dvh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
   .functional-modal-backdrop:has(.functional-modal input:focus) .functional-modal::-webkit-scrollbar{display:none}
 }
+
+
+/* Stable iOS Telegram modal: render at document root, not inside the scrolling app screen. */
+.functional-modal-backdrop{position:fixed!important;inset:0!important;width:100vw;height:100dvh;min-height:100%;z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;padding:12px 12px max(12px,env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain}
+.functional-modal{width:min(100%,520px);max-height:calc(100dvh - 24px - env(safe-area-inset-top));overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;flex:0 1 auto}
+.transfer-uid-row{grid-template-columns:minmax(0,1fr) 46px!important;gap:10px!important;align-items:end!important}
+.transfer-uid-row .functional-field input{height:46px;min-height:46px;padding:0 13px}
+.transfer-book-trigger{box-sizing:border-box!important;display:grid!important;place-items:center!important;width:46px!important;height:46px!important;min-width:46px!important;max-width:46px!important;min-height:46px!important;max-height:46px!important;flex:0 0 46px!important;align-self:end!important;padding:0!important;border-radius:13px!important;line-height:1!important}
+.transfer-book-trigger svg{width:21px!important;height:21px!important}
+@media(max-width:620px){
+ .functional-modal-backdrop:has(.functional-modal input:focus){align-items:flex-end;overflow-y:auto;padding-top:12px}
+ .functional-modal-backdrop:has(.functional-modal input:focus) .functional-modal{max-height:calc(100dvh - 24px - env(safe-area-inset-top));}
+}
