@@ -1535,6 +1535,17 @@ async function route(req, res) {
         referred_turnover_rub:Number(stats.referred_turnover_rub||0),verified_maker:!!user.verified_maker_override,community_badge:active>=25,goal:25,people:people.rows,
         code:user.referral_code||('ZVX'+user.id.slice(-6)),referral_url:await (async()=>{try{if(!telegramBotUsernameCache){const bot=await telegram('getMe');telegramBotUsernameCache=bot.username||null}return telegramBotUsernameCache?'https://t.me/'+telegramBotUsernameCache+'?start='+(user.referral_code||('ZVX'+user.id.slice(-6))):null}catch(error){console.warn('REFERRAL_LINK_BUILD_FAILED',error.message);return null}})()})
     }
+    if (req.method === 'GET' && req.url === '/api/admin/appeals') {
+      if (user.id !== OWNER_ID) return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
+      const result=await pool.query(`SELECT o.id,o.offer_id,o.buyer_id,o.seller_id,o.amount::text,o.price::text,o.status,o.appeal_previous_status,o.appeal_opened_by,o.created_at,o.updated_at,o.completed_at,
+        b.uid AS buyer_uid,b.first_name AS buyer_name,b.username AS buyer_username,
+        s.uid AS seller_uid,s.first_name AS seller_name,s.username AS seller_username,
+        (SELECT COUNT(*)::int FROM ex24_order_evidence e WHERE e.order_id=o.id) AS evidence_count,
+        (SELECT COUNT(*)::int FROM ex24_order_messages m WHERE m.order_id=o.id) AS message_count
+        FROM ex24_orders o JOIN ex24_users b ON b.telegram_id=o.buyer_id JOIN ex24_users s ON s.telegram_id=o.seller_id
+        WHERE o.status='disputed' ORDER BY o.updated_at ASC LIMIT 100`)
+      return send(res,200,{ok:true,appeals:result.rows})
+    }
     if (req.method === 'GET' && req.url === '/api/admin/analytics') {
       if (user.id !== OWNER_ID) return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
       const [users,offers,orders,turnover,fees,activity] = await Promise.all([
