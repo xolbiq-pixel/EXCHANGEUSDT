@@ -1292,3 +1292,10 @@
 .transfer-uid-row{grid-template-columns:minmax(0,1fr) 46px!important;gap:10px!important}
 .transfer-uid-row .functional-field{min-width:0!important}
 .transfer-book-trigger{width:46px!important;height:46px!important;min-width:46px!important;max-width:46px!important;min-height:46px!important;max-height:46px!important;flex:0 0 46px!important;box-sizing:border-box!important;padding:0!important}
+
+
+/* Keep maker metrics on one line on narrow Telegram mini-app screens. */
+.p2p-screen .offer-top .seller{min-width:0!important;flex:1 1 0!important;max-width:none!important}
+.p2p-screen .offer-top .seller-copy{min-width:0!important;flex:1 1 0!important;width:0}
+.p2p-screen .offer-top .seller-copy small{display:block!important;width:100%;min-width:0!important;max-width:100%;white-space:nowrap!important;overflow:hidden!important;text-overflow:clip!important;flex-wrap:nowrap!important;font-size:clamp(9px,2.55vw,11px)!important;letter-spacing:-.15px;line-height:1.2}
+.p2p-screen .offer-top .seller-copy small svg{width:11px!important;height:11px!important;flex:none!important;vertical-align:-1px}
