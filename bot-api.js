@@ -1535,6 +1535,19 @@ async function route(req, res) {
         referred_turnover_rub:Number(stats.referred_turnover_rub||0),verified_maker:!!user.verified_maker_override,community_badge:active>=25,goal:25,people:people.rows,
         code:user.referral_code||('ZVX'+user.id.slice(-6)),referral_url:await (async()=>{try{if(!telegramBotUsernameCache){const bot=await telegram('getMe');telegramBotUsernameCache=bot.username||null}return telegramBotUsernameCache?'https://t.me/'+telegramBotUsernameCache+'?start='+(user.referral_code||('ZVX'+user.id.slice(-6))):null}catch(error){console.warn('REFERRAL_LINK_BUILD_FAILED',error.message);return null}})()})
     }
+    const adminAppealDetailMatch=req.url.match(/^\/api\/admin\/appeals\/(\d+)$/)
+    if(req.method==='GET'&&adminAppealDetailMatch) {
+      if(user.id!==OWNER_ID) return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
+      const [order,evidence,messages]=await Promise.all([
+        pool.query(`SELECT o.*,b.uid AS buyer_uid,b.first_name AS buyer_name,b.username AS buyer_username,s.uid AS seller_uid,s.first_name AS seller_name,s.username AS seller_username
+          FROM ex24_orders o JOIN ex24_users b ON b.telegram_id=o.buyer_id JOIN ex24_users s ON s.telegram_id=o.seller_id
+          WHERE o.id=$1 AND o.status='disputed'`,[adminAppealDetailMatch[1]]),
+        pool.query('SELECT e.id,e.sender_id,u.uid,u.first_name,u.username,e.description,e.evidence_url,e.created_at FROM ex24_order_evidence e JOIN ex24_users u ON u.telegram_id=e.sender_id WHERE e.order_id=$1 ORDER BY e.id',[adminAppealDetailMatch[1]]),
+        pool.query('SELECT m.id,m.sender_id,u.first_name,u.username,m.message,m.created_at FROM ex24_order_messages m JOIN ex24_users u ON u.telegram_id=m.sender_id WHERE m.order_id=$1 ORDER BY m.id',[adminAppealDetailMatch[1]])
+      ])
+      if(!order.rowCount) return send(res,404,{ok:false,code:'APPEAL_NOT_FOUND'})
+      return send(res,200,{ok:true,order:order.rows[0],evidence:evidence.rows,messages:messages.rows})
+    }
     if (req.method === 'GET' && req.url === '/api/admin/appeals') {
       if (user.id !== OWNER_ID) return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
       const result=await pool.query(`SELECT o.id,o.offer_id,o.buyer_id,o.seller_id,o.amount::text,o.price::text,o.status,o.appeal_previous_status,o.appeal_opened_by,o.created_at,o.updated_at,o.completed_at,
