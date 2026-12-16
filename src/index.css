@@ -1132,3 +1132,23 @@
 .transfer-contact.selected{background:rgba(36,177,226,.08);border-radius:9px;padding-left:6px;padding-right:4px}
 .transfer-recipient-name{margin-top:8px}
 .transfer-save-contact{display:flex;align-items:center;justify-content:center;gap:7px;margin:2px 0 10px!important}
+
+
+/* ZENVEX community drawer */
+.brandbar{justify-content:center}
+.brand-menu-trigger{position:absolute;left:0;top:0;width:30px;height:28px;display:grid;place-items:center;padding:0;border:0;background:transparent;color:#d9e7f2}
+.brand-menu-trigger:active{transform:scale(.94)}
+.community-menu-layer{position:fixed;inset:0;z-index:1000;background:rgba(0,5,14,.68);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);display:flex;justify-content:flex-start;align-items:stretch}
+.community-menu-panel{box-sizing:border-box;width:min(86vw,350px);height:100%;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 22px) 17px calc(env(safe-area-inset-bottom,0px) + 18px);background:linear-gradient(155deg,#10283b 0%,#071522 48%,#040c17 100%);border-right:1px solid rgba(95,190,238,.3);box-shadow:18px 0 55px rgba(0,0,0,.42);color:#edf7ff;animation:zenvex-drawer-in .22s ease-out}
+.community-menu-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:18px;border-bottom:1px solid rgba(155,205,235,.16)}
+.community-menu-head>div{display:grid;gap:4px}.community-menu-head>div>b{font-size:20px;letter-spacing:1.2px}.community-menu-head small{font-size:11px;color:#91a9bc}
+.community-menu-head>button{width:34px;height:34px;display:grid;place-items:center;border:1px solid rgba(160,205,235,.17);border-radius:11px;background:rgba(255,255,255,.05);color:#dceeff}
+.community-menu-links{display:grid;gap:8px;padding:17px 0}
+.community-menu-links>a{display:grid;grid-template-columns:37px minmax(0,1fr) 17px;align-items:center;gap:10px;padding:12px 10px;border:1px solid rgba(94,177,221,.19);border-radius:13px;background:linear-gradient(135deg,rgba(32,69,94,.55),rgba(8,24,39,.7));color:#eaf6ff;text-decoration:none}
+.community-menu-links>a>span:nth-child(2){display:grid;gap:4px;min-width:0}.community-menu-links>a b{font-size:13px}.community-menu-links>a small{font-size:10px;line-height:1.4;color:#9eb4c6}.community-menu-links>a>svg{color:#7ea7c1}
+.community-link-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:rgba(40,173,225,.13);color:#66d1fa;font-size:19px;font-weight:700}
+.community-menu-info{display:grid;gap:7px;padding:14px 12px;border:1px solid rgba(94,177,221,.17);border-radius:13px;background:rgba(7,20,33,.72)}
+.community-menu-info>b{font-size:12px;color:#dff4ff}.community-menu-info p{margin:0 0 7px;font-size:11px;line-height:1.55;color:#9fb3c4}
+.community-menu-close{width:100%;margin-top:13px;padding:11px;border:1px solid rgba(102,193,236,.24);border-radius:11px;background:rgba(43,126,169,.15);color:#cdefff;font-size:12px;font-weight:650}
+@keyframes zenvex-drawer-in{from{transform:translateX(-22px);opacity:.5}to{transform:translateX(0);opacity:1}}
+@media(prefers-reduced-motion:reduce){.community-menu-panel{animation:none}}
