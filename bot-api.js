@@ -147,6 +147,17 @@ CREATE TABLE IF NOT EXISTS ex24_order_messages (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS ex24_order_messages_order_idx ON ex24_order_messages(order_id,id);
+CREATE TABLE IF NOT EXISTS ex24_order_evidence (
+ id BIGSERIAL PRIMARY KEY,
+ order_id BIGINT NOT NULL REFERENCES ex24_orders(id) ON DELETE CASCADE,
+ sender_id TEXT NOT NULL REFERENCES ex24_users(telegram_id),
+ description TEXT NOT NULL CHECK (char_length(description) BETWEEN 3 AND 1500),
+ evidence_url TEXT,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+ CHECK (evidence_url IS NULL OR evidence_url ~ '^https://')
+);
+CREATE INDEX IF NOT EXISTS ex24_order_evidence_order_idx ON ex24_order_evidence(order_id,id);
+
 CREATE TABLE IF NOT EXISTS ex24_support_messages (
   id BIGSERIAL PRIMARY KEY,
   telegram_id TEXT NOT NULL REFERENCES ex24_users(telegram_id),
@@ -1536,6 +1547,12 @@ async function route(req, res) {
       ])
       return send(res,200,{ok:true,users:users.rows[0],offers:offers.rows[0],orders:orders.rows[0],turnover:turnover.rows[0],fees:fees.rows[0],activity:activity.rows[0],generated_at:new Date().toISOString()})
     }
+    if (req.method === 'GET' && req.url.startsWith('/api/admin/audit')) {
+      if (user.id !== OWNER_ID) return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
+      const url=new URL(req.url,'http://localhost'),limit=Math.min(100,Math.max(1,Number(url.searchParams.get('limit')||50)))
+      const result=await pool.query('SELECT a.id,a.actor_id,u.username AS actor_username,a.action,a.target_id,a.details,a.created_at FROM ex24_audit_log a LEFT JOIN ex24_users u ON u.telegram_id=a.actor_id ORDER BY a.id DESC LIMIT $1',[limit])
+      return send(res,200,{ok:true,events:result.rows})
+    }
     if (req.method === 'GET' && req.url === '/api/admin/users') {
       if (user.id !== OWNER_ID) return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
       const result = await pool.query(`
@@ -1869,6 +1886,30 @@ async function route(req, res) {
         }
         return send(res, 201, { ok: true, order: created.rows[0], wallet: sellerWallet?.rows?.[0] ? {available_balance:sellerWallet.rows[0].available_balance,in_orders:sellerWallet.rows[0].in_orders,total_balance:(Number(sellerWallet.rows[0].available_balance)+Number(sellerWallet.rows[0].in_orders)).toFixed(6)} : null, notice: useLedgerEscrow ? 'USDT зарезервированы во внутреннем реестре. Внешние переводы USDT пока не подключены.' : 'Тестовые USDT списаны с доступного баланса продавца и зарезервированы в ордере. RUB переводятся напрямую между участниками; реальные USDT-переводы не подключены.' })
       } catch (error) { await client.query('ROLLBACK'); if(error.message==='LEDGER_INSUFFICIENT_OR_INVALID_BALANCE') return send(res,409,{ok:false,code:'INSUFFICIENT_SELLER_LEDGER_BALANCE',message:'У продавца недостаточно доступных USDT для резерва ордера.'}); throw error } finally { client.release() }
+    }
+    const orderEvidenceMatch = req.url.match(/^\/api\/orders\/(\d+)\/evidence$/)
+    if (orderEvidenceMatch && ['GET','POST'].includes(req.method)) {
+      const found = await pool.query('SELECT id,buyer_id,seller_id,status FROM ex24_orders WHERE id=$1',[orderEvidenceMatch[1]])
+      if (!found.rowCount) return send(res,404,{ok:false,code:'ORDER_NOT_FOUND'})
+      const order=found.rows[0]
+      if (![order.buyer_id,order.seller_id].includes(user.id) && user.id!==OWNER_ID) return send(res,403,{ok:false,code:'NOT_ORDER_PARTICIPANT'})
+      if(req.method==='GET'){
+        const items=await pool.query('SELECT e.id,e.sender_id,u.username AS sender_username,e.description,e.evidence_url,e.created_at FROM ex24_order_evidence e JOIN ex24_users u ON u.telegram_id=e.sender_id WHERE e.order_id=$1 ORDER BY e.id ASC LIMIT 100',[order.id])
+        return send(res,200,{ok:true,evidence:items.rows})
+      }
+      if(order.status!=='disputed') return send(res,409,{ok:false,code:'APPEAL_REQUIRED',message:'Доказательства можно добавлять только во время открытой апелляции.'})
+      const b=await readBody(req),description=String(b.description||'').trim(),evidenceUrl=String(b.url||'').trim()
+      if(description.length<3||description.length>1500) return send(res,400,{ok:false,code:'INVALID_EVIDENCE_DESCRIPTION'})
+      if(evidenceUrl && (!/^https:\/\//i.test(evidenceUrl)||evidenceUrl.length>1500)) return send(res,400,{ok:false,code:'INVALID_EVIDENCE_URL'})
+      const [count,recent]=await Promise.all([
+        pool.query('SELECT COUNT(*)::int AS count FROM ex24_order_evidence WHERE order_id=$1',[order.id]),
+        pool.query("SELECT COUNT(*)::int AS count FROM ex24_order_evidence WHERE sender_id=$1 AND created_at>=now()-interval '10 minutes'",[user.id])
+      ])
+      if(count.rows[0].count>=20) return send(res,429,{ok:false,code:'EVIDENCE_LIMIT_REACHED',message:'Для одного ордера можно добавить не более 20 доказательств.'})
+      if(recent.rows[0].count>=10) return send(res,429,{ok:false,code:'EVIDENCE_RATE_LIMIT',message:'Слишком много вложений. Попробуйте позже.'})
+      const saved=await pool.query('INSERT INTO ex24_order_evidence(order_id,sender_id,description,evidence_url) VALUES($1,$2,$3,$4) RETURNING id,sender_id,description,evidence_url,created_at',[order.id,user.id,description,evidenceUrl||null])
+      await pool.query('INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,$2,$3,$4)',[user.id,'appeal_evidence_added',String(order.id),JSON.stringify({evidence_id:saved.rows[0].id,has_url:!!evidenceUrl})])
+      return send(res,201,{ok:true,evidence:{...saved.rows[0],sender_username:user.username||null}})
     }
     const orderMessagesMatch = req.url.match(/^\/api\/orders\/(\d+)\/messages$/)
     if (orderMessagesMatch && ['GET','POST'].includes(req.method)) {
