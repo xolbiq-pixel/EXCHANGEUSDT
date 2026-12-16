@@ -1025,3 +1025,93 @@
 .role-operator{background:rgba(125,145,165,.07)!important;border-color:rgba(166,180,197,.18)!important;color:#aab8c5!important}
 .status-badge-button{border:0;background:transparent;cursor:pointer;padding:0;line-height:0}
 .status-badge-button:focus-visible{outline:2px solid #35c7f5;outline-offset:3px;border-radius:50%}
+
+
+/* ZENVEX P2P: responsive offer cards with complete text wrapping. */
+.mobile-stage .p2p-screen .offer,
+.p2p-screen .offer{
+  box-sizing:border-box;
+  width:100%;
+  max-width:100%;
+  height:auto;
+  min-height:0;
+  overflow:visible;
+  display:flex;
+  flex-direction:column;
+  gap:9px;
+  padding:12px;
+}
+.p2p-screen .offer-top{width:100%;height:auto;min-height:34px;min-width:0;gap:8px}
+.p2p-screen .offer-top .seller{flex:1 1 auto;min-width:0;max-width:calc(100% - 88px)}
+.p2p-screen .offer-top .seller-copy{min-width:0;flex:1 1 auto}
+.p2p-screen .offer-top .seller-copy>b{display:flex;align-items:center;flex-wrap:wrap;white-space:normal;overflow-wrap:anywhere;gap:3px}
+.p2p-screen .offer-top .seller-copy small{white-space:normal;flex-wrap:wrap}
+.p2p-screen .offer-top .price{flex:0 0 auto;white-space:nowrap;margin-left:auto}
+.p2p-screen .offer-bottom{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:end;
+  gap:10px;
+  width:100%;
+  min-width:0;
+  margin-top:0;
+}
+.p2p-screen .offer-bottom>div{
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+  min-width:0;
+  max-width:100%;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  word-break:normal;
+  line-height:1.4;
+}
+.p2p-screen .offer-bottom>div>span{
+  display:block;
+  min-width:0;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  word-break:break-word;
+}
+.p2p-screen .offer-bottom .small-primary{
+  align-self:end;
+  justify-self:end;
+  flex:0 0 auto;
+  max-width:100%;
+  white-space:normal;
+}
+.payment-method-grid{
+  display:flex !important;
+  flex-direction:column !important;
+  flex-wrap:nowrap !important;
+  width:100%;
+  max-width:100%;
+  max-height:260px;
+  overflow-y:auto !important;
+  overflow-x:hidden !important;
+  overscroll-behavior-x:none;
+  touch-action:pan-y;
+  gap:7px;
+  padding:2px 1px;
+}
+.payment-method-option{
+  display:flex;
+  width:100%;
+  min-width:0;
+  box-sizing:border-box;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+.payment-method-option>span:last-child{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:620px){
+  .mobile-stage .p2p-screen .offer,.p2p-screen .offer{height:auto;min-height:0;padding:13px;gap:10px}
+  .p2p-screen .offer-bottom{grid-template-columns:minmax(0,1fr) auto;gap:8px}
+  .p2p-screen .offer-bottom>div{font-size:11px;gap:5px}
+  .p2p-screen .offer-bottom .small-primary{height:auto;min-height:36px;padding:8px 12px;font-size:12px;line-height:1.2}
+  .payment-method-grid{max-height:300px}
+}
+@media(max-width:360px){
+  .p2p-screen .offer-bottom{grid-template-columns:minmax(0,1fr)}
+  .p2p-screen .offer-bottom .small-primary{justify-self:stretch;width:100%}
+}
