@@ -1729,6 +1729,10 @@ async function route(req, res) {
         if (amount < Number(offer.min_amount) || amount > Number(offer.max_amount) || amount > Number(offer.available_amount)) { await client.query('ROLLBACK'); return send(res, 400, { ok: false, code: 'AMOUNT_OUT_OF_RANGE' }) }
         const buyer = offer.side === 'sell' ? user.id : offer.owner_id
         const seller = offer.side === 'sell' ? offer.owner_id : user.id
+        // Serialize order creation for this buyer/seller pair, then reject a second open deal.
+        await client.query('SELECT pg_advisory_xact_lock(hashtext($1),hashtext($2))',[buyer,seller])
+        const existingPairOrder=await client.query("SELECT id FROM ex24_orders WHERE buyer_id=$1 AND seller_id=$2 AND status IN ('created','accepted','paid','disputed') LIMIT 1",[buyer,seller])
+        if(existingPairOrder.rowCount){await client.query('ROLLBACK');return send(res,409,{ok:false,code:'ACTIVE_ORDER_WITH_SELLER',message:'У вас уже есть открытый ордер с этим продавцом. Завершите или отмените его, прежде чем создавать новый.'})}
         const useLedgerEscrow=LEDGER_MODE;
         let created;
         if(useLedgerEscrow) {
