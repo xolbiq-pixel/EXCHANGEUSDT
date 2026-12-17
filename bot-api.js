@@ -1711,6 +1711,8 @@ async function route(req, res) {
     const appealResumeMatch = req.url.match(/^\/api\/admin\/orders\/(\d+)\/resume$/)
     if (req.method === 'POST' && appealResumeMatch) {
       if (user.id !== OWNER_ID) return send(res,403,{ok:false,code:'SUPERADMIN_REQUIRED'})
+      const resumeBody=await readBody(req), resumeReason=String(resumeBody.reason||'').trim()
+      if(resumeReason.length<10||resumeReason.length>1000)return send(res,400,{ok:false,code:'INVALID_APPEAL_REASON',message:'Укажите причину решения (от 10 до 1000 символов).'})
       const client=await pool.connect()
       try {
         await client.query('BEGIN')
@@ -1722,9 +1724,9 @@ async function route(req, res) {
         if(!postCompletionAppeal&&(order.escrow_status!=='held'||!escrowCoversOrder(order)||!escrowAmountPositive(order))){await client.query('ROLLBACK');return send(res,409,{ok:false,code:'ESCROW_NOT_HELD'})}
         const restoredStatus=postCompletionAppeal?'completed':(['created','accepted','paid'].includes(order.appeal_previous_status)?order.appeal_previous_status:'accepted')
         const updated=await client.query("UPDATE ex24_orders SET status=$2,appeal_previous_status=NULL,appeal_opened_by=NULL,cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1 RETURNING *",[order.id,restoredStatus])
-        const resumeMessage=postCompletionAppeal?'Главный администратор закрыл рассмотрение апелляции по завершённой сделке. Статус завершения и распределение средств сохранены.':'Главный администратор вернул ордер в работу после рассмотрения апелляции. Резерв USDT остаётся замороженным.'
+        const resumeMessage=(postCompletionAppeal?'Главный администратор закрыл рассмотрение апелляции по завершённой сделке. Статус завершения и распределение средств сохранены.':'Главный администратор вернул ордер в работу после рассмотрения апелляции. Резерв USDT остаётся замороженным.')+'\nПричина решения: '+resumeReason
         await client.query('INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)',[order.id,user.id,resumeMessage])
-        await client.query('INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,$2,$3,$4)',[user.id,'appeal_resumed',String(order.id),JSON.stringify({escrow_status:order.escrow_status,escrow_amount:order.escrow_amount})])
+        await client.query('INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,$2,$3,$4)',[user.id,'appeal_resumed',String(order.id),JSON.stringify({reason:resumeReason,escrow_status:order.escrow_status,escrow_amount:order.escrow_amount,restored_status:restoredStatus})])
         await client.query('COMMIT')
         for(const recipientId of [order.buyer_id,order.seller_id]){try{await telegram('sendMessage',{chat_id:recipientId,text:'↩️ Ордер №'+order.id+' возвращён главным администратором в работу. Открой чат сделки для продолжения.',reply_markup:{inline_keyboard:[[{text:'Открыть ордер',web_app:{url:APP_URL+'?order_id='+order.id}}]]}})}catch(error){console.warn('APPEAL_RESUME_NOTIFY_FAILED',recipientId,error.message)}}
         return send(res,200,{ok:true,order:updated.rows[0]})
