@@ -1797,8 +1797,14 @@ async function route(req, res) {
       const client = await pool.connect()
       try {
         await client.query('BEGIN')
-        const current = await client.query("SELECT id FROM ex24_offers WHERE id=$1 AND owner_id=$2 AND deleted_at IS NULL FOR UPDATE",[offerUpdateMatch[1],user.id])
+        const current = await client.query("SELECT id,side,status FROM ex24_offers WHERE id=$1 AND owner_id=$2 AND deleted_at IS NULL FOR UPDATE",[offerUpdateMatch[1],user.id])
         if (!current.rowCount) { await client.query('ROLLBACK'); return send(res,404,{ok:false,code:'OFFER_NOT_FOUND_OR_NOT_EDITABLE'}) }
+        const openOrders = await client.query("SELECT COUNT(*)::int AS count FROM ex24_orders WHERE offer_id=$1 AND status IN ('created','accepted','paid','disputed')",[offerUpdateMatch[1]])
+        if (Number(openOrders.rows[0]?.count||0)>0) { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'OFFER_HAS_ACTIVE_ORDERS',message:'Нельзя менять параметры объявления, пока по нему есть незавершённые ордера. Дождитесь завершения или отмены всех сделок.'}) }
+        if (['active','paused'].includes(current.rows[0].status) && current.rows[0].side !== side) {
+          const sideCount=await client.query("SELECT COUNT(*)::int AS count FROM ex24_offers WHERE owner_id=$1 AND side=$2 AND status IN ('active','paused') AND deleted_at IS NULL AND id<>$3",[user.id,side,offerUpdateMatch[1]])
+          if(Number(sideCount.rows[0]?.count||0)>=2){await client.query('ROLLBACK');return send(res,409,{ok:false,code:'OFFER_SIDE_LIMIT_REACHED',side,limit:2,message:'Можно иметь не более двух активных или приостановленных объявлений на каждую сторону.'})}
+        }
         if (side === 'sell') await assertSellOfferCapacity(client,user.id,available,offerUpdateMatch[1])
         const methods = Array.isArray(b.payment_methods) ? b.payment_methods.filter(x => typeof x === 'string').slice(0,8) : []
         const updated = await client.query(
@@ -1829,8 +1835,9 @@ async function route(req, res) {
       const client = await pool.connect()
       try {
         await client.query('BEGIN')
-        const found = await client.query('SELECT id,side,available_amount FROM ex24_offers WHERE id=$1 AND owner_id=$2 FOR UPDATE',[offerStatusMatch[1],user.id])
-        if (!found.rowCount) { await client.query('ROLLBACK'); return send(res,404,{ok:false,code:'OFFER_NOT_FOUND_OR_NOT_OWNED'}) }
+        const found = await client.query('SELECT id,side,available_amount,min_amount,deleted_at FROM ex24_offers WHERE id=$1 AND owner_id=$2 FOR UPDATE',[offerStatusMatch[1],user.id])
+        if (!found.rowCount || found.rows[0].deleted_at) { await client.query('ROLLBACK'); return send(res,404,{ok:false,code:'OFFER_NOT_FOUND_OR_NOT_OWNED'}) }
+        if (b.status === 'active' && (Number(found.rows[0].available_amount)<=0 || Number(found.rows[0].available_amount)<Number(found.rows[0].min_amount))) { await client.query('ROLLBACK'); return send(res,409,{ok:false,code:'OFFER_BALANCE_BELOW_MINIMUM',message:'Нельзя активировать объявление: доступный объём меньше минимальной суммы сделки.'}) }
         if (b.status === 'active' && found.rows[0].side === 'sell') await assertSellOfferCapacity(client,user.id,String(found.rows[0].available_amount),offerStatusMatch[1])
         const updated = await client.query('UPDATE ex24_offers SET status=$1,auto_closed_by_reserve=FALSE,updated_at=now() WHERE id=$2 AND owner_id=$3 RETURNING *',[b.status,offerStatusMatch[1],user.id])
         await client.query('COMMIT')
