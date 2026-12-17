@@ -108,6 +108,7 @@ ALTER TABLE ex24_users ADD COLUMN IF NOT EXISTS community_badge_override BOOLEAN
 ALTER TABLE ex24_users ADD COLUMN IF NOT EXISTS elite_badge_override BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE ex24_offers ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
 ALTER TABLE ex24_offers ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
+ALTER TABLE ex24_offers ADD COLUMN IF NOT EXISTS auto_closed_by_reserve BOOLEAN NOT NULL DEFAULT FALSE;
 CREATE TABLE IF NOT EXISTS ex24_orders (
   id BIGSERIAL PRIMARY KEY, offer_id BIGINT NOT NULL REFERENCES ex24_offers(id),
   buyer_id TEXT NOT NULL REFERENCES ex24_users(telegram_id),
@@ -1684,7 +1685,7 @@ async function route(req, res) {
             await client.query('INSERT INTO ex24_wallet_accounts(telegram_id) VALUES($1) ON CONFLICT(telegram_id) DO NOTHING',[order.seller_id])
             await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.seller_id,amount])
           }
-          await client.query("UPDATE ex24_offers SET available_amount=available_amount+$1,updated_at=now() WHERE id=$2",[order.amount,order.offer_id])
+          await client.query("UPDATE ex24_offers SET available_amount=available_amount+$1,status=CASE WHEN auto_closed_by_reserve AND deleted_at IS NULL THEN 'active' ELSE status END,auto_closed_by_reserve=FALSE,updated_at=now() WHERE id=$2",[order.amount,order.offer_id])
           message = 'Апелляция рассмотрена главным администратором в пользу продавца. Зарезервированные USDT возвращены в доступный остаток объявления. Его текущий статус сохранён.\nПричина решения: '+reason
         }
         await client.query("UPDATE ex24_orders SET status=$2,escrow_status=CASE WHEN $5 THEN escrow_status ELSE $3 END,fee_amount=CASE WHEN $5 THEN fee_amount ELSE $4 END,appeal_previous_status=NULL,appeal_opened_by=NULL,cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1",[order.id,finalStatus,winner==='buyer'?'released':'refunded',fee,postCompletionAppeal])
@@ -1801,7 +1802,7 @@ async function route(req, res) {
         if (side === 'sell') await assertSellOfferCapacity(client,user.id,available,offerUpdateMatch[1])
         const methods = Array.isArray(b.payment_methods) ? b.payment_methods.filter(x => typeof x === 'string').slice(0,8) : []
         const updated = await client.query(
-          "UPDATE ex24_offers SET side=$1,price=$2,min_amount=$3,max_amount=$4,available_amount=$5,payment_methods=$6,terms=$7,updated_at=now() WHERE id=$8 AND owner_id=$9 AND deleted_at IS NULL RETURNING *",
+          "UPDATE ex24_offers SET side=$1,price=$2,min_amount=$3,max_amount=$4,available_amount=$5,payment_methods=$6,terms=$7,auto_closed_by_reserve=FALSE,updated_at=now() WHERE id=$8 AND owner_id=$9 AND deleted_at IS NULL RETURNING *",
           [side,price,min,max,available,methods,String(b.terms||'').slice(0,1000),offerUpdateMatch[1],user.id]
         )
         await client.query('INSERT INTO ex24_audit_log (actor_id,action,target_id,details) VALUES ($1,$2,$3,$4)',[user.id,'offer_updated',offerUpdateMatch[1],JSON.stringify({side,price,min,max,available})])
@@ -1815,7 +1816,7 @@ async function route(req, res) {
     }
     const offerDeleteMatch = req.url.match(/^\/api\/offers\/(\d+)$/)
     if (req.method === 'DELETE' && offerDeleteMatch) {
-      const removed = await pool.query("UPDATE ex24_offers SET status='closed',deleted_at=now() WHERE id=$1 AND owner_id=$2 AND deleted_at IS NULL RETURNING id",[offerDeleteMatch[1],user.id])
+      const removed = await pool.query("UPDATE ex24_offers SET status='closed',auto_closed_by_reserve=FALSE,deleted_at=now() WHERE id=$1 AND owner_id=$2 AND deleted_at IS NULL RETURNING id",[offerDeleteMatch[1],user.id])
       if (!removed.rows.length) return send(res,404,{ok:false,code:'OFFER_NOT_FOUND_OR_NOT_OWNED'})
       await pool.query('INSERT INTO ex24_audit_log (actor_id,action,target_id,details) VALUES ($1,$2,$3,$4)',[user.id,'offer_deleted',offerDeleteMatch[1],JSON.stringify({soft_delete:true})])
       return send(res,200,{ok:true,deleted:true})
@@ -1831,7 +1832,7 @@ async function route(req, res) {
         const found = await client.query('SELECT id,side,available_amount FROM ex24_offers WHERE id=$1 AND owner_id=$2 FOR UPDATE',[offerStatusMatch[1],user.id])
         if (!found.rowCount) { await client.query('ROLLBACK'); return send(res,404,{ok:false,code:'OFFER_NOT_FOUND_OR_NOT_OWNED'}) }
         if (b.status === 'active' && found.rows[0].side === 'sell') await assertSellOfferCapacity(client,user.id,String(found.rows[0].available_amount),offerStatusMatch[1])
-        const updated = await client.query('UPDATE ex24_offers SET status=$1,updated_at=now() WHERE id=$2 AND owner_id=$3 RETURNING *',[b.status,offerStatusMatch[1],user.id])
+        const updated = await client.query('UPDATE ex24_offers SET status=$1,auto_closed_by_reserve=FALSE,updated_at=now() WHERE id=$2 AND owner_id=$3 RETURNING *',[b.status,offerStatusMatch[1],user.id])
         await client.query('COMMIT')
         return send(res,200,{ok:true,offer:updated.rows[0]})
       } catch(error) {
@@ -1902,7 +1903,7 @@ async function route(req, res) {
           if(!reserved.rowCount){await client.query('ROLLBACK');return send(res,409,{ok:false,code:'INSUFFICIENT_SELLER_BALANCE',message:'У продавца недостаточно USDT на тестовом балансе для резерва ордера.'})}
           created=await client.query("INSERT INTO ex24_orders (offer_id,buyer_id,seller_id,amount,price,status,expires_at,fee_rate,escrow_amount,escrow_status,escrow_provider) VALUES ($1,$2,$3,$4,$5,'accepted',now()+interval '45 minutes',CASE WHEN $2=$6 OR $3=$6 THEN 0 ELSE 0.002 END,$4,'held','legacy_test') RETURNING *",[offerId,buyer,seller,amount,offer.price,OWNER_ID]);
         }
-        await client.query("UPDATE ex24_offers SET available_amount=available_amount-$1, status=CASE WHEN available_amount-$1=0 THEN 'closed' ELSE status END WHERE id=$2", [amount,offerId])
+        await client.query("UPDATE ex24_offers SET available_amount=available_amount-$1, status=CASE WHEN available_amount-$1=0 THEN 'closed' ELSE status END, auto_closed_by_reserve=CASE WHEN available_amount-$1=0 THEN TRUE ELSE auto_closed_by_reserve END WHERE id=$2", [amount,offerId])
         await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[created.rows[0].id,user.id,useLedgerEscrow?'Ордер автоматически открыт. USDT зарезервированы в защищённом внутреннем реестре до завершения или отмены сделки.':'Ордер автоматически открыт. USDT списаны с доступного тестового баланса и зарезервированы до завершения или отмены ордера.'])
         const sellerWallet = seller===user.id ? (useLedgerEscrow ? await client.query('SELECT available::text AS available_balance,held::text AS in_orders FROM ex24_ledger_accounts WHERE telegram_id=$1',[seller]) : await client.query(`SELECT w.test_balance::text AS available_balance,COALESCE((SELECT SUM(escrow_amount) FROM ex24_orders WHERE seller_id=$1 AND escrow_status='held' AND escrow_provider='legacy_test'),0)::text AS in_orders FROM ex24_wallet_accounts w WHERE w.telegram_id=$1`,[seller])) : null
         const orderId=created.rows[0].id
@@ -2010,7 +2011,7 @@ async function route(req, res) {
               await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.seller_id,order.escrow_amount])
             }
           }
-          await client.query("UPDATE ex24_offers SET available_amount=available_amount+$1,updated_at=now() WHERE id=$2",[order.amount,order.offer_id])
+          await client.query("UPDATE ex24_offers SET available_amount=available_amount+$1,status=CASE WHEN auto_closed_by_reserve AND deleted_at IS NULL THEN 'active' ELSE status END,auto_closed_by_reserve=FALSE,updated_at=now() WHERE id=$2",[order.amount,order.offer_id])
           await client.query("UPDATE ex24_orders SET escrow_status=CASE WHEN escrow_status='held' THEN 'refunded' ELSE escrow_status END WHERE id=$1",[order.id])
           updated = await client.query("UPDATE ex24_orders SET status='cancelled',cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1 RETURNING *",[order.id])
           await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[order.id,user.id,'Ордер отменён участником до отметки об оплате.'])
@@ -2029,7 +2030,7 @@ async function route(req, res) {
               await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.seller_id,order.escrow_amount])
             }
           }
-          await client.query("UPDATE ex24_offers SET available_amount=available_amount+$1,updated_at=now() WHERE id=$2",[order.amount,order.offer_id])
+          await client.query("UPDATE ex24_offers SET available_amount=available_amount+$1,status=CASE WHEN auto_closed_by_reserve AND deleted_at IS NULL THEN 'active' ELSE status END,auto_closed_by_reserve=FALSE,updated_at=now() WHERE id=$2",[order.amount,order.offer_id])
           await client.query("UPDATE ex24_orders SET escrow_status=CASE WHEN escrow_status='held' THEN 'refunded' ELSE escrow_status END WHERE id=$1",[order.id])
           updated = await client.query("UPDATE ex24_orders SET status='cancelled',cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1 RETURNING *",[order.id])
           await client.query("INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)",[order.id,user.id,'Запрос отмены подтверждён. Ордер отменён, резерв возвращён в объявление.'])
@@ -2276,7 +2277,7 @@ async function expireP2POrders() {
           await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.seller_id,order.escrow_amount])
         }
       }
-      await client.query("UPDATE ex24_offers SET available_amount=available_amount+$1,updated_at=now() WHERE id=$2",[order.amount,order.offer_id])
+      await client.query("UPDATE ex24_offers SET available_amount=available_amount+$1,status=CASE WHEN auto_closed_by_reserve AND deleted_at IS NULL THEN 'active' ELSE status END,auto_closed_by_reserve=FALSE,updated_at=now() WHERE id=$2",[order.amount,order.offer_id])
       const cancelRequestExpired = order.status==='accepted' && order.cancel_request_expires_at && new Date(order.cancel_request_expires_at).getTime() <= Date.now()
       await client.query("UPDATE ex24_orders SET status='cancelled',escrow_status=CASE WHEN escrow_status='held' THEN 'refunded' ELSE escrow_status END,cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1",[order.id])
       const expiryMessage = cancelRequestExpired ? 'Срок ответа на запрос отмены истёк. Ордер автоматически отменён через 24 часа.' : (order.escrow_provider==='ledger_v1' ? 'Время оплаты истекло. Ордер автоматически отменён, резерв USDT возвращён во внутренний реестр продавца.' : 'Время оплаты истекло. Ордер автоматически отменён, резерв тестовых USDT возвращён продавцу.')
