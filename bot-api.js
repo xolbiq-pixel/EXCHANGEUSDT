@@ -1640,8 +1640,9 @@ async function route(req, res) {
     const appealResolveMatch = req.url.match(/^\/api\/admin\/orders\/(\d+)\/resolve$/)
     if (req.method === 'POST' && appealResolveMatch) {
       if (user.id !== OWNER_ID) return send(res,403,{ok:false,code:'SUPERADMIN_REQUIRED'})
-      const b = await readBody(req), winner = String(b.winner||'')
+      const b = await readBody(req), winner = String(b.winner||''), reason = String(b.reason||'').trim()
       if (!['buyer','seller'].includes(winner)) return send(res,400,{ok:false,code:'INVALID_APPEAL_WINNER'})
+      if (reason.length < 10 || reason.length > 1000) return send(res,400,{ok:false,code:'INVALID_APPEAL_REASON',message:'Укажите причину решения (от 10 до 1000 символов).'})
       const client = await pool.connect()
       let recipients = []
       try {
@@ -1658,7 +1659,7 @@ async function route(req, res) {
         const amount = order.escrow_provider === 'ledger_v1' ? String(order.escrow_amount) : Number(order.escrow_amount)
         let fee = 0, finalStatus = postCompletionAppeal?'completed':'cancelled', message = ''
         if(postCompletionAppeal) {
-          message='Апелляция по уже завершённой сделке рассмотрена главным администратором в пользу '+(winner==='buyer'?'покупателя':'продавца')+'. Средства были распределены при завершении сделки и автоматически не перемещались повторно; решение и материалы сохранены в истории ордера.'
+          message='Апелляция по уже завершённой сделке рассмотрена главным администратором в пользу '+(winner==='buyer'?'покупателя':'продавца')+'. Средства были распределены при завершении сделки и автоматически не перемещались повторно; решение и материалы сохранены в истории ордера.\nПричина решения: '+reason
         } else if (winner === 'buyer') {
           if(order.escrow_provider==='ledger_v1') {
             fee=await settleLedgerP2POrder(client,order);
@@ -1676,7 +1677,7 @@ async function route(req, res) {
   
           }
           finalStatus = 'completed'
-          message = 'Апелляция рассмотрена главным администратором в пользу покупателя. Зарезервированные USDT перечислены покупателю за вычетом комиссии биржи.'
+          message = 'Апелляция рассмотрена главным администратором в пользу покупателя. Зарезервированные USDT перечислены покупателю за вычетом комиссии биржи.\nПричина решения: '+reason
         } else {
           if(order.escrow_provider==='ledger_v1') await refundLedgerP2POrder(client,order);
           else {
@@ -1684,11 +1685,11 @@ async function route(req, res) {
             await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.seller_id,amount])
           }
           await client.query("UPDATE ex24_offers SET available_amount=available_amount+$1,status=CASE WHEN deleted_at IS NULL THEN 'active' ELSE status END,updated_at=now() WHERE id=$2",[order.amount,order.offer_id])
-          message = 'Апелляция рассмотрена главным администратором в пользу продавца. Зарезервированные USDT возвращены продавцу, объявление восстановлено.'
+          message = 'Апелляция рассмотрена главным администратором в пользу продавца. Зарезервированные USDT возвращены продавцу, объявление восстановлено.\nПричина решения: '+reason
         }
         await client.query("UPDATE ex24_orders SET status=$2,escrow_status=CASE WHEN $5 THEN escrow_status ELSE $3 END,fee_amount=CASE WHEN $5 THEN fee_amount ELSE $4 END,appeal_previous_status=NULL,appeal_opened_by=NULL,cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1",[order.id,finalStatus,winner==='buyer'?'released':'refunded',fee,postCompletionAppeal])
         await client.query('INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)',[order.id,user.id,message])
-        await client.query('INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,$2,$3,$4)',[user.id,'appeal_resolved',String(order.id),JSON.stringify({winner,amount,fee,status:finalStatus,buyer_id:order.buyer_id,seller_id:order.seller_id})])
+        await client.query('INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,$2,$3,$4)',[user.id,'appeal_resolved',String(order.id),JSON.stringify({winner,reason,amount,fee,status:finalStatus,buyer_id:order.buyer_id,seller_id:order.seller_id})])
         await client.query('COMMIT')
         recipients = postCompletionAppeal ? [
           {id:order.buyer_id,text:'Апелляция по завершённому ордеру №'+order.id+' рассмотрена в пользу '+(winner==='buyer'?'покупателя':'продавца')+'. Статус сделки сохранён, повторного движения средств не было.'},
