@@ -1684,8 +1684,8 @@ async function route(req, res) {
             await client.query('INSERT INTO ex24_wallet_accounts(telegram_id) VALUES($1) ON CONFLICT(telegram_id) DO NOTHING',[order.seller_id])
             await client.query('UPDATE ex24_wallet_accounts SET test_balance=test_balance+$2,updated_at=now() WHERE telegram_id=$1',[order.seller_id,amount])
           }
-          await client.query("UPDATE ex24_offers SET available_amount=available_amount+$1,status=CASE WHEN deleted_at IS NULL THEN 'active' ELSE status END,updated_at=now() WHERE id=$2",[order.amount,order.offer_id])
-          message = 'Апелляция рассмотрена главным администратором в пользу продавца. Зарезервированные USDT возвращены продавцу, объявление восстановлено.\nПричина решения: '+reason
+          await client.query("UPDATE ex24_offers SET available_amount=available_amount+$1,updated_at=now() WHERE id=$2",[order.amount,order.offer_id])
+          message = 'Апелляция рассмотрена главным администратором в пользу продавца. Зарезервированные USDT возвращены в доступный остаток объявления. Его текущий статус сохранён.\nПричина решения: '+reason
         }
         await client.query("UPDATE ex24_orders SET status=$2,escrow_status=CASE WHEN $5 THEN escrow_status ELSE $3 END,fee_amount=CASE WHEN $5 THEN fee_amount ELSE $4 END,appeal_previous_status=NULL,appeal_opened_by=NULL,cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1",[order.id,finalStatus,winner==='buyer'?'released':'refunded',fee,postCompletionAppeal])
         await client.query('INSERT INTO ex24_order_messages(order_id,sender_id,message) VALUES($1,$2,$3)',[order.id,user.id,message])
