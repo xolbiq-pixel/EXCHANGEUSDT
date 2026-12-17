@@ -2100,10 +2100,21 @@ async function route(req, res) {
       if (!['operator','admin','superadmin'].includes(user.role)) return send(res,403,{ok:false,code:'STAFF_REQUIRED'})
       const b = await readBody(req)
       if (b.status !== 'disputed') return send(res,400,{ok:false,code:'USE_ORDER_ACTION_FOR_SETTLEMENT'})
-      const updated = await pool.query("UPDATE ex24_orders SET status='disputed',appeal_previous_status=status,appeal_opened_by=$2,updated_at=now() WHERE id=$1 AND status IN ('created','accepted','paid') RETURNING *",[orderStatusMatch[1],user.id])
-      if (!updated.rows.length) return send(res,404,{ok:false,code:'ORDER_NOT_FOUND'})
-      await pool.query('INSERT INTO ex24_audit_log (actor_id,action,target_id,details) VALUES ($1,$2,$3,$4)',[user.id,'order_status_changed',orderStatusMatch[1],JSON.stringify({status:b.status})])
-      return send(res,200,{ok:true,order:updated.rows[0]})
+      const client=await pool.connect()
+      try {
+        await client.query('BEGIN')
+        const found=await client.query('SELECT * FROM ex24_orders WHERE id=$1 FOR UPDATE',[orderStatusMatch[1]])
+        if(!found.rowCount){await client.query('ROLLBACK');return send(res,404,{ok:false,code:'ORDER_NOT_FOUND'})}
+        const order=found.rows[0]
+        if(!['created','accepted','paid'].includes(order.status)){await client.query('ROLLBACK');return send(res,409,{ok:false,code:'ORDER_NOT_ELIGIBLE_FOR_APPEAL'})}
+        const updated=await client.query("UPDATE ex24_orders SET status='disputed',appeal_previous_status=$2,appeal_opened_by=$3,cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1 RETURNING *",[order.id,order.status,user.id])
+        await client.query('INSERT INTO ex24_audit_log (actor_id,action,target_id,details) VALUES ($1,$2,$3,$4)',[user.id,'order_status_changed',String(order.id),JSON.stringify({status:'disputed',previous_status:order.status,source:'staff'})])
+        await client.query('COMMIT')
+        return send(res,200,{ok:true,order:updated.rows[0]})
+      } catch(error) {
+        await client.query('ROLLBACK')
+        throw error
+      } finally { client.release() }
     }
     const ratingMatch = req.url.match(/^\/api\/orders\/(\d+)\/rating$/)
     if (req.method === 'POST' && ratingMatch) {
