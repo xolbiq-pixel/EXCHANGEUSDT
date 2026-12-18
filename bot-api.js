@@ -2114,7 +2114,7 @@ async function route(req, res) {
         await client.query('COMMIT')
         const appealMarkup={inline_keyboard:[[{text:'Открыть ордер',web_app:{url:APP_URL+'?order_id='+order.id}}]]}
         for(const recipientId of [order.buyer_id,order.seller_id]) {
-          try { await telegram('sendMessage',{chat_id:recipientId,text:'⚠️ ZENVEX · ОТКРЫТА АПЕЛЛЯЦИЯ\\n\\nПо ордеру №'+order.id+' сотрудником поддержки открыта апелляция. Откройте карточку сделки, чтобы посмотреть детали и добавить доказательства.',reply_markup:appealMarkup}) }
+          try { await telegram('sendMessage',{chat_id:recipientId,text:'⚠️ ZENVEX · ОТКРЫТА АПЕЛЛЯЦИЯ\n\nПо ордеру №'+order.id+' сотрудником поддержки открыта апелляция. Откройте карточку сделки, чтобы посмотреть детали и добавить доказательства.',reply_markup:appealMarkup}) }
           catch(error) { console.warn('STAFF_APPEAL_NOTIFY_FAILED',recipientId,error.message) }
         }
         return send(res,200,{ok:true,order:updated.rows[0]})
