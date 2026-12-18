@@ -2127,18 +2127,23 @@ async function route(req, res) {
     if (req.method === 'POST' && ratingMatch) {
       const b = await readBody(req), score = Number(b.score), comment = String(b.comment || '').trim().slice(0,500), isAnonymous = b.anonymous === true
       if (!Number.isInteger(score) || score < 1 || score > 5) return send(res,400,{ok:false,code:'INVALID_RATING'})
-      const orderResult = await pool.query("SELECT * FROM ex24_orders WHERE id=$1 AND status='completed'",[ratingMatch[1]])
-      if (!orderResult.rows.length) return send(res,400,{ok:false,code:'ORDER_NOT_COMPLETED'})
-      const order = orderResult.rows[0]
-      if (![order.buyer_id,order.seller_id].includes(user.id)) return send(res,403,{ok:false,code:'NOT_ORDER_PARTICIPANT'})
-      const ratedUser = order.buyer_id === user.id ? order.seller_id : order.buyer_id
+      const client=await pool.connect()
       try {
-        const saved = await pool.query('INSERT INTO ex24_order_ratings (order_id,rater_id,rated_user_id,score,comment,is_anonymous) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id,score,comment,created_at,is_anonymous',[order.id,user.id,ratedUser,score,comment,isAnonymous])
+        await client.query('BEGIN')
+        const orderResult = await client.query("SELECT * FROM ex24_orders WHERE id=$1 FOR UPDATE",[ratingMatch[1]])
+        if (!orderResult.rows.length) { await client.query('ROLLBACK'); return send(res,400,{ok:false,code:'ORDER_NOT_COMPLETED'}) }
+        const order = orderResult.rows[0]
+        if (![order.buyer_id,order.seller_id].includes(user.id)) { await client.query('ROLLBACK'); return send(res,403,{ok:false,code:'NOT_ORDER_PARTICIPANT'}) }
+        if (order.status!=='completed') { await client.query('ROLLBACK'); return send(res,400,{ok:false,code:'ORDER_NOT_COMPLETED'}) }
+        const ratedUser = order.buyer_id === user.id ? order.seller_id : order.buyer_id
+        const saved = await client.query('INSERT INTO ex24_order_ratings (order_id,rater_id,rated_user_id,score,comment,is_anonymous) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id,score,comment,created_at,is_anonymous',[order.id,user.id,ratedUser,score,comment,isAnonymous])
+        await client.query('COMMIT')
         return send(res,201,{ok:true,rating:saved.rows[0]})
       } catch(error) {
+        await client.query('ROLLBACK')
         if (error.code === '23505') return send(res,409,{ok:false,code:'ALREADY_RATED'})
         throw error
-      }
+      } finally { client.release() }
     }
     const singleOrderMatch=req.url.match(/^\/api\/orders\/(\d+)$/)
     if (req.method === 'GET' && singleOrderMatch) {
