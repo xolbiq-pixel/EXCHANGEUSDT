@@ -2109,7 +2109,14 @@ async function route(req, res) {
         if(!['created','accepted','paid'].includes(order.status)){await client.query('ROLLBACK');return send(res,409,{ok:false,code:'ORDER_NOT_ELIGIBLE_FOR_APPEAL'})}
         const updated=await client.query("UPDATE ex24_orders SET status='disputed',appeal_previous_status=$2,appeal_opened_by=$3,cancel_requested_by=NULL,cancel_requested_at=NULL,cancel_request_expires_at=NULL,updated_at=now() WHERE id=$1 RETURNING *",[order.id,order.status,user.id])
         await client.query('INSERT INTO ex24_audit_log (actor_id,action,target_id,details) VALUES ($1,$2,$3,$4)',[user.id,'order_status_changed',String(order.id),JSON.stringify({status:'disputed',previous_status:order.status,source:'staff'})])
+        const appealBody='По ордеру №'+order.id+' сотрудником поддержки открыта апелляция. Ожидайте решения и при необходимости добавьте доказательства в карточке ордера.'
+        await client.query("INSERT INTO ex24_notifications(telegram_id,type,title,body,reference) VALUES($1,'order_appeal','Открыта апелляция',$2,$3),($4,'order_appeal','Открыта апелляция',$5,$3)",[order.buyer_id,appealBody,String(order.id),order.seller_id,appealBody])
         await client.query('COMMIT')
+        const appealMarkup={inline_keyboard:[[{text:'Открыть ордер',web_app:{url:APP_URL+'?order_id='+order.id}}]]}
+        for(const recipientId of [order.buyer_id,order.seller_id]) {
+          try { await telegram('sendMessage',{chat_id:recipientId,text:'⚠️ ZENVEX · ОТКРЫТА АПЕЛЛЯЦИЯ\\n\\nПо ордеру №'+order.id+' сотрудником поддержки открыта апелляция. Откройте карточку сделки, чтобы посмотреть детали и добавить доказательства.',reply_markup:appealMarkup}) }
+          catch(error) { console.warn('STAFF_APPEAL_NOTIFY_FAILED',recipientId,error.message) }
+        }
         return send(res,200,{ok:true,order:updated.rows[0]})
       } catch(error) {
         await client.query('ROLLBACK')
