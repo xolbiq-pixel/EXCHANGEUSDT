@@ -100,7 +100,7 @@ export async function preflightTreasurySigning({
     throw new Error('TREASURY_TURNKEY_NOT_CONFIGURED');
   }
   if (typeof apiKey !== 'string' || apiKey.trim().length < 8) throw new Error('TRONGRID_API_KEY_REQUIRED');
-  if (!/^\\d+$/.test(String(feeLimitSun)) || BigInt(feeLimitSun) < 1000000n || BigInt(feeLimitSun) > 1000000000n) {
+  if (!/^\d+$/.test(String(feeLimitSun)) || BigInt(feeLimitSun) < 1000000n || BigInt(feeLimitSun) > 1000000000n) {
     throw new Error('TRON_FEE_LIMIT_INVALID');
   }
   const amountAtomic = toAtomic('1');
