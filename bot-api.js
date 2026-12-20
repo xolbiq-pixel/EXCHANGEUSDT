@@ -5,7 +5,8 @@ import nodemailer from 'nodemailer'
 import { createTronDepositAccount } from './turnkey-tron.js'
 import { safeNumber } from './amount.js'
 import { resolveWalletMode } from './wallet-mode.js'
-import { reserveWithdrawal, releaseWithdrawal, transitionWithdrawalForReview } from './withdrawal-ledger.js'\nimport { broadcastApprovedTreasuryWithdrawal } from './tron-treasury-broadcaster.js'
+import { reserveWithdrawal, releaseWithdrawal, transitionWithdrawalForReview } from './withdrawal-ledger.js'
+import { broadcastApprovedTreasuryWithdrawal } from './tron-treasury-broadcaster.js'
 import { escrowAmountPositive, escrowCoversOrder, assertLedgerEscrowMatchesOrder } from './p2p-escrow-policy.js'
 
 const { Pool } = pg
