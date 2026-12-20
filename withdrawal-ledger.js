@@ -387,8 +387,9 @@ export async function reconcileWithdrawalFromTron(pool, {
 }
 
 /**
- * Claims the single permitted broadcast attempt before any signer or RPC call.
- * The caller must only proceed when this transaction commits successfully.
+ * Claims the single permitted broadcast attempt after signing and persists the
+ * precomputed TXID before any network broadcast. The caller must only proceed
+ * when this transaction commits successfully.
  */
 export async function beginWithdrawalBroadcast(pool, { withdrawalId, txid, actorId = 'withdrawal-operator' }) {
   if (typeof txid !== 'string' || !/^[a-fA-F0-9]{64}$/.test(txid)) throw new Error('WITHDRAWAL_TXID_INVALID');
