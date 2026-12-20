@@ -86,6 +86,48 @@ function assertUnsignedTransfer(transaction, { fromAddress, toAddress, amountAto
 }
 
 /**
+ * Non-broadcasting treasury preflight. Builds and signs a 1-USDT self-transfer
+ * payload to prove the configured Turnkey key controls the configured address.
+ * The signed payload is discarded and is never submitted to TRON.
+ */
+export async function preflightTreasurySigning({
+  treasuryAddress = process.env.TREASURY_TRON_ADDRESS,
+  apiKey = process.env.TRONGRID_API_KEY,
+  feeLimitSun = process.env.EX24_TRON_FEE_LIMIT_SUN || '100000000',
+  fetchImpl = fetch
+} = {}) {
+  if (!process.env.TURNKEY_WALLET_ID || !treasuryAddress || !isValidTronAddress(treasuryAddress)) {
+    throw new Error('TREASURY_TURNKEY_NOT_CONFIGURED');
+  }
+  if (typeof apiKey !== 'string' || apiKey.trim().length < 8) throw new Error('TRONGRID_API_KEY_REQUIRED');
+  if (!/^\\d+$/.test(String(feeLimitSun)) || BigInt(feeLimitSun) < 1000000n || BigInt(feeLimitSun) > 1000000000n) {
+    throw new Error('TRON_FEE_LIMIT_INVALID');
+  }
+  const amountAtomic = toAtomic('1');
+  const built = await tronPost('/wallet/triggersmartcontract', {
+    owner_address: decodeBase58(treasuryAddress),
+    contract_address: decodeBase58(USDT_CONTRACT),
+    function_selector: 'transfer(address,uint256)',
+    parameter: encodeTransferParameter(treasuryAddress, amountAtomic).slice(8),
+    fee_limit: Number(feeLimitSun),
+    call_value: 0,
+    visible: false
+  }, apiKey, fetchImpl);
+  if (built.result?.result !== true || !built.transaction) throw new Error('TRON_PREFLIGHT_BUILD_REJECTED');
+  const unsigned = assertUnsignedTransfer(built.transaction, {
+    fromAddress: treasuryAddress,
+    toAddress: treasuryAddress,
+    amountAtomic
+  });
+  const signed = await signTronTransaction(unsigned, treasuryAddress);
+  const signature = signed.signature?.[signed.signature.length - 1];
+  if (typeof signature !== 'string' || !/^[a-f0-9]{130}$/i.test(signature)) {
+    throw new Error('TRON_PREFLIGHT_SIGNATURE_INVALID');
+  }
+  return { ready: true, treasuryAddress, txid: unsigned.txID, signed: true, broadcast: false };
+}
+
+/**
  * One-shot, owner-approved treasury withdrawal. A broadcast claim is persisted
  * after signing but before broadcast; uncertain outcomes are never retried automatically.
  */
