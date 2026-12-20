@@ -1028,7 +1028,7 @@ async function route(req, res) {
         'SELECT id,network,asset,address,amount::text,service_fee::text,total_debit::text,status,txid,failure_code,requested_at,reviewed_at,broadcast_at,completed_at,confirmation_count FROM ex24_withdrawal_requests WHERE telegram_id=$1 ORDER BY requested_at DESC,id DESC LIMIT 50',
         [user.id]
       )
-      return send(res,200,{ok:true,withdrawals:result.rows})
+      return send(res,200,{ok:true,withdrawals:result.rows,min_amount:process.env.EX24_WITHDRAWAL_MIN_USDT||'1',max_amount:process.env.EX24_WITHDRAWAL_MAX_USDT||'100000',service_fee:process.env.EX24_WITHDRAWAL_SERVICE_FEE_USDT||'0'})
     }
     if (req.method === 'POST' && req.url === '/api/wallet/withdrawals') {
       if (!LEDGER_MODE || TEST_MODE) return send(res,503,{ok:false,code:'LEDGER_DISABLED'})
