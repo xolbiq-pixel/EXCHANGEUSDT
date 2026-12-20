@@ -78,7 +78,7 @@ function withdrawal(overrides = {}) {
 }
 
 test('reconciliation completes only after exact solidified TRON receipt and 20 confirmations', async () => {
-  const fake = fakePool(withdrawal());
+  const fake = fakePool(withdrawal({ status: 'broadcasting' }));
   const result = await reconcileWithdrawalFromTron(fake.pool, {
     withdrawalId: 7, apiKey: 'test-api-key-123', fetchImpl: providerFetch()
   });
@@ -145,7 +145,7 @@ test('broadcast claim increments the attempt before any external broadcast', asy
     status: 'approved', txid: null, broadcast_attempts: 0,
     idempotency_key: 'withdrawal-test-0009'
   }));
-  const result = await beginWithdrawalBroadcast(fake.pool, { withdrawalId: 7 });
+  const result = await beginWithdrawalBroadcast(fake.pool, { withdrawalId: 7, txid: TXID });
   assert.equal(result.claimed, true);
   assert.equal(result.request.status, 'broadcasting');
   assert.equal(result.request.broadcast_attempts, 1);
