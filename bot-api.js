@@ -2257,6 +2257,8 @@ function tronAddressCanonical(value) {
   const input=String(value||'').trim();
   const hex=input.replace(/^0x/i,'');
   if(/^41[0-9a-f]{40}$/i.test(hex)) return hex.toUpperCase();
+  if(/^[0-9a-f]{64}$/i.test(hex)) return ('41'+hex.slice(-40)).toUpperCase();
+  if(/^[0-9a-f]{40}$/i.test(hex)) return ('41'+hex).toUpperCase();
   if(!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(input)) return input;
   const alphabet='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
   let number=0n;
