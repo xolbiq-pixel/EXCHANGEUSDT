@@ -155,7 +155,7 @@ test('broadcast claim increments the attempt before any external broadcast', asy
 
 test('broadcast claim rejects a second attempt or invalid TRON destination', async () => {
   const fake = fakePool(withdrawal({ status: 'approved', broadcast_attempts: 1, idempotency_key: 'withdrawal-test-0010' }));
-  await assert.rejects(() => beginWithdrawalBroadcast(fake.pool, { withdrawalId: 10 }), /WITHDRAWAL_BROADCAST_NOT_ALLOWED/);
+  await assert.rejects(() => beginWithdrawalBroadcast(fake.pool, { withdrawalId: 10, txid: TXID }), /WITHDRAWAL_BROADCAST_NOT_ALLOWED/);
   assert.equal(fake.calls.some(x => x.sql.includes("SET status='broadcasting'")), false);
 });
 
