@@ -5,7 +5,7 @@ import nodemailer from 'nodemailer'
 import { createTronDepositAccount } from './turnkey-tron.js'
 import { safeNumber } from './amount.js'
 import { resolveWalletMode } from './wallet-mode.js'
-import { reserveWithdrawal, releaseWithdrawal, transitionWithdrawalForReview } from './withdrawal-ledger.js'
+import { reserveWithdrawal, releaseWithdrawal, transitionWithdrawalForReview, reconcileWithdrawalFromTron } from './withdrawal-ledger.js'
 import { broadcastApprovedTreasuryWithdrawal } from './tron-treasury-broadcaster.js'
 import { escrowAmountPositive, escrowCoversOrder, assertLedgerEscrowMatchesOrder } from './p2p-escrow-policy.js'
 
@@ -1083,6 +1083,25 @@ async function route(req, res) {
         const uncertain=code==='WITHDRAWAL_BROADCAST_RECONCILIATION_REQUIRED'
         console.error('TREASURY_WITHDRAWAL_BROADCAST_FAILED',adminWithdrawalBroadcastMatch[1],code)
         return send(res,uncertain?202:409,{ok:false,code,reconciliation_required:uncertain})
+      }
+    }
+    const adminWithdrawalReconcileMatch=withdrawalsPath.match(/^\/api\/admin\/withdrawals\/(\d+)\/reconcile$/)
+    if(req.method==='POST'&&adminWithdrawalReconcileMatch) {
+      if(user.id!==OWNER_ID)return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
+      if(!LEDGER_MODE||TEST_MODE)return send(res,503,{ok:false,code:'LEDGER_DISABLED'})
+      if(!await withdrawalSchemaReady())return send(res,503,{ok:false,code:'WITHDRAWAL_SCHEMA_NOT_INSTALLED'})
+      try {
+        const result=await reconcileWithdrawalFromTron(pool,{
+          withdrawalId:adminWithdrawalReconcileMatch[1],
+          apiKey:process.env.TRONGRID_API_KEY,
+          requiredConfirmations:20,
+          actorId:user.id
+        })
+        return send(res,result.pending?202:200,{ok:true,...result})
+      } catch(error) {
+        const code=String(error?.message||'WITHDRAWAL_RECONCILIATION_FAILED')
+        console.error('TREASURY_WITHDRAWAL_RECONCILIATION_FAILED',adminWithdrawalReconcileMatch[1],code)
+        return send(res,409,{ok:false,code})
       }
     }
     if (req.method === 'GET' && req.url === '/api/wallet/ledger') {
