@@ -320,7 +320,7 @@ export async function reconcileWithdrawalFromTron(pool, {
 
     if (verification.terminalFailure === true) {
       const failed = await client.query(
-        "UPDATE ex24_withdrawal_requests SET status='failed',failure_code='TRON_TRANSACTION_FAILED',confirmed_block_number=$2,confirmation_count=$3,verification_source=$4,verified_at=now(),updated_at=now() WHERE id=$1 AND status IN ('broadcast','confirming') RETURNING id,status,txid,failure_code,confirmation_count",
+        "UPDATE ex24_withdrawal_requests SET status='failed',failure_code='TRON_TRANSACTION_FAILED',confirmed_block_number=$2,confirmation_count=$3,verification_source=$4,verified_at=now(),updated_at=now() WHERE id=$1 AND status IN ('broadcasting','broadcast','confirming') RETURNING id,status,txid,failure_code,confirmation_count",
         [request.id, verification.blockNumber, verification.confirmations, verification.source || 'TRONGRID_SOLIDITY']
       );
       if (!failed.rowCount) throw new Error('WITHDRAWAL_RECONCILIATION_RACE');
@@ -332,7 +332,7 @@ export async function reconcileWithdrawalFromTron(pool, {
       return { completed: false, failed: true, fundsRemainHeld: true, request: failed.rows[0] };
     }
 
-    if (request.status === 'broadcast') {
+    if (request.status === 'broadcast' || request.status === 'broadcasting') {
       const confirming = await client.query(
         "UPDATE ex24_withdrawal_requests SET status='confirming',confirmed_block_number=$2,confirmation_count=$3,transfer_event_index=$4,verification_source=$5,verified_at=now(),updated_at=now() WHERE id=$1 AND status IN ('broadcasting','broadcast') RETURNING id,status",
         [request.id, verification.blockNumber, verification.confirmations, verification.eventIndex, verification.source || 'TRONGRID_SOLIDITY']
