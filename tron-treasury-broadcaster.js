@@ -108,7 +108,6 @@ export async function broadcastApprovedTreasuryWithdrawal(pool, {
     throw new Error('TRON_FEE_LIMIT_INVALID');
   }
 
-  const claim = await beginWithdrawalBroadcast(pool, { withdrawalId, actorId });
   const snapshot = await pool.query(
     'SELECT id,address,amount::text FROM ex24_withdrawal_requests WHERE id=$1',
     [withdrawalId]
@@ -137,6 +136,9 @@ export async function broadcastApprovedTreasuryWithdrawal(pool, {
       amountAtomic
     });
     const signed = await signTronTransaction(unsigned, treasuryAddress);
+    // Do all fallible construction and signing before claiming the one-shot broadcast.
+    // A build/sign failure therefore leaves the approved request safely retryable.
+    const claim = await beginWithdrawalBroadcast(pool, { withdrawalId, actorId });
     const broadcast = await tronPost('/wallet/broadcasttransaction', signed, apiKey, fetchImpl);
     if (broadcast.result !== true || String(broadcast.txid || '').toLowerCase() !== String(unsigned.txID).toLowerCase()) {
       // The node may have accepted the transaction despite a lost/ambiguous response.
