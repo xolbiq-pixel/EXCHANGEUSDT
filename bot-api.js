@@ -7,6 +7,7 @@ import { safeNumber } from './amount.js'
 import { resolveWalletMode } from './wallet-mode.js'
 import { reserveWithdrawal, releaseWithdrawal, transitionWithdrawalForReview, reconcileWithdrawalFromTron } from './withdrawal-ledger.js'
 import { broadcastApprovedTreasuryWithdrawal, preflightTreasurySigning } from './tron-treasury-broadcaster.js'
+import { startAutomaticWithdrawalWorker } from './withdrawal-auto-worker.js'
 import { escrowAmountPositive, escrowCoversOrder, assertLedgerEscrowMatchesOrder } from './p2p-escrow-policy.js'
 
 const { Pool } = pg
@@ -2468,7 +2469,7 @@ const server = http.createServer((req,res) => { void route(req,res) })
 server.listen(PORT, '0.0.0.0', async () => {
   console.log(`EX24 Telegram API listening on ${PORT}`)
   if (pool) {
-    try { await pool.query(schema); if (TEST_MODE) { const repaired = await pool.query("UPDATE ex24_offers SET max_amount=CASE WHEN available_amount>=min_amount AND max_amount>available_amount THEN available_amount ELSE max_amount END,status=CASE WHEN available_amount<min_amount THEN 'closed' ELSE status END,updated_at=now() WHERE side='sell' AND status='active' AND deleted_at IS NULL AND (max_amount>available_amount OR available_amount<min_amount) RETURNING id"); if (repaired.rowCount) console.log('TEST_MODE_OFFER_LIMITS_REPAIRED',repaired.rowCount) } console.log('EX24_DATABASE_READY'); startTronAutoScanner() }
+    try { await pool.query(schema); if (TEST_MODE) { const repaired = await pool.query("UPDATE ex24_offers SET max_amount=CASE WHEN available_amount>=min_amount AND max_amount>available_amount THEN available_amount ELSE max_amount END,status=CASE WHEN available_amount<min_amount THEN 'closed' ELSE status END,updated_at=now() WHERE side='sell' AND status='active' AND deleted_at IS NULL AND (max_amount>available_amount OR available_amount<min_amount) RETURNING id"); if (repaired.rowCount) console.log('TEST_MODE_OFFER_LIMITS_REPAIRED',repaired.rowCount) } console.log('EX24_DATABASE_READY'); startTronAutoScanner(); startAutomaticWithdrawalWorker(pool) }
     catch (error) { console.error('EX24_DATABASE_INIT_FAILED', error.message) }
   } else console.warn('DATABASE_URL missing; persistent API routes disabled')
   try {
