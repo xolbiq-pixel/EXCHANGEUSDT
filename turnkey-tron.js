@@ -90,9 +90,9 @@ export async function createTronDepositAccount(index, uid) {
 }
 
 /**
- * Sign an already-constructed TRON transaction with Turnkey.
- * TRON txID is SHA-256(raw_data_hex); Turnkey receives that digest unchanged.
- * This is raw-payload signing (not Turnkey's chain-aware sign-transaction API).
+ * Sign a constructed TRON transaction with Turnkey's chain-aware signer.
+ * Passing raw_data_hex to SignTransaction (not SignRawPayload) enables
+ * Turnkey's TRON transaction parser and transaction-level policy checks.
  */
 export async function signTronTransaction(unsignedTransaction, signWith) {
   if (!unsignedTransaction || typeof unsignedTransaction !== 'object') {
@@ -103,8 +103,6 @@ export async function signTronTransaction(unsignedTransaction, signWith) {
     throw new Error('TRON_RAW_DATA_HEX_INVALID');
   }
 
-  // TRON txID is the SHA-256 digest of raw_data_hex. Derive it locally
-  // instead of trusting an optional or differently-cased provider txID.
   const calculatedTxId = createHash('sha256').update(Buffer.from(rawDataHex, 'hex')).digest('hex');
   const suppliedTxId = String(unsignedTransaction.txID || '').replace(/^0x/i, '').toLowerCase();
   if (suppliedTxId && !/^[0-9a-f]{64}$/.test(suppliedTxId)) {
@@ -113,32 +111,17 @@ export async function signTronTransaction(unsignedTransaction, signWith) {
   if (suppliedTxId && suppliedTxId !== calculatedTxId) {
     throw new Error('TRON_TRANSACTION_HASH_MISMATCH');
   }
-  const txId = calculatedTxId;
 
-  const response = await getTurnkeyClient().apiClient().signRawPayload({
+  const response = await getTurnkeyClient().apiClient().signTransaction({
     signWith,
-    payload: txId,
-    encoding: 'PAYLOAD_ENCODING_HEXADECIMAL',
-    hashFunction: 'HASH_FUNCTION_NO_OP',
+    unsignedTransaction: rawDataHex,
+    type: 'TRANSACTION_TYPE_TRON',
   });
-
-  const result = unwrapActivity(response, 'signRawPayloadResult');
-  if (!result?.r || !result?.s || result?.v === undefined) {
-    throw new Error('TURNKEY_SIGNING_RESULT_MISSING');
+  const result = unwrapActivity(response, 'signTransactionResult') || response;
+  const signedTransactionHex = String(result?.signedTransaction || '').replace(/^0x/i, '').toLowerCase();
+  if (!/^(?:[0-9a-f]{2})+$/.test(signedTransactionHex)) {
+    throw new Error('TURNKEY_SIGNED_TRON_TRANSACTION_INVALID');
   }
 
-  const r = String(result.r).replace(/^0x/i, '').toLowerCase().padStart(64, '0');
-  const s = String(result.s).replace(/^0x/i, '').toLowerCase().padStart(64, '0');
-  const rawV = String(result.v).replace(/^0x/i, '');
-  let recovery = /^\d+$/.test(rawV) ? Number(rawV) : Number.parseInt(rawV, 16);
-  if (recovery === 27 || recovery === 28) recovery -= 27;
-  if (!/^[0-9a-f]{64}$/.test(r) || !/^[0-9a-f]{64}$/.test(s) || (recovery !== 0 && recovery !== 1)) {
-    throw new Error('TURNKEY_SIGNATURE_FORMAT_UNSUPPORTED');
-  }
-
-  const signature = r + s + (recovery + 27).toString(16).padStart(2, '0');
-  return {
-    ...unsignedTransaction,
-    signature: [...(Array.isArray(unsignedTransaction.signature) ? unsignedTransaction.signature : []), signature],
-  };
+  return { signedTransactionHex, txId: calculatedTxId };
 }
