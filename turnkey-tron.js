@@ -98,16 +98,22 @@ export async function signTronTransaction(unsignedTransaction, signWith) {
   if (!unsignedTransaction || typeof unsignedTransaction !== 'object') {
     throw new Error('INVALID_TRON_TRANSACTION');
   }
-  const rawDataHex = String(unsignedTransaction.raw_data_hex || '').replace(/^0x/i, '');
-  const txId = String(unsignedTransaction.txID || '').replace(/^0x/i, '').toLowerCase();
-  if (!/^[0-9a-f]{64}$/.test(rawDataHex) || !/^[0-9a-f]{64}$/.test(txId)) {
-    throw new Error('INVALID_TRON_TRANSACTION_HASH');
+  const rawDataHex = String(unsignedTransaction.raw_data_hex || '').replace(/^0x/i, '').toLowerCase();
+  if (!/^(?:[0-9a-f]{2})+$/.test(rawDataHex)) {
+    throw new Error('TRON_RAW_DATA_HEX_INVALID');
   }
 
+  // TRON txID is the SHA-256 digest of raw_data_hex. Derive it locally
+  // instead of trusting an optional or differently-cased provider txID.
   const calculatedTxId = createHash('sha256').update(Buffer.from(rawDataHex, 'hex')).digest('hex');
-  if (calculatedTxId !== txId) {
+  const suppliedTxId = String(unsignedTransaction.txID || '').replace(/^0x/i, '').toLowerCase();
+  if (suppliedTxId && !/^[0-9a-f]{64}$/.test(suppliedTxId)) {
+    throw new Error('TRON_PROVIDER_TXID_FORMAT_INVALID');
+  }
+  if (suppliedTxId && suppliedTxId !== calculatedTxId) {
     throw new Error('TRON_TRANSACTION_HASH_MISMATCH');
   }
+  const txId = calculatedTxId;
 
   const response = await getTurnkeyClient().apiClient().signRawPayload({
     signWith,
