@@ -343,8 +343,27 @@ CREATE TABLE IF NOT EXISTS ex24_withdrawal_requests (
   status TEXT NOT NULL DEFAULT 'requested'
     CHECK (status IN ('requested','reviewing','approved','broadcasting','broadcast','confirming','completed','failed','rejected','cancelled')),
   idempotency_key TEXT NOT NULL CHECK (char_length(idempotency_key) BETWEEN 16 AND 128),
-  txid TEXT UNIQUE CHECK (txid IS NULL OR txid ~ '^[A-Fa-f0-9]{64}
-
+  txid TEXT UNIQUE CHECK (txid IS NULL OR txid ~ '^[A-Fa-f0-9]{64}$'),
+  broadcast_attempts INTEGER NOT NULL DEFAULT 0 CHECK (broadcast_attempts BETWEEN 0 AND 1),
+  failure_code TEXT,
+  confirmed_block_number BIGINT,
+  confirmation_count INTEGER,
+  transfer_event_index INTEGER,
+  verification_source TEXT CHECK (verification_source IS NULL OR verification_source = 'TRONGRID_SOLIDITY'),
+  verified_at TIMESTAMPTZ,
+  requested_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  reviewed_at TIMESTAMPTZ,
+  broadcast_at TIMESTAMPTZ,
+  completed_at TIMESTAMPTZ,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (telegram_id, idempotency_key)
+);
+CREATE INDEX IF NOT EXISTS ex24_withdrawal_user_history_idx
+  ON ex24_withdrawal_requests(telegram_id, requested_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS ex24_withdrawal_review_queue_idx
+  ON ex24_withdrawal_requests(status, requested_at, id)
+  WHERE status IN ('requested','reviewing');
+`
 async function postLedgerEntry(client,{telegramId,reference,kind,availableDelta='0',heldDelta='0',metadata={}}) {
   if(!telegramId||!reference||!kind) throw new Error('INVALID_LEDGER_ENTRY');
   const inserted=await client.query(
