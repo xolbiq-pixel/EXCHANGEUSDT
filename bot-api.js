@@ -730,13 +730,43 @@ async function handleUpdate(update) {
     }
     const parts = text.split(/\s+/)
     const action = parts[1] || 'menu'
-    const keyboard = { keyboard: [[{text:'/admin stats'},{text:'/admin users'}],[{text:'/admin reviews'},{text:'/admin close'}]], resize_keyboard:true, is_persistent:true }
+    const keyboard = { keyboard: [[{text:'/admin stats'},{text:'/admin users'}],[{text:'/admin withdrawals'},{text:'/admin preflight'}],[{text:'/admin reviews'},{text:'/admin close'}]], resize_keyboard:true, is_persistent:true }
     if (action === 'menu') {
-      await telegram('sendMessage', { chat_id:message.chat.id, text:'🛡 ZENVEX · ПАНЕЛЬ ВЛАДЕЛЬЦА\n\nВыберите действие:\n📊 Статистика — /admin stats\n👥 Пользователи и роли — /admin users\n⭐ Отзывы — /admin reviews\n\nНазначить администратора: /grantadmin TELEGRAM_ID\nГалочка и уровень: /admin verify UID on|off · /admin level UID уровень|auto', reply_markup:keyboard })
+      await telegram('sendMessage', { chat_id:message.chat.id, text:'🛡 ZENVEX · ПАНЕЛЬ ВЛАДЕЛЬЦА\n\nВыберите действие:\n📊 Статистика — /admin stats\n👥 Пользователи и роли — /admin users\n💸 Заявки на вывод — /admin withdrawals\n🔐 Проверка казначейского кошелька — /admin preflight\n⭐ Отзывы — /admin reviews\n\nНазначить администратора: /grantadmin TELEGRAM_ID\nГалочка и уровень: /admin verify UID on|off · /admin level UID уровень|auto', reply_markup:keyboard })
       return
     }
     if (action === 'close') {
       await telegram('sendMessage', { chat_id:message.chat.id, text:'Панель администратора скрыта.', reply_markup:{remove_keyboard:true} })
+      return
+    }
+    if (action === 'withdrawals') {
+      const ready = await pool.query("SELECT to_regclass('public.ex24_withdrawal_requests') IS NOT NULL AS ready")
+      if (!ready.rows[0]?.ready) {
+        await telegram('sendMessage',{chat_id:message.chat.id,text:'⚠️ Таблица заявок на вывод ещё не установлена в базе данных. Автоматически менять production-базу сейчас нельзя.',reply_markup:keyboard})
+        return
+      }
+      const result = await pool.query(`SELECT w.id,w.telegram_id,u.uid,u.first_name,w.address,w.amount::text,w.service_fee::text,w.total_debit::text,w.status,w.txid,w.failure_code,w.requested_at,w.confirmation_count
+        FROM ex24_withdrawal_requests w LEFT JOIN ex24_users u ON u.telegram_id=w.telegram_id
+        ORDER BY w.requested_at DESC,w.id DESC LIMIT 10`)
+      const lines = result.rows.map(w=>'Заявка #'+w.id+' · '+(w.amount||'0')+' USDT · '+w.status+'\nUID '+(w.uid||'—')+' · '+(w.first_name||'Пользователь')+'\nАдрес: '+w.address+'\nКомиссия: '+w.service_fee+' · списание: '+w.total_debit+(w.txid?'\nTXID: '+w.txid:'')+(w.failure_code?'\nОшибка: '+w.failure_code:'')+'\nПодтверждения: '+(w.confirmation_count||0))
+      await telegram('sendMessage',{chat_id:message.chat.id,text:'💸 ZENVEX · ЗАЯВКИ НА ВЫВОД\n\n'+(lines.join('\n\n')||'Заявок пока нет.'),reply_markup:keyboard})
+      return
+    }
+    if (action === 'preflight') {
+      if (!LEDGER_MODE || TEST_MODE) {
+        await telegram('sendMessage',{chat_id:message.chat.id,text:'⚠️ Проверка недоступна: включён тестовый режим или отключён ledger.',reply_markup:keyboard})
+        return
+      }
+      await telegram('sendMessage',{chat_id:message.chat.id,text:'🔐 Проверка казначейского кошелька запущена. Будет выполнена только подпись тестовой транзакции; отправки в блокчейн не будет.'})
+      try {
+        const result = await preflightTreasurySigning()
+        await pool.query("INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,'treasury_signing_preflight',$2,$3::jsonb)",[String(message.from.id),'treasury',JSON.stringify({ready:true,treasury_address:result.treasuryAddress,txid:result.txid,broadcast:false})])
+        await telegram('sendMessage',{chat_id:message.chat.id,text:'✅ PRE-FLIGHT УСПЕШЕН\n\nКошелёк: '+result.treasuryAddress+'\nTXID тестовой транзакции: '+result.txid+'\nПодпись получена. В блокчейн ничего не отправлено.',reply_markup:keyboard})
+      } catch(error) {
+        const code=String(error?.message||'TREASURY_PREFLIGHT_FAILED')
+        console.error('TREASURY_PREFLIGHT_FAILED',code)
+        await telegram('sendMessage',{chat_id:message.chat.id,text:'❌ PRE-FLIGHT НЕ ПРОЙДЕН\n\nКод ошибки: '+code+'\nСредства не отправлялись. Исправим причину до включения вывода.',reply_markup:keyboard})
+      }
       return
     }
     if (action === 'stats') {
