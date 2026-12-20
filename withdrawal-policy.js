@@ -65,7 +65,7 @@ export function validateWithdrawalRequest(input, limits = {}) {
   const fee = toAtomic(input.networkFee, 'NETWORK_FEE');
   const available = toAtomic(input.availableBalance, 'AVAILABLE_BALANCE');
   const min = toAtomic(limits.minAmount ?? '0.000001', 'MIN_AMOUNT');
-  const max = toAtomic(limits.maxAmount ?? '1000000000', 'MAX_AMOUNT');
+  const max = toAtomic(limits.maxAmount ?? '1000000', 'MAX_AMOUNT');
   if (amount < min) throw new Error('WITHDRAWAL_BELOW_MINIMUM');
   if (amount > max) throw new Error('WITHDRAWAL_ABOVE_MAXIMUM');
   if (amount + fee > available) throw new Error('INSUFFICIENT_AVAILABLE_BALANCE');
