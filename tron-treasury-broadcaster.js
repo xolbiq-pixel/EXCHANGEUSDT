@@ -1,0 +1,173 @@
+import { isValidTronAddress } from './withdrawal-policy.js';
+import { beginWithdrawalBroadcast, recordWithdrawalBroadcast } from './withdrawal-ledger.js';
+import { signTronTransaction } from './turnkey-tron.js';
+
+const TRON_GRID = 'https://api.trongrid.io';
+const USDT_CONTRACT = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t';
+const TRANSFER_SELECTOR = 'a9059cbb';
+const BASE58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+
+function decodeBase58(address) {
+  let n = 0n;
+  for (const char of address) {
+    const digit = BASE58.indexOf(char);
+    if (digit < 0) throw new Error('TRON_ADDRESS_INVALID');
+    n = n * 58n + BigInt(digit);
+  }
+  let hex = n.toString(16);
+  if (hex.length % 2) hex = '0' + hex;
+  let bytes = n === 0n ? Buffer.alloc(0) : Buffer.from(hex, 'hex');
+  let zeroes = 0;
+  while (address[zeroes] === '1') zeroes++;
+  bytes = Buffer.concat([Buffer.alloc(zeroes), bytes]);
+  if (bytes.length !== 25) throw new Error('TRON_ADDRESS_INVALID');
+  const payload = bytes.subarray(0, 21);
+  if (payload[0] !== 0x41) throw new Error('TRON_ADDRESS_INVALID');
+  return payload.toString('hex');
+}
+
+function toAtomic(value) {
+  const raw = String(value ?? '').trim();
+  if (!/^\d+(?:\.\d{1,6})?$/.test(raw)) throw new Error('WITHDRAWAL_AMOUNT_INVALID');
+  const [whole, fraction = ''] = raw.split('.');
+  return (BigInt(whole) * 1000000n + BigInt((fraction + '000000').slice(0, 6))).toString();
+}
+
+function encodeTransferParameter(destination, amountAtomic) {
+  if (!isValidTronAddress(destination)) throw new Error('TRON_ADDRESS_INVALID');
+  if (!/^\d+$/.test(String(amountAtomic)) || BigInt(amountAtomic) <= 0n || BigInt(amountAtomic) >= (1n << 256n)) {
+    throw new Error('WITHDRAWAL_AMOUNT_INVALID');
+  }
+  const recipient = decodeBase58(destination).slice(2);
+  return TRANSFER_SELECTOR + recipient.padStart(64, '0') + BigInt(amountAtomic).toString(16).padStart(64, '0');
+}
+
+async function tronPost(path, body, apiKey, fetchImpl) {
+  const response = await fetchImpl(TRON_GRID + path, {
+    method: 'POST',
+    headers: {
+      accept: 'application/json',
+      'content-type': 'application/json',
+      ...(apiKey ? { 'TRON-PRO-API-KEY': apiKey } : {})
+    },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(12000)
+  });
+  if (!response.ok) throw new Error('TRONGRID_HTTP_' + response.status);
+  const payload = await response.json();
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload) || payload.Error) {
+    throw new Error('TRONGRID_RESPONSE_INVALID');
+  }
+  return payload;
+}
+
+function assertUnsignedTransfer(transaction, { fromAddress, toAddress, amountAtomic }) {
+  if (!transaction || typeof transaction !== 'object' ||
+      !/^[a-fA-F0-9]{64}$/.test(String(transaction.txID || '')) ||
+      !/^[a-fA-F0-9]+$/.test(String(transaction.raw_data_hex || '')) ||
+      !Array.isArray(transaction.raw_data?.contract) ||
+      transaction.raw_data.contract.length !== 1) {
+    throw new Error('TRON_UNSIGNED_TRANSACTION_INVALID');
+  }
+  const contract = transaction.raw_data.contract[0];
+  const value = contract?.parameter?.value;
+  const expectedContract = decodeBase58(USDT_CONTRACT).toLowerCase();
+  const expectedOwner = decodeBase58(fromAddress).toLowerCase();
+  const expectedRecipient = decodeBase58(toAddress).slice(2).toLowerCase();
+  const expectedData = encodeTransferParameter(toAddress, amountAtomic);
+  if (contract.type !== 'TriggerSmartContract' ||
+      String(value?.owner_address || '').replace(/^0x/i, '').toLowerCase() !== expectedOwner ||
+      String(value?.contract_address || '').replace(/^0x/i, '').toLowerCase() !== expectedContract ||
+      String(value?.data || '').replace(/^0x/i, '').toLowerCase() !== expectedData ||
+      String(value?.call_value ?? '0') !== '0') {
+    throw new Error('TRON_UNSIGNED_TRANSACTION_INTENT_MISMATCH');
+  }
+  return transaction;
+}
+
+/**
+ * One-shot, owner-approved treasury withdrawal. A broadcast claim is persisted
+ * after signing but before broadcast; uncertain outcomes are never retried automatically.
+ */
+export async function broadcastApprovedTreasuryWithdrawal(pool, {
+  withdrawalId,
+  actorId,
+  treasuryAddress = process.env.TREASURY_TRON_ADDRESS,
+  apiKey = process.env.TRONGRID_API_KEY,
+  feeLimitSun = process.env.EX24_TRON_FEE_LIMIT_SUN || '100000000',
+  fetchImpl = fetch
+}) {
+  if (process.env.EX24_TREASURY_BROADCAST_ENABLED !== 'true') {
+    throw new Error('TREASURY_BROADCAST_DISABLED');
+  }
+  if (!process.env.TURNKEY_WALLET_ID || !treasuryAddress || !isValidTronAddress(treasuryAddress)) {
+    throw new Error('TREASURY_TURNKEY_NOT_CONFIGURED');
+  }
+  if (typeof apiKey !== 'string' || apiKey.trim().length < 8) throw new Error('TRONGRID_API_KEY_REQUIRED');
+  if (!/^\d+$/.test(String(feeLimitSun)) || BigInt(feeLimitSun) < 1000000n || BigInt(feeLimitSun) > 1000000000n) {
+    throw new Error('TRON_FEE_LIMIT_INVALID');
+  }
+
+  const snapshot = await pool.query(
+    'SELECT id,address,amount::text FROM ex24_withdrawal_requests WHERE id=$1',
+    [withdrawalId]
+  );
+  if (!snapshot.rowCount) throw new Error('WITHDRAWAL_NOT_FOUND');
+  const request = snapshot.rows[0];
+  const amountAtomic = toAtomic(request.amount);
+
+  let claimed = false;
+  try {
+    const built = await tronPost('/wallet/triggersmartcontract', {
+      owner_address: decodeBase58(treasuryAddress),
+      contract_address: decodeBase58(USDT_CONTRACT),
+      function_selector: 'transfer(address,uint256)',
+      parameter: encodeTransferParameter(request.address, amountAtomic).slice(8),
+      fee_limit: Number(feeLimitSun),
+      call_value: 0,
+      visible: false
+    }, apiKey, fetchImpl);
+    if (built.result?.result !== true || !built.transaction) {
+      throw new Error('TRON_TRANSACTION_BUILD_REJECTED');
+    }
+
+    const unsigned = assertUnsignedTransfer(built.transaction, {
+      fromAddress: treasuryAddress,
+      toAddress: request.address,
+      amountAtomic
+    });
+    const signed = await signTronTransaction(unsigned, treasuryAddress);
+    // Do all fallible construction and signing before claiming the one-shot broadcast.
+    // A build/sign failure therefore leaves the approved request safely retryable.
+    const claim = await beginWithdrawalBroadcast(pool, { withdrawalId, txid: unsigned.txID, actorId });
+    claimed = true;
+    const broadcast = await tronPost('/wallet/broadcasttransaction', signed, apiKey, fetchImpl);
+    if (broadcast.result !== true || String(broadcast.txid || '').toLowerCase() !== String(unsigned.txID).toLowerCase()) {
+      // The node may have accepted the transaction despite a lost/ambiguous response.
+      // Keep the reservation in broadcasting; never create a second transaction.
+      throw new Error('TRON_BROADCAST_OUTCOME_UNCERTAIN');
+    }
+    const recorded = await recordWithdrawalBroadcast(pool, {
+      withdrawalId,
+      txid: unsigned.txID,
+      actorId: actorId || 'treasury-broadcaster'
+    });
+    return { ...recorded, claim, broadcastAccepted: true, txid: unsigned.txID };
+  } catch (error) {
+    const code = String(error?.message || '');
+    if (claimed || code === 'TRON_BROADCAST_OUTCOME_UNCERTAIN' ||
+        code.startsWith('TRONGRID_HTTP_') ||
+        code === 'AbortError' || code === 'TimeoutError' ||
+        code === 'TRON_BROADCAST_RESPONSE_INVALID') {
+      throw new Error('WITHDRAWAL_BROADCAST_RECONCILIATION_REQUIRED');
+    }
+    throw error;
+  }
+}
+
+export const treasuryTransferInternals = Object.freeze({
+  decodeBase58,
+  encodeTransferParameter,
+  toAtomic,
+  assertUnsignedTransfer
+});
