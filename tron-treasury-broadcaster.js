@@ -87,7 +87,7 @@ function assertUnsignedTransfer(transaction, { fromAddress, toAddress, amountAto
 
 /**
  * One-shot, owner-approved treasury withdrawal. A broadcast claim is persisted
- * before signing; uncertain outcomes are never retried automatically.
+ * after signing but before broadcast; uncertain outcomes are never retried automatically.
  */
 export async function broadcastApprovedTreasuryWithdrawal(pool, {
   withdrawalId,
