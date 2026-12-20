@@ -139,7 +139,7 @@ export async function broadcastApprovedTreasuryWithdrawal(pool, {
     const signed = await signTronTransaction(unsigned, treasuryAddress);
     // Do all fallible construction and signing before claiming the one-shot broadcast.
     // A build/sign failure therefore leaves the approved request safely retryable.
-    const claim = await beginWithdrawalBroadcast(pool, { withdrawalId, actorId });
+    const claim = await beginWithdrawalBroadcast(pool, { withdrawalId, txid: unsigned.txID, actorId });
     claimed = true;
     const broadcast = await tronPost('/wallet/broadcasttransaction', signed, apiKey, fetchImpl);
     if (broadcast.result !== true || String(broadcast.txid || '').toLowerCase() !== String(unsigned.txID).toLowerCase()) {
