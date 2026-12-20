@@ -116,6 +116,7 @@ export async function broadcastApprovedTreasuryWithdrawal(pool, {
   const request = snapshot.rows[0];
   const amountAtomic = toAtomic(request.amount);
 
+  let claimed = false;
   try {
     const built = await tronPost('/wallet/triggersmartcontract', {
       owner_address: decodeBase58(treasuryAddress),
@@ -139,6 +140,7 @@ export async function broadcastApprovedTreasuryWithdrawal(pool, {
     // Do all fallible construction and signing before claiming the one-shot broadcast.
     // A build/sign failure therefore leaves the approved request safely retryable.
     const claim = await beginWithdrawalBroadcast(pool, { withdrawalId, actorId });
+    claimed = true;
     const broadcast = await tronPost('/wallet/broadcasttransaction', signed, apiKey, fetchImpl);
     if (broadcast.result !== true || String(broadcast.txid || '').toLowerCase() !== String(unsigned.txID).toLowerCase()) {
       // The node may have accepted the transaction despite a lost/ambiguous response.
@@ -153,7 +155,7 @@ export async function broadcastApprovedTreasuryWithdrawal(pool, {
     return { ...recorded, claim, broadcastAccepted: true, txid: unsigned.txID };
   } catch (error) {
     const code = String(error?.message || '');
-    if (code === 'TRON_BROADCAST_OUTCOME_UNCERTAIN' ||
+    if (claimed || code === 'TRON_BROADCAST_OUTCOME_UNCERTAIN' ||
         code.startsWith('TRONGRID_HTTP_') ||
         code === 'AbortError' || code === 'TimeoutError' ||
         code === 'TRON_BROADCAST_RESPONSE_INVALID') {
