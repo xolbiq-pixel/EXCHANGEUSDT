@@ -131,8 +131,7 @@ export async function preflightTreasurySigning({
     amountAtomic
   });
   const signed = await signTronTransaction(unsigned, treasuryAddress);
-  const signature = signed.signature?.[signed.signature.length - 1];
-  if (typeof signature !== 'string' || !/^[a-f0-9]{130}$/i.test(signature)) {
+  if (signed.txId !== unsigned.txID || !/^(?:[a-f0-9]{2})+$/i.test(signed.signedTransactionHex)) {
     throw new Error('TRON_PREFLIGHT_SIGNATURE_INVALID');
   }
   return { ready: true, treasuryAddress, txid: unsigned.txID, signed: true, broadcast: false };
@@ -194,7 +193,7 @@ export async function broadcastApprovedTreasuryWithdrawal(pool, {
     // A build/sign failure therefore leaves the approved request safely retryable.
     const claim = await beginWithdrawalBroadcast(pool, { withdrawalId, txid: unsigned.txID, actorId });
     claimed = true;
-    const broadcast = await tronPost('/wallet/broadcasttransaction', signed, apiKey, fetchImpl);
+    const broadcast = await tronPost('/wallet/broadcasthex', { transaction: signed.signedTransactionHex }, apiKey, fetchImpl);
     if (broadcast.result !== true || String(broadcast.txid || '').toLowerCase() !== String(unsigned.txID).toLowerCase()) {
       // The node may have accepted the transaction despite a lost/ambiguous response.
       // Keep the reservation in broadcasting; never create a second transaction.
