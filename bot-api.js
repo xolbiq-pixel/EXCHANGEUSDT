@@ -6,7 +6,7 @@ import { createTronDepositAccount } from './turnkey-tron.js'
 import { safeNumber } from './amount.js'
 import { resolveWalletMode } from './wallet-mode.js'
 import { reserveWithdrawal, releaseWithdrawal, transitionWithdrawalForReview, reconcileWithdrawalFromTron } from './withdrawal-ledger.js'
-import { broadcastApprovedTreasuryWithdrawal } from './tron-treasury-broadcaster.js'
+import { broadcastApprovedTreasuryWithdrawal, preflightTreasurySigning } from './tron-treasury-broadcaster.js'
 import { escrowAmountPositive, escrowCoversOrder, assertLedgerEscrowMatchesOrder } from './p2p-escrow-policy.js'
 
 const { Pool } = pg
@@ -1094,6 +1094,19 @@ async function route(req, res) {
         return send(res,200,{ok:true,...result})
       } catch(error) {
         const code=String(error?.message||'WITHDRAWAL_REVIEW_FAILED')
+        return send(res,409,{ok:false,code})
+      }
+    }
+    if(req.method==='POST'&&withdrawalsPath==='/api/admin/withdrawals/preflight') {
+      if(user.id!==OWNER_ID)return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
+      if(!LEDGER_MODE||TEST_MODE)return send(res,503,{ok:false,code:'LEDGER_DISABLED'})
+      try {
+        const result=await preflightTreasurySigning()
+        await pool.query("INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,'treasury_signing_preflight',$2,$3::jsonb)",[user.id,'treasury',JSON.stringify({ready:true,treasury_address:result.treasuryAddress,txid:result.txid,broadcast:false})])
+        return send(res,200,{ok:true,...result})
+      } catch(error) {
+        const code=String(error?.message||'TREASURY_PREFLIGHT_FAILED')
+        console.error('TREASURY_PREFLIGHT_FAILED',code)
         return send(res,409,{ok:false,code})
       }
     }
