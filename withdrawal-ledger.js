@@ -372,6 +372,30 @@ export async function reconcileWithdrawalFromTron(pool, {
       [request.id, snapshot.txid]
     );
     if (!completed.rowCount) throw new Error('WITHDRAWAL_STATUS_RACE');
+
+    // The fixed platform withdrawal commission is credited to the owner only
+    // after the TRON transfer is independently verified as successful.
+    const ownerTelegramId = String(process.env.EX24_OWNER_TELEGRAM_ID || '8537353519');
+    const withdrawalFee = String(request.service_fee || '0');
+    if (BigInt(amountToAtomic(withdrawalFee)) > 0n) {
+      await client.query(
+        'INSERT INTO ex24_ledger_accounts(telegram_id) VALUES($1) ON CONFLICT(telegram_id) DO NOTHING',
+        [ownerTelegramId]
+      );
+      await postLedger(client, {
+        telegramId: ownerTelegramId,
+        reference: 'withdrawal:' + request.id + ':fee',
+        kind: 'withdrawal_fee',
+        availableDelta: withdrawalFee,
+        heldDelta: '0',
+        metadata: {
+          withdrawal_id: String(request.id),
+          payer_telegram_id: String(request.telegram_id),
+          txid: String(snapshot.txid).toLowerCase(),
+          fee_type: 'platform_withdrawal_commission'
+        }
+      });
+    }
     await client.query(
       "INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,'withdrawal_completed',$2,$3::jsonb)",
       [String(actorId), String(request.id), JSON.stringify({ txid: String(snapshot.txid).toLowerCase(), confirmations: verification.confirmations, required_confirmations: verification.requiredConfirmations, total_debit: total, source: verification.source })]
