@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { isValidTronAddress } from './withdrawal-policy.js';
 import { beginWithdrawalBroadcast, recordWithdrawalBroadcast } from './withdrawal-ledger.js';
 import { signTronTransaction } from './turnkey-tron.js';
@@ -61,6 +62,16 @@ async function tronPost(path, body, apiKey, fetchImpl) {
   return payload;
 }
 
+function normalizeTronTransaction(transaction) {
+  if (!transaction || typeof transaction !== 'object') throw new Error('TRON_UNSIGNED_TRANSACTION_INVALID');
+  const rawDataHex = String(transaction.raw_data_hex || '').replace(/^0x/i, '').toLowerCase();
+  if (!/^(?:[0-9a-f]{2})+$/.test(rawDataHex)) throw new Error('TRON_UNSIGNED_TRANSACTION_INVALID');
+  const calculatedTxId = createHash('sha256').update(Buffer.from(rawDataHex, 'hex')).digest('hex');
+  const suppliedTxId = String(transaction.txID || '').replace(/^0x/i, '').toLowerCase();
+  if (suppliedTxId && suppliedTxId !== calculatedTxId) throw new Error('TRON_TRANSACTION_HASH_MISMATCH');
+  return { ...transaction, raw_data_hex: rawDataHex, txID: calculatedTxId };
+}
+
 function assertUnsignedTransfer(transaction, { fromAddress, toAddress, amountAtomic }) {
   if (!transaction || typeof transaction !== 'object' ||
       !/^[a-fA-F0-9]{64}$/.test(String(transaction.txID || '')) ||
@@ -114,7 +125,7 @@ export async function preflightTreasurySigning({
     visible: false
   }, apiKey, fetchImpl);
   if (built.result?.result !== true || !built.transaction) throw new Error('TRON_PREFLIGHT_BUILD_REJECTED');
-  const unsigned = assertUnsignedTransfer(built.transaction, {
+  const unsigned = assertUnsignedTransfer(normalizeTronTransaction(built.transaction), {
     fromAddress: treasuryAddress,
     toAddress: treasuryAddress,
     amountAtomic
@@ -173,7 +184,7 @@ export async function broadcastApprovedTreasuryWithdrawal(pool, {
       throw new Error('TRON_TRANSACTION_BUILD_REJECTED');
     }
 
-    const unsigned = assertUnsignedTransfer(built.transaction, {
+    const unsigned = assertUnsignedTransfer(normalizeTronTransaction(built.transaction), {
       fromAddress: treasuryAddress,
       toAddress: request.address,
       amountAtomic
