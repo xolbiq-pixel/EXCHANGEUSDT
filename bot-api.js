@@ -2253,8 +2253,32 @@ async function fetchTronTransferEvents(txid,headers,base,contract) {
     event._unconfirmed!==true
   );
 }
+function tronAddressCanonical(value) {
+  const input=String(value||'').trim();
+  const hex=input.replace(/^0x/i,'');
+  if(/^41[0-9a-f]{40}$/i.test(hex)) return hex.toUpperCase();
+  if(!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(input)) return input;
+  const alphabet='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+  let number=0n;
+  for(const char of input) {
+    const digit=alphabet.indexOf(char);
+    if(digit<0) return input;
+    number=number*58n+BigInt(digit);
+  }
+  let body=number.toString(16);
+  if(body.length%2) body='0'+body;
+  let bytes=Buffer.from(body,'hex');
+  let leading=0;
+  while(leading<input.length&&input[leading]==='1') leading++;
+  if(leading) bytes=Buffer.concat([Buffer.alloc(leading),bytes]);
+  if(bytes.length!==25) return input;
+  const payload=bytes.subarray(0,21);
+  const checksum=createHash('sha256').update(createHash('sha256').update(payload).digest()).digest().subarray(0,4);
+  if(!checksum.equals(bytes.subarray(21))) return input;
+  return payload.toString('hex').toUpperCase();
+}
 function tronTransferMatchKey(from,to,value) {
-  return [String(from||''),String(to||''),String(value||'')].join('|');
+  return [tronAddressCanonical(from),tronAddressCanonical(to),String(value||'')].join('|');
 }
 async function scanTronAddress(telegramId,address) {
   const base=(process.env.TRONGRID_API_BASE_URL||'https://api.trongrid.io').replace(/\/$/,'');
@@ -2342,7 +2366,7 @@ async function runTronAutoScan() {
     for(const entry of addresses.rows) {
       try {
         const result=await scanTronAddress(entry.telegram_id,entry.address)
-        if(result.ok) console.log('TRON_AUTO_SCAN_OK',JSON.stringify({telegramId:entry.telegram_id,pages:result.pagesScanned,newDeposits:result.inserted,credited:result.credited||0,truncated:result.paginationTruncated}))
+        if(result.ok) console.log('TRON_AUTO_SCAN_OK',JSON.stringify({telegramId:entry.telegram_id,pages:result.pagesScanned,newDeposits:result.inserted,credited:result.credited||0,identityUnresolved:result.identityUnresolved||0,truncated:result.paginationTruncated}))
         else console.warn('TRON_AUTO_SCAN_FAILED',entry.telegram_id)
       } catch(error) { console.error('TRON_AUTO_SCAN_ERROR',entry.telegram_id,error.message) }
     }
