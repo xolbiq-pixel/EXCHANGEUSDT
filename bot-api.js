@@ -1047,7 +1047,7 @@ async function route(req, res) {
           idempotencyKey,
           limits:{
             minAmount:process.env.EX24_WITHDRAWAL_MIN_USDT || '1',
-            maxAmount:process.env.EX24_WITHDRAWAL_MAX_USDT || '100000'
+            maxAmount:process.env.EX24_WITHDRAWAL_MAX_USDT || '1000000'
           }
         })
         return send(res,result.duplicate?200:201,{ok:true,...result})
