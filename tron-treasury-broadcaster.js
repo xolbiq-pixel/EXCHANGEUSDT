@@ -161,11 +161,14 @@ export async function broadcastApprovedTreasuryWithdrawal(pool, {
   }
 
   const snapshot = await pool.query(
-    'SELECT id,address,amount::text FROM ex24_withdrawal_requests WHERE id=$1',
+    'SELECT id,network,asset,address,amount::text,service_fee::text,status FROM ex24_withdrawal_requests WHERE id=$1',
     [withdrawalId]
   );
   if (!snapshot.rowCount) throw new Error('WITHDRAWAL_NOT_FOUND');
   const request = snapshot.rows[0];
+  if (request.network !== 'TRON' || request.asset !== 'USDT' || request.status !== 'approved') {
+    throw new Error('WITHDRAWAL_BROADCAST_NOT_ALLOWED');
+  }
   const amountAtomic = toAtomic(request.amount);
 
   let claimed = false;
@@ -191,7 +194,10 @@ export async function broadcastApprovedTreasuryWithdrawal(pool, {
     const signed = await signTronTransaction(unsigned, treasuryAddress);
     // Do all fallible construction and signing before claiming the one-shot broadcast.
     // A build/sign failure therefore leaves the approved request safely retryable.
-    const claim = await beginWithdrawalBroadcast(pool, { withdrawalId, txid: unsigned.txID, actorId });
+    const claim = await beginWithdrawalBroadcast(pool, {
+      withdrawalId, txid: unsigned.txID, expectedAddress: request.address,
+      expectedAmount: request.amount, actorId
+    });
     claimed = true;
     const broadcast = await tronPost('/wallet/broadcasthex', { transaction: signed.signedTransactionHex }, apiKey, fetchImpl);
     if (broadcast.result !== true || String(broadcast.txid || '').toLowerCase() !== String(unsigned.txID).toLowerCase()) {
