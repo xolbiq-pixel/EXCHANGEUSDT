@@ -45,7 +45,7 @@ export async function runAutomaticWithdrawalCycle(pool, {
     if (!schema.rows[0]?.ready) return { enabled: true, skipped: 'WITHDRAWAL_SCHEMA_NOT_INSTALLED', processed: 0 };
 
     const pending = await lockClient.query(
-      "SELECT id,status FROM ex24_withdrawal_requests WHERE status IN ('requested','approved','broadcasting','broadcast','confirming') ORDER BY requested_at,id LIMIT $1",
+      "SELECT id,status FROM ex24_withdrawal_requests WHERE status IN ('requested','reviewing','approved','broadcasting','broadcast','confirming') ORDER BY requested_at,id LIMIT $1",
       [Math.max(1, Math.min(20, Number(batchSize) || 5))]
     );
 
@@ -55,12 +55,15 @@ export async function runAutomaticWithdrawalCycle(pool, {
           await transitionWithdrawalForReview(pool, {
             withdrawalId: item.id, actorId: 'automatic-withdrawal-worker', targetStatus: 'reviewing'
           });
+        }
+        // Recover requests left in the intermediate state by a process restart.
+        if (item.status === 'requested' || item.status === 'reviewing') {
           await transitionWithdrawalForReview(pool, {
             withdrawalId: item.id, actorId: 'automatic-withdrawal-worker', targetStatus: 'approved'
           });
         }
 
-        if (item.status === 'requested' || item.status === 'approved') {
+        if (['requested','reviewing','approved'].includes(item.status)) {
           await broadcastApprovedTreasuryWithdrawal(pool, {
             withdrawalId: item.id, actorId: 'automatic-withdrawal-worker'
           });
