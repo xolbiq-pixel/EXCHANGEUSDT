@@ -1,8 +1,16 @@
-import { transitionWithdrawalForReview, reconcileWithdrawalFromTron } from './withdrawal-ledger.js';
+import { reconcileWithdrawalFromTron } from './withdrawal-ledger.js';
 import { broadcastApprovedTreasuryWithdrawal } from './tron-treasury-broadcaster.js';
 
 const LOCK_ID = 824202615;
 let running = false;
+
+/**
+ * Only explicitly owner-approved withdrawals may be broadcast automatically.
+ * Requested/reviewing requests stay in the manual review queue.
+ */
+export function isWithdrawalEligibleForAutomaticProcessing(status) {
+  return ['approved', 'broadcasting', 'broadcast', 'confirming'].includes(status);
+}
 
 /**
  * Automatic TRON withdrawal worker.
@@ -11,10 +19,10 @@ let running = false;
  * EX24_WITHDRAWAL_AUTO_ENABLED=true
  * EX24_TREASURY_BROADCAST_ENABLED=true
  *
- * It processes only the existing, reserved request ledger. Every transfer is
- * rebuilt from the stored request and checked against the exact recipient,
- * amount and USDT contract before Turnkey signs it. Uncertain broadcasts are
- * reconciled by TXID and are never blindly re-sent.
+ * It processes only explicitly approved requests from the reserved ledger.
+ * Every transfer is rebuilt from the stored request and checked against the
+ * exact recipient, amount and USDT contract before Turnkey signs it.
+ * Uncertain broadcasts are reconciled by TXID and are never blindly re-sent.
  */
 export async function runAutomaticWithdrawalCycle(pool, {
   apiKey = process.env.TRONGRID_API_KEY,
@@ -45,25 +53,13 @@ export async function runAutomaticWithdrawalCycle(pool, {
     if (!schema.rows[0]?.ready) return { enabled: true, skipped: 'WITHDRAWAL_SCHEMA_NOT_INSTALLED', processed: 0 };
 
     const pending = await lockClient.query(
-      "SELECT id,status FROM ex24_withdrawal_requests WHERE status IN ('requested','reviewing','approved','broadcasting','broadcast','confirming') ORDER BY requested_at,id LIMIT $1",
+      "SELECT id,status FROM ex24_withdrawal_requests WHERE status IN ('approved','broadcasting','broadcast','confirming') ORDER BY requested_at,id LIMIT $1",
       [Math.max(1, Math.min(20, Number(batchSize) || 5))]
     );
 
     for (const item of pending.rows) {
       try {
-        if (item.status === 'requested') {
-          await transitionWithdrawalForReview(pool, {
-            withdrawalId: item.id, actorId: 'automatic-withdrawal-worker', targetStatus: 'reviewing'
-          });
-        }
-        // Recover requests left in the intermediate state by a process restart.
-        if (item.status === 'requested' || item.status === 'reviewing') {
-          await transitionWithdrawalForReview(pool, {
-            withdrawalId: item.id, actorId: 'automatic-withdrawal-worker', targetStatus: 'approved'
-          });
-        }
-
-        if (['requested','reviewing','approved'].includes(item.status)) {
+        if (item.status === 'approved') {
           await broadcastApprovedTreasuryWithdrawal(pool, {
             withdrawalId: item.id, actorId: 'automatic-withdrawal-worker'
           });
