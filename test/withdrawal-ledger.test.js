@@ -110,16 +110,22 @@ test('pending confirmation leaves status and held funds unchanged', async () => 
   assert.equal(fake.calls.some(x => x.sql.includes('ex24_ledger_entries')), false);
 });
 
-test('confirmed failed transaction is marked failed but funds are not refunded', async () => {
+test('solidified failed transaction releases the reserved funds exactly once', async () => {
   const fake = fakePool(withdrawal());
   const result = await reconcileWithdrawalFromTron(fake.pool, {
     withdrawalId: 7, apiKey: 'test-api-key-123', fetchImpl: providerFetch({ failed: true })
   });
   assert.equal(result.failed, true);
-  assert.equal(result.fundsRemainHeld, true);
+  assert.equal(result.fundsReleased, true);
   assert.equal(result.request.status, 'failed');
-  assert.equal(fake.calls.some(x => x.sql.includes('ex24_ledger_entries')), false);
-  assert.equal(fake.calls.some(x => x.sql.includes('UPDATE ex24_ledger_accounts')), false);
+  const release = fake.calls.find(x => x.sql.includes('INSERT INTO ex24_ledger_entries'));
+  assert.ok(release);
+  assert.equal(release.params[2], 'withdrawal_release');
+  assert.equal(release.params[3], '13.000000');
+  assert.equal(release.params[4], '-13.000000');
+  assert.equal(fake.calls.filter(x => x.sql.includes('INSERT INTO ex24_ledger_entries')).length, 1);
+  assert.ok(fake.calls.some(x => x.sql.includes("SET status='failed'")));
+  assert.ok(fake.calls.some(x => x.sql === 'COMMIT'));
 });
 
 test('broadcast TXID is recorded once and never treated as chain confirmation', async () => {
