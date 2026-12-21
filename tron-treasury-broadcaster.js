@@ -148,3 +148,93 @@ export async function preflightTreasurySigning({
 /**
  * One-shot, owner-approved treasury withdrawal. A broadcast claim is persisted
  * after signing but before broadcast; uncertain outcomes are never retried automatically.
+ */
+export async function broadcastApprovedTreasuryWithdrawal(pool, {
+  withdrawalId,
+  actorId,
+  treasuryAddress = process.env.TREASURY_TRON_ADDRESS,
+  apiKey = process.env.TRONGRID_API_KEY,
+  feeLimitSun = process.env.EX24_TRON_FEE_LIMIT_SUN || '100000000',
+  fetchImpl = fetch
+}) {
+  if (process.env.EX24_TREASURY_BROADCAST_ENABLED !== 'true') {
+    throw new Error('TREASURY_BROADCAST_DISABLED');
+  }
+  if (!process.env.TURNKEY_WALLET_ID || !treasuryAddress || !isValidTronAddress(treasuryAddress)) {
+    throw new Error('TREASURY_TURNKEY_NOT_CONFIGURED');
+  }
+  if (typeof apiKey !== 'string' || apiKey.trim().length < 8) throw new Error('TRONGRID_API_KEY_REQUIRED');
+  if (!/^\d+$/.test(String(feeLimitSun)) || BigInt(feeLimitSun) < 1000000n || BigInt(feeLimitSun) > 1000000000n) {
+    throw new Error('TRON_FEE_LIMIT_INVALID');
+  }
+
+  const snapshot = await pool.query(
+    'SELECT id,network,asset,address,amount::text,service_fee::text,status FROM ex24_withdrawal_requests WHERE id=$1',
+    [withdrawalId]
+  );
+  if (!snapshot.rowCount) throw new Error('WITHDRAWAL_NOT_FOUND');
+  const request = snapshot.rows[0];
+  if (request.network !== 'TRON' || request.asset !== 'USDT' || request.status !== 'approved') {
+    throw new Error('WITHDRAWAL_BROADCAST_NOT_ALLOWED');
+  }
+  const amountAtomic = assertWithdrawalAmountLimit(toAtomic(request.amount));
+
+  let claimed = false;
+  try {
+    const built = await tronPost('/wallet/triggersmartcontract', {
+      owner_address: decodeBase58(treasuryAddress),
+      contract_address: decodeBase58(USDT_CONTRACT),
+      function_selector: 'transfer(address,uint256)',
+      parameter: encodeTransferParameter(request.address, amountAtomic).slice(8),
+      fee_limit: Number(feeLimitSun),
+      call_value: 0,
+      visible: false
+    }, apiKey, fetchImpl);
+    if (built.result?.result !== true || !built.transaction) {
+      throw new Error('TRON_TRANSACTION_BUILD_REJECTED');
+    }
+
+    const unsigned = assertUnsignedTransfer(normalizeTronTransaction(built.transaction), {
+      fromAddress: treasuryAddress,
+      toAddress: request.address,
+      amountAtomic
+    });
+    const signed = await signTronTransaction(unsigned, treasuryAddress);
+    // Do all fallible construction and signing before claiming the one-shot broadcast.
+    // A build/sign failure therefore leaves the approved request safely retryable.
+    const claim = await beginWithdrawalBroadcast(pool, {
+      withdrawalId, txid: unsigned.txID, expectedAddress: request.address,
+      expectedAmount: request.amount, actorId
+    });
+    claimed = true;
+    const broadcast = await tronPost('/wallet/broadcasthex', { transaction: signed.signedTransactionHex }, apiKey, fetchImpl);
+    if (broadcast.result !== true || String(broadcast.txid || '').toLowerCase() !== String(unsigned.txID).toLowerCase()) {
+      // The node may have accepted the transaction despite a lost/ambiguous response.
+      // Keep the reservation in broadcasting; never create a second transaction.
+      throw new Error('TRON_BROADCAST_OUTCOME_UNCERTAIN');
+    }
+    const recorded = await recordWithdrawalBroadcast(pool, {
+      withdrawalId,
+      txid: unsigned.txID,
+      actorId: actorId || 'treasury-broadcaster'
+    });
+    return { ...recorded, claim, broadcastAccepted: true, txid: unsigned.txID };
+  } catch (error) {
+    const code = String(error?.message || '');
+    if (claimed || code === 'TRON_BROADCAST_OUTCOME_UNCERTAIN' ||
+        code.startsWith('TRONGRID_HTTP_') ||
+        code === 'AbortError' || code === 'TimeoutError' ||
+        code === 'TRON_BROADCAST_RESPONSE_INVALID') {
+      throw new Error('WITHDRAWAL_BROADCAST_RECONCILIATION_REQUIRED');
+    }
+    throw error;
+  }
+}
+
+export const treasuryTransferInternals = Object.freeze({
+  decodeBase58,
+  encodeTransferParameter,
+  toAtomic,
+  assertWithdrawalAmountLimit,
+  assertUnsignedTransfer
+});
