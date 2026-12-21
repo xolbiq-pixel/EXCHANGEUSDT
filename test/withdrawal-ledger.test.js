@@ -49,7 +49,7 @@ function fakePool(request) {
           if (q.includes('SELECT * FROM ex24_withdrawal_requests')) return { rowCount: 1, rows: [{ ...request }] };
           if (q.startsWith('SELECT id,telegram_id,status') && q.includes('FROM ex24_withdrawal_requests')) return { rowCount: 1, rows: [{ ...request }] };
           if (q.includes('UPDATE ex24_withdrawal_requests SET status=$2')) return { rowCount: 1, rows: [{ id: request.id, telegram_id: request.telegram_id, status: params[1], amount: request.amount, service_fee: request.service_fee, total_debit: request.total_debit, reviewed_at: '2026-12-12T00:00:00Z' }] };
-          if (q.includes('SELECT telegram_id FROM ex24_ledger_accounts')) return { rowCount: 1, rows: [{ telegram_id: request.telegram_id }] };
+          if (q.startsWith('INSERT INTO ex24_ledger_accounts(telegram_id)')) return { rowCount: 1, rows: [] };\n          if (q.includes('SELECT telegram_id FROM ex24_ledger_accounts')) return { rowCount: 1, rows: [{ telegram_id: request.telegram_id }] };
           if (q.includes('INSERT INTO ex24_ledger_entries')) return { rowCount: 1, rows: [{ id: 1 }] };
           if (q.includes('UPDATE ex24_ledger_accounts')) return { rowCount: 1, rows: [{ available: '10.000000', held: '0.000000' }] };
           if (q.includes("SET status='broadcasting'")) return { rowCount: 1, rows: [{ id: request.id, status: 'broadcasting', broadcast_attempts: 1 }] };
