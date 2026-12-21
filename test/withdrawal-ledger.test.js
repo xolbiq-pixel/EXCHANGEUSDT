@@ -71,7 +71,7 @@ function fakePool(request) {
 
 function withdrawal(overrides = {}) {
   return {
-    id: 7, telegram_id: '1001', network: 'TRON', status: 'broadcast',
+    id: 7, telegram_id: '1001', network: 'TRON', asset: 'USDT', status: 'broadcast',
     address: ADDRESS, amount: '12.000000', service_fee: '1.000000',
     total_debit: '13.000000', txid: TXID, broadcast_attempts: 1,
     ...overrides
