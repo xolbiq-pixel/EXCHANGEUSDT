@@ -41,6 +41,7 @@ test('withdrawal state machine rejects illegal transitions', () => {
   assert.equal(canTransitionWithdrawal('approved', 'broadcasting'), true);
   assert.equal(canTransitionWithdrawal('completed', 'broadcasting'), false);
   assert.equal(canTransitionWithdrawal('requested', 'completed'), false);
+  assert.equal(canTransitionWithdrawal('failed', 'reviewing'), false);
 });
 
 test('broadcast is allowed once only after approval with an idempotency key', () => {
