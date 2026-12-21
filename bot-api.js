@@ -758,11 +758,26 @@ async function handleUpdate(update) {
         await telegram('sendMessage',{chat_id:message.chat.id,text:'⚠️ Проверка недоступна: включён тестовый режим или отключён ledger.',reply_markup:keyboard})
         return
       }
-      await telegram('sendMessage',{chat_id:message.chat.id,text:'🏦 Проверяю публичные балансы казначейского адреса в TRON. Подпись и отправка транзакций не выполняются.'})
+      await telegram('sendMessage',{chat_id:message.chat.id,text:'🏦 Проверяю казначейство и адреса пополнения в TRON. Подпись и отправка транзакций не выполняются.'})
       try {
-        const result = await getTreasuryStatus()
-        await pool.query("INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,'treasury_balance_check',$2,$3::jsonb)",[String(message.from.id),'treasury',JSON.stringify({network:result.network,usdt:result.usdt,trx:result.trx,energy_available:result.energyAvailable,bandwidth_available:result.bandwidthAvailable,read_only:true})])
-        await telegram('sendMessage',{chat_id:message.chat.id,text:'🏦 ZENVEX · КАЗНАЧЕЙСТВО\n\nСеть: TRON Mainnet · TRC20\nАдрес: '+result.treasuryAddress+'\nUSDT: '+result.usdt+'\nTRX: '+result.trx+'\nEnergy доступно: '+result.energyAvailable+'\nBandwidth доступно: '+result.bandwidthAvailable+'\n\nПроверка только для чтения. Переводы не выполнялись.',reply_markup:keyboard})
+        const [result, depositAddresses, ledgerSummary] = await Promise.all([
+          getTreasuryStatus(),
+          pool.query("SELECT address,telegram_id FROM ex24_tron_deposit_addresses WHERE network='TRON_MAINNET' ORDER BY created_at DESC LIMIT 20"),
+          pool.query("SELECT COUNT(*)::int AS accounts,COALESCE(SUM(available),0)::text AS available,COALESCE(SUM(held),0)::text AS held FROM ex24_ledger_accounts")
+        ])
+        const depositBalances = await Promise.all(depositAddresses.rows.map(async row => {
+          try {
+            const status = await getTreasuryStatus({ treasuryAddress: row.address })
+            return { address: row.address, usdt: status.usdt, trx: status.trx, error: null }
+          } catch(error) {
+            return { address: row.address, usdt: null, trx: null, error: String(error?.message||'ADDRESS_BALANCE_UNAVAILABLE') }
+          }
+        }))
+        const depositUsdt = depositBalances.reduce((sum,item)=>sum+(item.usdt===null?0:Number(item.usdt)),0)
+        await pool.query("INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,'treasury_balance_check',$2,$3::jsonb)",[String(message.from.id),'treasury',JSON.stringify({network:result.network,usdt:result.usdt,trx:result.trx,energy_available:result.energyAvailable,bandwidth_available:result.bandwidthAvailable,deposit_address_count:depositBalances.length,deposit_addresses_usdt:depositUsdt.toFixed(6),read_only:true})])
+        const depositLines = depositBalances.map(item => item.address+'\nUSDT: '+(item.usdt??'недоступно')+' · TRX: '+(item.trx??'недоступно')+(item.error?' · ошибка: '+item.error:''))
+        const summary = ledgerSummary.rows[0] || {}
+        await telegram('sendMessage',{chat_id:message.chat.id,text:'🏦 ZENVEX · КАЗНАЧЕЙСТВО\n\nСеть: TRON Mainnet · TRC20\nКазначейский адрес: '+result.treasuryAddress+'\nUSDT: '+result.usdt+'\nTRX: '+result.trx+'\nEnergy доступно: '+result.energyAvailable+'\nBandwidth доступно: '+result.bandwidthAvailable+'\n\nАДРЕСА ПОПОЛНЕНИЯ ('+depositBalances.length+')\n'+(depositLines.join('\n\n')||'Адресов пока нет.')+'\n\nУСЧЁТНЫЕ БАЛАНСЫ ПОЛЬЗОВАТЕЛЕЙ\nДоступно: '+Number(summary.available||0).toFixed(6)+' USDT\nВ резерве: '+Number(summary.held||0).toFixed(6)+' USDT\n\nБаланс адресов пополнения суммарно: '+depositUsdt.toFixed(6)+' USDT\nПроверка только для чтения. Переводы не выполнялись.',reply_markup:keyboard})
       } catch(error) {
         const code=String(error?.message||'TREASURY_BALANCE_CHECK_FAILED')
         console.error('TREASURY_BALANCE_CHECK_FAILED',code)
