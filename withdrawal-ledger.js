@@ -1,4 +1,4 @@
-import { validateWithdrawalRequest, canTransitionWithdrawal, canBroadcastWithdrawal } from './withdrawal-policy.js';
+import { validateWithdrawalRequest, canTransitionWithdrawal, canBroadcastWithdrawal, isValidTronAddress } from './withdrawal-policy.js';
 import { verifyTronWithdrawalWithProvider } from './tron-withdrawal-provider.js';
 
 function decimalFromAtomic(value) {
@@ -437,8 +437,9 @@ export async function reconcileWithdrawalFromTron(pool, {
  * precomputed TXID before any network broadcast. The caller must only proceed
  * when this transaction commits successfully.
  */
-export async function beginWithdrawalBroadcast(pool, { withdrawalId, txid, expectedAddress, expectedAmount, actorId = 'withdrawal-operator' }) {
+export async function beginWithdrawalBroadcast(pool, { withdrawalId, txid, expectedAddress, expectedAmount, sourceAddress, actorId = 'withdrawal-operator' }) {
   if (typeof txid !== 'string' || !/^[a-fA-F0-9]{64}$/.test(txid)) throw new Error('WITHDRAWAL_TXID_INVALID');
+  if (sourceAddress !== undefined && !isValidTronAddress(sourceAddress)) throw new Error('WITHDRAWAL_SOURCE_ADDRESS_INVALID');
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -464,13 +465,13 @@ export async function beginWithdrawalBroadcast(pool, { withdrawalId, txid, expec
     }
 
     const updated = await client.query(
-      "UPDATE ex24_withdrawal_requests SET status='broadcasting',txid=$2,broadcast_attempts=broadcast_attempts+1,broadcast_at=now(),updated_at=now() WHERE id=$1 AND status='approved' AND broadcast_attempts=0 AND txid IS NULL RETURNING id,status,txid,broadcast_attempts,broadcast_at",
-      [request.id, txid.toLowerCase()]
+      "UPDATE ex24_withdrawal_requests SET status='broadcasting',txid=$2,source_address=$3,broadcast_attempts=broadcast_attempts+1,broadcast_at=now(),updated_at=now() WHERE id=$1 AND status='approved' AND broadcast_attempts=0 AND txid IS NULL RETURNING id,status,txid,source_address,broadcast_attempts,broadcast_at",
+      [request.id, txid.toLowerCase(), sourceAddress || null]
     );
     if (!updated.rowCount) throw new Error('WITHDRAWAL_BROADCAST_RACE');
     await client.query(
       "INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,'withdrawal_broadcast_claimed',$2,$3::jsonb)",
-      [String(actorId), String(request.id), JSON.stringify({ network: 'TRON', address: request.address, amount: String(request.amount), service_fee: String(request.service_fee), txid: txid.toLowerCase(), attempt: 1 })]
+      [String(actorId), String(request.id), JSON.stringify({ network: 'TRON', source_address: sourceAddress || null, address: request.address, amount: String(request.amount), service_fee: String(request.service_fee), txid: txid.toLowerCase(), attempt: 1 })]
     );
     await client.query('COMMIT');
     return { request: updated.rows[0], claimed: true };
