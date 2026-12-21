@@ -105,6 +105,57 @@ function assertUnsignedTransfer(transaction, { fromAddress, toAddress, amountAto
 }
 
 /**
+ * Read-only mainnet treasury check. This never signs or broadcasts.
+ * Queries native TRX, genuine TRC20 USDT and available account resources.
+ */
+export async function getTreasuryStatus({
+  treasuryAddress = process.env.TREASURY_TRON_ADDRESS,
+  apiKey = process.env.TRONGRID_API_KEY,
+  fetchImpl = fetch
+} = {}) {
+  if (!treasuryAddress || !isValidTronAddress(treasuryAddress)) {
+    throw new Error('TREASURY_ADDRESS_NOT_CONFIGURED');
+  }
+  if (typeof apiKey !== 'string' || apiKey.trim().length < 8) {
+    throw new Error('TRONGRID_API_KEY_REQUIRED');
+  }
+  const ownerHex = decodeBase58(treasuryAddress);
+  const contractHex = decodeBase58(USDT_CONTRACT);
+  const balanceParameter = ownerHex.slice(2).padStart(64, '0');
+  const [account, token, resources] = await Promise.all([
+    tronPost('/wallet/getaccount', { address: ownerHex, visible: false }, apiKey, fetchImpl),
+    tronPost('/wallet/triggerconstantcontract', {
+      owner_address: ownerHex,
+      contract_address: contractHex,
+      function_selector: 'balanceOf(address)',
+      parameter: balanceParameter,
+      visible: false
+    }, apiKey, fetchImpl),
+    tronPost('/wallet/getaccountresource', { address: ownerHex, visible: false }, apiKey, fetchImpl)
+  ]);
+  if (!token?.result?.result || !Array.isArray(token.constant_result) || !/^[0-9a-f]+$/i.test(String(token.constant_result[0] || ''))) {
+    throw new Error('TREASURY_USDT_BALANCE_UNAVAILABLE');
+  }
+  const trxSun = BigInt(String(account?.balance ?? '0'));
+  const usdtAtomic = BigInt('0x' + token.constant_result[0]);
+  const energyLimit = BigInt(String(resources?.EnergyLimit ?? '0'));
+  const energyUsed = BigInt(String(resources?.EnergyUsed ?? '0'));
+  const netLimit = BigInt(String(resources?.NetLimit ?? resources?.freeNetLimit ?? '0'));
+  const netUsed = BigInt(String(resources?.NetUsed ?? resources?.freeNetUsed ?? '0'));
+  return {
+    treasuryAddress,
+    network: 'TRON_MAINNET',
+    usdtContract: USDT_CONTRACT,
+    usdt: (Number(usdtAtomic) / 1e6).toFixed(6),
+    trx: (Number(trxSun) / 1e6).toFixed(6),
+    energyAvailable: (energyLimit > energyUsed ? energyLimit - energyUsed : 0n).toString(),
+    bandwidthAvailable: (netLimit > netUsed ? netLimit - netUsed : 0n).toString(),
+    accountActivated: account?.address === ownerHex || account?.address === ownerHex.toLowerCase() || trxSun > 0n,
+    readOnly: true
+  };
+}
+
+/**
  * Non-broadcasting treasury preflight. Builds and signs a 1-USDT self-transfer
  * payload to prove the configured Turnkey key controls the configured address.
  * The signed payload is discarded and is never submitted to TRON.
