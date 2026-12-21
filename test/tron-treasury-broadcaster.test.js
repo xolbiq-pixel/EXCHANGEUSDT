@@ -54,17 +54,18 @@ test('accepts only a single exact USDT contract call from treasury to requested 
 
 test('reads treasury balances from TRON without signing or broadcasting', async () => {
   const calls = [];
-  const responses = [
-    { balance: 1234567, address: treasuryTransferInternals.decodeBase58(TREASURY) },
-    { result: { result: true }, constant_result: ['2dc6c0'] },
-    { EnergyLimit: 1000, EnergyUsed: 250, NetLimit: 500, NetUsed: 100, freeNetLimit: 300, freeNetUsed: 50 }
-  ];
+  const responses = {
+    account: { balance: 1234567, address: treasuryTransferInternals.decodeBase58(TREASURY) },
+    token: { result: { result: true }, constant_result: ['2dc6c0'] },
+    resources: { EnergyLimit: 1000, EnergyUsed: 250, NetLimit: 500, NetUsed: 100, freeNetLimit: 300, freeNetUsed: 50 }
+  };
   const status = await (await import('../tron-treasury-broadcaster.js')).getTreasuryStatus({
     treasuryAddress: TREASURY,
     apiKey: 'test-api-key',
     fetchImpl: async (url, options) => {
       calls.push({ url, body: JSON.parse(options.body) });
-      return { ok: true, json: async () => responses[calls.length - 1] };
+      const response = url.endsWith('/wallet/getaccount') ? responses.account : url.endsWith('/wallet/triggerconstantcontract') ? responses.token : responses.resources;
+      return { ok: true, json: async () => response };
     }
   });
   assert.equal(status.usdt, '3.000000');
