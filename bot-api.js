@@ -6,7 +6,7 @@ import { createTronDepositAccount } from './turnkey-tron.js'
 import { safeNumber } from './amount.js'
 import { resolveWalletMode } from './wallet-mode.js'
 import { reserveWithdrawal, releaseWithdrawal, transitionWithdrawalForReview, reconcileWithdrawalFromTron } from './withdrawal-ledger.js'
-import { broadcastApprovedTreasuryWithdrawal, preflightTreasurySigning } from './tron-treasury-broadcaster.js'
+import { broadcastApprovedTreasuryWithdrawal, getTreasuryStatus, preflightTreasurySigning } from './tron-treasury-broadcaster.js'
 import { startAutomaticWithdrawalWorker } from './withdrawal-auto-worker.js'
 import { escrowAmountPositive, escrowCoversOrder, assertLedgerEscrowMatchesOrder } from './p2p-escrow-policy.js'
 
@@ -731,9 +731,9 @@ async function handleUpdate(update) {
     }
     const parts = text.split(/\s+/)
     const action = parts[1] || 'menu'
-    const keyboard = { keyboard: [[{text:'/admin stats'},{text:'/admin users'}],[{text:'/admin withdrawals'},{text:'/admin preflight'}],[{text:'/admin reviews'},{text:'/admin close'}]], resize_keyboard:true, is_persistent:true }
+    const keyboard = { keyboard: [[{text:'/admin stats'},{text:'/admin users'}],[{text:'/admin withdrawals'},{text:'/admin preflight'}],[{text:'/admin treasury'},{text:'/admin reviews'}],[{text:'/admin close'}]], resize_keyboard:true, is_persistent:true }
     if (action === 'menu') {
-      await telegram('sendMessage', { chat_id:message.chat.id, text:'🛡 ZENVEX · ПАНЕЛЬ ВЛАДЕЛЬЦА\n\nВыберите действие:\n📊 Статистика — /admin stats\n👥 Пользователи и роли — /admin users\n💸 Заявки на вывод — /admin withdrawals\n🔐 Проверка казначейского кошелька — /admin preflight\n⭐ Отзывы — /admin reviews\n\nНазначить администратора: /grantadmin TELEGRAM_ID\nГалочка и уровень: /admin verify UID on|off · /admin level UID уровень|auto', reply_markup:keyboard })
+      await telegram('sendMessage', { chat_id:message.chat.id, text:'🛡 ZENVEX · ПАНЕЛЬ ВЛАДЕЛЬЦА\n\nВыберите действие:\n📊 Статистика — /admin stats\n👥 Пользователи и роли — /admin users\n💸 Заявки на вывод — /admin withdrawals\n🔐 Проверка подписи — /admin preflight\n🏦 Баланс казначейства — /admin treasury\n⭐ Отзывы — /admin reviews\n\nНазначить администратора: /grantadmin TELEGRAM_ID\nГалочка и уровень: /admin verify UID on|off · /admin level UID уровень|auto', reply_markup:keyboard })
       return
     }
     if (action === 'close') {
@@ -751,6 +751,23 @@ async function handleUpdate(update) {
         ORDER BY w.requested_at DESC,w.id DESC LIMIT 10`)
       const lines = result.rows.map(w=>'Заявка #'+w.id+' · '+(w.amount||'0')+' USDT · '+w.status+'\nUID '+(w.uid||'—')+' · '+(w.first_name||'Пользователь')+'\nАдрес: '+w.address+'\nКомиссия: '+w.service_fee+' · списание: '+w.total_debit+(w.txid?'\nTXID: '+w.txid:'')+(w.failure_code?'\nОшибка: '+w.failure_code:'')+'\nПодтверждения: '+(w.confirmation_count||0))
       await telegram('sendMessage',{chat_id:message.chat.id,text:'💸 ZENVEX · ЗАЯВКИ НА ВЫВОД\n\n'+(lines.join('\n\n')||'Заявок пока нет.'),reply_markup:keyboard})
+      return
+    }
+    if (action === 'treasury') {
+      if (!LEDGER_MODE || TEST_MODE) {
+        await telegram('sendMessage',{chat_id:message.chat.id,text:'⚠️ Проверка недоступна: включён тестовый режим или отключён ledger.',reply_markup:keyboard})
+        return
+      }
+      await telegram('sendMessage',{chat_id:message.chat.id,text:'🏦 Проверяю публичные балансы казначейского адреса в TRON. Подпись и отправка транзакций не выполняются.'})
+      try {
+        const result = await getTreasuryStatus()
+        await pool.query("INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,'treasury_balance_check',$2,$3::jsonb)",[String(message.from.id),'treasury',JSON.stringify({network:result.network,usdt:result.usdt,trx:result.trx,energy_available:result.energyAvailable,bandwidth_available:result.bandwidthAvailable,read_only:true})])
+        await telegram('sendMessage',{chat_id:message.chat.id,text:'🏦 ZENVEX · КАЗНАЧЕЙСТВО\n\nСеть: TRON Mainnet · TRC20\nАдрес: '+result.treasuryAddress+'\nUSDT: '+result.usdt+'\nTRX: '+result.trx+'\nEnergy доступно: '+result.energyAvailable+'\nBandwidth доступно: '+result.bandwidthAvailable+'\n\nПроверка только для чтения. Переводы не выполнялись.',reply_markup:keyboard})
+      } catch(error) {
+        const code=String(error?.message||'TREASURY_BALANCE_CHECK_FAILED')
+        console.error('TREASURY_BALANCE_CHECK_FAILED',code)
+        await telegram('sendMessage',{chat_id:message.chat.id,text:'❌ Не удалось проверить баланс казначейства. Код: '+code+'\nСредства не перемещались.',reply_markup:keyboard})
+      }
       return
     }
     if (action === 'preflight') {
