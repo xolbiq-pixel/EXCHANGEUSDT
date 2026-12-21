@@ -318,23 +318,29 @@ export async function broadcastApprovedTreasuryWithdrawal(pool, {
   if (typeof apiKey !== 'string' || apiKey.trim().length < 8) throw new Error('TRONGRID_API_KEY_REQUIRED');
   if (!/^\d+$/.test(String(feeLimitSun)) || BigInt(feeLimitSun) < 1000000n || BigInt(feeLimitSun) > 1000000000n) throw new Error('TRON_FEE_LIMIT_INVALID');
 
-  const snapshot = await pool.query(
-    'SELECT id,network,asset,address,amount::text,service_fee::text,status FROM ex24_withdrawal_requests WHERE id=$1',
-    [withdrawalId]
-  );
-  if (!snapshot.rowCount) throw new Error('WITHDRAWAL_NOT_FOUND');
-  const request = snapshot.rows[0];
-  if (request.network !== 'TRON' || request.asset !== 'USDT' || request.status !== 'approved') throw new Error('WITHDRAWAL_BROADCAST_NOT_ALLOWED');
-  const amountAtomic = assertWithdrawalAmountLimit(toAtomic(request.amount));
-  const funding = await findWithdrawalFundingSource(pool, {
-    amountAtomic, toAddress: request.address, apiKey, feeLimitSun, fetchImpl
-  });
-  const { sourceAddress, unsigned } = funding;
-  const signed = await signTronTransaction(unsigned, sourceAddress);
-  if (signed.txId !== unsigned.txID || !/^(?:[a-f0-9]{2})+$/i.test(signed.signedTransactionHex)) throw new Error('TRON_WITHDRAWAL_SIGNATURE_INVALID');
-
+  const lockClient = await pool.connect();
+  let locked = false;
   let claimed = false;
   try {
+    const lock = await lockClient.query('SELECT pg_try_advisory_lock($1) AS locked', [824202616]);
+    locked = lock.rows[0]?.locked === true;
+    if (!locked) throw new Error('WITHDRAWAL_BROADCAST_LOCKED');
+
+    const snapshot = await pool.query(
+      'SELECT id,network,asset,address,amount::text,service_fee::text,status FROM ex24_withdrawal_requests WHERE id=$1',
+      [withdrawalId]
+    );
+    if (!snapshot.rowCount) throw new Error('WITHDRAWAL_NOT_FOUND');
+    const request = snapshot.rows[0];
+    if (request.network !== 'TRON' || request.asset !== 'USDT' || request.status !== 'approved') throw new Error('WITHDRAWAL_BROADCAST_NOT_ALLOWED');
+    const amountAtomic = assertWithdrawalAmountLimit(toAtomic(request.amount));
+    const funding = await findWithdrawalFundingSource(pool, {
+      amountAtomic, toAddress: request.address, apiKey, feeLimitSun, fetchImpl
+    });
+    const { sourceAddress, unsigned } = funding;
+    const signed = await signTronTransaction(unsigned, sourceAddress);
+    if (signed.txId !== unsigned.txID || !/^(?:[a-f0-9]{2})+$/i.test(signed.signedTransactionHex)) throw new Error('TRON_WITHDRAWAL_SIGNATURE_INVALID');
+
     const claim = await beginWithdrawalBroadcast(pool, {
       withdrawalId, txid: unsigned.txID, expectedAddress: request.address,
       expectedAmount: request.amount, sourceAddress, actorId
@@ -356,6 +362,11 @@ export async function broadcastApprovedTreasuryWithdrawal(pool, {
       throw new Error('WITHDRAWAL_BROADCAST_RECONCILIATION_REQUIRED');
     }
     throw error;
+  } finally {
+    if (locked) {
+      try { await lockClient.query('SELECT pg_advisory_unlock($1)', [824202616]); } catch {}
+    }
+    lockClient.release();
   }
 }
 
