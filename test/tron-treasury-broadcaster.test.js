@@ -14,6 +14,12 @@ test('encodes exact USDT TRC20 transfer destination and six-decimal amount', () 
   assert.equal(BigInt('0x' + parameter.slice(72)).toString(), '12500000');
 });
 
+test('enforces the hard one-million USDT cap again at the broadcaster boundary', () => {
+  assert.equal(treasuryTransferInternals.assertWithdrawalAmountLimit('1000000000000'), '1000000000000');
+  assert.throws(() => treasuryTransferInternals.assertWithdrawalAmountLimit('1000000000001'), /WITHDRAWAL_ABOVE_MAXIMUM/);
+  assert.throws(() => treasuryTransferInternals.assertWithdrawalAmountLimit('0'), /WITHDRAWAL_ABOVE_MAXIMUM/);
+});
+
 test('rejects invalid addresses, zero amounts and excess precision', () => {
   assert.throws(() => treasuryTransferInternals.encodeTransferParameter('not-an-address', '1'), /TRON_ADDRESS_INVALID/);
   assert.throws(() => treasuryTransferInternals.encodeTransferParameter(RECIPIENT, '0'), /WITHDRAWAL_AMOUNT_INVALID/);
