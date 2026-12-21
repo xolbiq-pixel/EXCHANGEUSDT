@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { treasuryTransferInternals } from '../tron-treasury-broadcaster.js';
+import { treasuryTransferInternals, estimateTronTransferFee } from '../tron-treasury-broadcaster.js';
 
 const TREASURY = 'TJRabPrwbZy45sbavfcjinPJC18kjpRTv8';
 const RECIPIENT = 'TJRabPrwbZy45sbavfcjinPJC18kjpRTv8';
@@ -74,4 +74,28 @@ test('reads treasury balances from TRON without signing or broadcasting', async 
   assert.equal(status.readOnly, true);
   assert.equal(calls.length, 3);
   assert.ok(calls.every(call => !call.url.includes('broadcast')));
+});
+
+test('quotes TRON Energy, Bandwidth and safety reserve from live network fee parameters', () => {
+  const quote = estimateTronTransferFee({
+    energyUsed: '100000',
+    energyAvailable: '60000',
+    bandwidthBytes: '300',
+    bandwidthAvailable: '200',
+    energyFeeSun: '420',
+    bandwidthFeeSun: '1000',
+    safetySun: '1000000'
+  });
+  assert.equal(quote.energyDeficit, '40000');
+  assert.equal(quote.bandwidthDeficit, '100');
+  assert.equal(quote.energyCostSun, '16800000');
+  assert.equal(quote.bandwidthCostSun, '100000');
+  assert.equal(quote.requiredTrxSun, '17900000');
+});
+
+test('rejects missing or invalid TRON resource estimates', () => {
+  assert.throws(() => estimateTronTransferFee({
+    energyUsed: '0', energyAvailable: '0', bandwidthBytes: '200',
+    bandwidthAvailable: '0', energyFeeSun: '420', bandwidthFeeSun: '1000'
+  }), /TRON_RESOURCE_ESTIMATE_INVALID/);
 });
