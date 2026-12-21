@@ -198,28 +198,125 @@ export async function preflightTreasurySigning({
   return { ready: true, treasuryAddress, txid: unsigned.txID, signed: true, broadcast: false };
 }
 
+function findChainParameter(payload, key) {
+  const item = Array.isArray(payload?.chainParameter)
+    ? payload.chainParameter.find((entry) => entry?.key === key)
+    : null;
+  if (!item || !/^\\d+$/.test(String(item.value ?? ''))) throw new Error('TRON_NETWORK_FEE_PARAMETERS_UNAVAILABLE');
+  return BigInt(String(item.value));
+}
+
+export function estimateTronTransferFee({
+  energyUsed, energyAvailable, bandwidthBytes, bandwidthAvailable,
+  energyFeeSun, bandwidthFeeSun, safetySun = '1000000'
+}) {
+  const energy = BigInt(String(energyUsed));
+  const energyFree = BigInt(String(energyAvailable));
+  const bandwidth = BigInt(String(bandwidthBytes));
+  const bandwidthFree = BigInt(String(bandwidthAvailable));
+  const energyPrice = BigInt(String(energyFeeSun));
+  const bandwidthPrice = BigInt(String(bandwidthFeeSun));
+  const safety = BigInt(String(safetySun));
+  if (energy <= 0n || energyPrice <= 0n || bandwidthPrice <= 0n || safety < 0n) throw new Error('TRON_RESOURCE_ESTIMATE_INVALID');
+  const energyDeficit = energy > energyFree ? energy - energyFree : 0n;
+  const bandwidthDeficit = bandwidth > bandwidthFree ? bandwidth - bandwidthFree : 0n;
+  const energyCostSun = energyDeficit * energyPrice;
+  const bandwidthCostSun = bandwidthDeficit * bandwidthPrice;
+  return {
+    energyDeficit: energyDeficit.toString(),
+    bandwidthDeficit: bandwidthDeficit.toString(),
+    energyCostSun: energyCostSun.toString(),
+    bandwidthCostSun: bandwidthCostSun.toString(),
+    safetySun: safety.toString(),
+    requiredTrxSun: (energyCostSun + bandwidthCostSun + safety).toString()
+  };
+}
+
+async function mapWithConcurrency(items, concurrency, mapper) {
+  const results = new Array(items.length);
+  let next = 0;
+  async function worker() {
+    while (true) {
+      const index = next++;
+      if (index >= items.length) return;
+      results[index] = await mapper(items[index], index);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, () => worker()));
+  return results;
+}
+
+async function findWithdrawalFundingSource(pool, {
+  amountAtomic, toAddress, apiKey, feeLimitSun, fetchImpl
+}) {
+  const treasuryAddress = process.env.TREASURY_TRON_ADDRESS;
+  if (!treasuryAddress || !isValidTronAddress(treasuryAddress)) throw new Error('TREASURY_ADDRESS_NOT_CONFIGURED');
+  const stored = await pool.query("SELECT address FROM ex24_tron_deposit_addresses WHERE custody_provider='turnkey' ORDER BY id");
+  const candidates = [...new Set([treasuryAddress, ...stored.rows.map((row) => row.address)]
+    .filter((address) => typeof address === 'string' && isValidTronAddress(address)))];
+  if (!candidates.length) throw new Error('WITHDRAWAL_SOURCE_NOT_CONFIGURED');
+
+  const statuses = await mapWithConcurrency(candidates, 5, async (address) => {
+    try { return await getTreasuryStatus({ treasuryAddress: address, apiKey, fetchImpl }); }
+    catch (error) { return { treasuryAddress: address, error: String(error?.message || 'SOURCE_STATUS_UNAVAILABLE') }; }
+  });
+  const funded = statuses
+    .filter((status) => !status.error && BigInt(toAtomic(status.usdt)) >= BigInt(amountAtomic))
+    .sort((a, b) => BigInt(toAtomic(b.usdt)) > BigInt(toAtomic(a.usdt)) ? 1 : -1);
+  if (!funded.length) throw new Error('WITHDRAWAL_SOURCE_USDT_INSUFFICIENT');
+
+  const chainParameters = await tronPost('/wallet/getchainparameters', {}, apiKey, fetchImpl);
+  const energyFeeSun = findChainParameter(chainParameters, 'getEnergyFee');
+  const bandwidthFeeSun = findChainParameter(chainParameters, 'getTransactionFee');
+  const safetySun = process.env.EX24_TRON_FEE_SAFETY_SUN || '1000000';
+  if (!/^\\d+$/.test(String(safetySun))) throw new Error('TRON_FEE_SAFETY_INVALID');
+
+  let lastError = 'WITHDRAWAL_SOURCE_NETWORK_FEE_UNAVAILABLE';
+  for (const status of funded) {
+    const sourceAddress = status.treasuryAddress;
+    try {
+      const built = await tronPost('/wallet/triggersmartcontract', {
+        owner_address: decodeBase58(sourceAddress),
+        contract_address: decodeBase58(USDT_CONTRACT),
+        function_selector: 'transfer(address,uint256)',
+        parameter: encodeTransferParameter(toAddress, amountAtomic).slice(8),
+        fee_limit: Number(feeLimitSun), call_value: 0, visible: false
+      }, apiKey, fetchImpl);
+      if (built.result?.result !== true || !built.transaction) { lastError = 'TRON_TRANSACTION_BUILD_REJECTED'; continue; }
+      const unsigned = assertUnsignedTransfer(normalizeTronTransaction(built.transaction), {
+        fromAddress: sourceAddress, toAddress, amountAtomic
+      });
+      const energyUsed = built.energy_used ?? built.energy_required;
+      if (!/^\\d+$/.test(String(energyUsed ?? ''))) { lastError = 'TRON_ENERGY_ESTIMATE_UNAVAILABLE'; continue; }
+      const quote = estimateTronTransferFee({
+        energyUsed, energyAvailable: status.energyAvailable,
+        bandwidthBytes: String(Math.ceil(unsigned.raw_data_hex.length / 2) + 100),
+        bandwidthAvailable: status.bandwidthAvailable,
+        energyFeeSun, bandwidthFeeSun, safetySun
+      });
+      if (BigInt(quote.energyCostSun) > BigInt(feeLimitSun)) { lastError = 'TRON_FEE_LIMIT_TOO_LOW'; continue; }
+      if (BigInt(toAtomic(status.trx)) < BigInt(quote.requiredTrxSun)) { lastError = 'WITHDRAWAL_SOURCE_NETWORK_FEE_UNAVAILABLE'; continue; }
+      return { sourceAddress, unsigned, quote, sourceBalance: status.usdt, sourceTrx: status.trx };
+    } catch (error) { lastError = String(error?.message || 'WITHDRAWAL_SOURCE_NOT_READY'); }
+  }
+  throw new Error(lastError);
+}
+
 /**
  * One-shot, owner-approved treasury withdrawal. A broadcast claim is persisted
  * after signing but before broadcast; uncertain outcomes are never retried automatically.
  */
 export async function broadcastApprovedTreasuryWithdrawal(pool, {
-  withdrawalId,
-  actorId,
+  withdrawalId, actorId,
   treasuryAddress = process.env.TREASURY_TRON_ADDRESS,
   apiKey = process.env.TRONGRID_API_KEY,
   feeLimitSun = process.env.EX24_TRON_FEE_LIMIT_SUN || '100000000',
   fetchImpl = fetch
 }) {
-  if (process.env.EX24_TREASURY_BROADCAST_ENABLED !== 'true') {
-    throw new Error('TREASURY_BROADCAST_DISABLED');
-  }
-  if (!process.env.TURNKEY_WALLET_ID || !treasuryAddress || !isValidTronAddress(treasuryAddress)) {
-    throw new Error('TREASURY_TURNKEY_NOT_CONFIGURED');
-  }
+  if (process.env.EX24_TREASURY_BROADCAST_ENABLED !== 'true') throw new Error('TREASURY_BROADCAST_DISABLED');
+  if (!process.env.TURNKEY_WALLET_ID || !treasuryAddress || !isValidTronAddress(treasuryAddress)) throw new Error('TREASURY_TURNKEY_NOT_CONFIGURED');
   if (typeof apiKey !== 'string' || apiKey.trim().length < 8) throw new Error('TRONGRID_API_KEY_REQUIRED');
-  if (!/^\d+$/.test(String(feeLimitSun)) || BigInt(feeLimitSun) < 1000000n || BigInt(feeLimitSun) > 1000000000n) {
-    throw new Error('TRON_FEE_LIMIT_INVALID');
-  }
+  if (!/^\\d+$/.test(String(feeLimitSun)) || BigInt(feeLimitSun) < 1000000n || BigInt(feeLimitSun) > 1000000000n) throw new Error('TRON_FEE_LIMIT_INVALID');
 
   const snapshot = await pool.query(
     'SELECT id,network,asset,address,amount::text,service_fee::text,status FROM ex24_withdrawal_requests WHERE id=$1',
@@ -227,57 +324,35 @@ export async function broadcastApprovedTreasuryWithdrawal(pool, {
   );
   if (!snapshot.rowCount) throw new Error('WITHDRAWAL_NOT_FOUND');
   const request = snapshot.rows[0];
-  if (request.network !== 'TRON' || request.asset !== 'USDT' || request.status !== 'approved') {
-    throw new Error('WITHDRAWAL_BROADCAST_NOT_ALLOWED');
-  }
+  if (request.network !== 'TRON' || request.asset !== 'USDT' || request.status !== 'approved') throw new Error('WITHDRAWAL_BROADCAST_NOT_ALLOWED');
   const amountAtomic = assertWithdrawalAmountLimit(toAtomic(request.amount));
+  const funding = await findWithdrawalFundingSource(pool, {
+    amountAtomic, toAddress: request.address, apiKey, feeLimitSun, fetchImpl
+  });
+  const { sourceAddress, unsigned } = funding;
+  const signed = await signTronTransaction(unsigned, sourceAddress);
+  if (signed.txId !== unsigned.txID || !/^(?:[a-f0-9]{2})+$/i.test(signed.signedTransactionHex)) throw new Error('TRON_WITHDRAWAL_SIGNATURE_INVALID');
 
   let claimed = false;
   try {
-    const built = await tronPost('/wallet/triggersmartcontract', {
-      owner_address: decodeBase58(treasuryAddress),
-      contract_address: decodeBase58(USDT_CONTRACT),
-      function_selector: 'transfer(address,uint256)',
-      parameter: encodeTransferParameter(request.address, amountAtomic).slice(8),
-      fee_limit: Number(feeLimitSun),
-      call_value: 0,
-      visible: false
-    }, apiKey, fetchImpl);
-    if (built.result?.result !== true || !built.transaction) {
-      throw new Error('TRON_TRANSACTION_BUILD_REJECTED');
-    }
-
-    const unsigned = assertUnsignedTransfer(normalizeTronTransaction(built.transaction), {
-      fromAddress: treasuryAddress,
-      toAddress: request.address,
-      amountAtomic
-    });
-    const signed = await signTronTransaction(unsigned, treasuryAddress);
-    // Do all fallible construction and signing before claiming the one-shot broadcast.
-    // A build/sign failure therefore leaves the approved request safely retryable.
     const claim = await beginWithdrawalBroadcast(pool, {
       withdrawalId, txid: unsigned.txID, expectedAddress: request.address,
-      expectedAmount: request.amount, actorId
+      expectedAmount: request.amount, sourceAddress, actorId
     });
     claimed = true;
     const broadcast = await tronPost('/wallet/broadcasthex', { transaction: signed.signedTransactionHex }, apiKey, fetchImpl);
     if (broadcast.result !== true || String(broadcast.txid || '').toLowerCase() !== String(unsigned.txID).toLowerCase()) {
-      // The node may have accepted the transaction despite a lost/ambiguous response.
-      // Keep the reservation in broadcasting; never create a second transaction.
       throw new Error('TRON_BROADCAST_OUTCOME_UNCERTAIN');
     }
     const recorded = await recordWithdrawalBroadcast(pool, {
-      withdrawalId,
-      txid: unsigned.txID,
-      actorId: actorId || 'treasury-broadcaster'
+      withdrawalId, txid: unsigned.txID, actorId: actorId || 'treasury-broadcaster'
     });
-    return { ...recorded, claim, broadcastAccepted: true, txid: unsigned.txID };
+    return { ...recorded, claim, broadcastAccepted: true, txid: unsigned.txID, sourceAddress, feeQuote: funding.quote };
   } catch (error) {
     const code = String(error?.message || '');
     if (claimed || code === 'TRON_BROADCAST_OUTCOME_UNCERTAIN' ||
-        code.startsWith('TRONGRID_HTTP_') ||
-        code === 'AbortError' || code === 'TimeoutError' ||
-        code === 'TRON_BROADCAST_RESPONSE_INVALID') {
+        code.startsWith('TRONGRID_HTTP_') || code === 'AbortError' ||
+        code === 'TimeoutError' || code === 'TRON_BROADCAST_RESPONSE_INVALID') {
       throw new Error('WITHDRAWAL_BROADCAST_RECONCILIATION_REQUIRED');
     }
     throw error;
@@ -289,5 +364,6 @@ export const treasuryTransferInternals = Object.freeze({
   encodeTransferParameter,
   toAtomic,
   assertWithdrawalAmountLimit,
-  assertUnsignedTransfer
+  assertUnsignedTransfer,
+  estimateTronTransferFee
 });
