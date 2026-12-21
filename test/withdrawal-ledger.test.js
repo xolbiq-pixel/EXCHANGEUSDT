@@ -185,3 +185,20 @@ test('withdrawal approval cannot skip the review queue', async () => {
   assert.ok(fake.calls.some(x => x.sql === 'ROLLBACK'));
   assert.equal(fake.calls.some(x => x.sql.includes('UPDATE ex24_withdrawal_requests SET status=$2')), false);
 });
+
+
+test('broadcast claim rejects a changed destination or amount snapshot', async () => {
+  const destination = fakePool(withdrawal({ status: 'approved', broadcast_attempts: 0, idempotency_key: 'withdrawal-test-0011' }));
+  await assert.rejects(() => beginWithdrawalBroadcast(destination.pool, {
+    withdrawalId: 7, txid: TXID, expectedAddress: 'TJRabPrwbZy45sbavfcjinPJC18kjpRTv8', expectedAmount: '11.000000'
+  }), /WITHDRAWAL_BROADCAST_NOT_ALLOWED/);
+  assert.ok(destination.calls.some(x => x.sql === 'ROLLBACK'));
+  assert.equal(destination.calls.some(x => x.sql.includes("SET status='broadcasting'")), false);
+
+  const amount = fakePool(withdrawal({ status: 'approved', broadcast_attempts: 0, idempotency_key: 'withdrawal-test-0012' }));
+  await assert.rejects(() => beginWithdrawalBroadcast(amount.pool, {
+    withdrawalId: 7, txid: TXID, expectedAddress: ADDRESS, expectedAmount: '13.000000'
+  }), /WITHDRAWAL_BROADCAST_NOT_ALLOWED/);
+  assert.ok(amount.calls.some(x => x.sql === 'ROLLBACK'));
+  assert.equal(amount.calls.some(x => x.sql.includes("SET status='broadcasting'")), false);
+});
