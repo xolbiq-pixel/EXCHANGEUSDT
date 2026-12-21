@@ -319,6 +319,28 @@ export async function reconcileWithdrawalFromTron(pool, {
     }
 
     if (verification.terminalFailure === true) {
+      // A solidified TRON receipt with a terminal FAILED result proves the
+      // token transfer did not execute. Release the customer's reservation
+      // exactly once in the same DB transaction as the failed status update.
+      const total = String(request.total_debit);
+      const account = await client.query(
+        'SELECT telegram_id FROM ex24_ledger_accounts WHERE telegram_id=$1 FOR UPDATE',
+        [request.telegram_id]
+      );
+      if (!account.rowCount) throw new Error('LEDGER_ACCOUNT_NOT_FOUND');
+      await postLedger(client, {
+        telegramId: request.telegram_id,
+        reference: 'withdrawal:' + request.id + ':chain-failure-release',
+        kind: 'withdrawal_release',
+        availableDelta: total,
+        heldDelta: '-' + total,
+        metadata: {
+          withdrawal_id: String(request.id),
+          txid: String(snapshot.txid).toLowerCase(),
+          reason: 'solidified_tron_transaction_failed',
+          confirmations: verification.confirmations
+        }
+      });
       const failed = await client.query(
         "UPDATE ex24_withdrawal_requests SET status='failed',failure_code='TRON_TRANSACTION_FAILED',confirmed_block_number=$2,confirmation_count=$3,verification_source=$4,verified_at=now(),updated_at=now() WHERE id=$1 AND status IN ('broadcasting','broadcast','confirming') RETURNING id,status,txid,failure_code,confirmation_count",
         [request.id, verification.blockNumber, verification.confirmations, verification.source || 'TRONGRID_SOLIDITY']
@@ -326,10 +348,10 @@ export async function reconcileWithdrawalFromTron(pool, {
       if (!failed.rowCount) throw new Error('WITHDRAWAL_RECONCILIATION_RACE');
       await client.query(
         "INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,'withdrawal_chain_failure_confirmed',$2,$3::jsonb)",
-        [String(actorId), String(request.id), JSON.stringify({ txid: snapshot.txid, block_number: verification.blockNumber, confirmations: verification.confirmations, funds_remain_held: true, automatic_refund: false })]
+        [String(actorId), String(request.id), JSON.stringify({ txid: snapshot.txid, block_number: verification.blockNumber, confirmations: verification.confirmations, funds_released: true, automatic_refund: true })]
       );
       await client.query('COMMIT');
-      return { completed: false, failed: true, fundsRemainHeld: true, request: failed.rows[0] };
+      return { completed: false, failed: true, fundsReleased: true, request: failed.rows[0] };
     }
 
     if (request.status === 'broadcast' || request.status === 'broadcasting') {
