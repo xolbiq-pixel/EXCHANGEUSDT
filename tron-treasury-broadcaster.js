@@ -6,6 +6,7 @@ import { signTronTransaction } from './turnkey-tron.js';
 const TRON_GRID = 'https://api.trongrid.io';
 const USDT_CONTRACT = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t';
 const TRANSFER_SELECTOR = 'a9059cbb';
+const MAX_WITHDRAWAL_ATOMIC = 1_000_000n * 1_000_000n;
 const BASE58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 
 function decodeBase58(address) {
@@ -32,6 +33,13 @@ function toAtomic(value) {
   if (!/^\d+(?:\.\d{1,6})?$/.test(raw)) throw new Error('WITHDRAWAL_AMOUNT_INVALID');
   const [whole, fraction = ''] = raw.split('.');
   return (BigInt(whole) * 1000000n + BigInt((fraction + '000000').slice(0, 6))).toString();
+}
+
+function assertWithdrawalAmountLimit(amountAtomic) {
+  if (!/^\\d+$/.test(String(amountAtomic)) || BigInt(amountAtomic) <= 0n || BigInt(amountAtomic) > MAX_WITHDRAWAL_ATOMIC) {
+    throw new Error('WITHDRAWAL_ABOVE_MAXIMUM');
+  }
+  return String(amountAtomic);
 }
 
 function encodeTransferParameter(destination, amountAtomic) {
@@ -169,7 +177,7 @@ export async function broadcastApprovedTreasuryWithdrawal(pool, {
   if (request.network !== 'TRON' || request.asset !== 'USDT' || request.status !== 'approved') {
     throw new Error('WITHDRAWAL_BROADCAST_NOT_ALLOWED');
   }
-  const amountAtomic = toAtomic(request.amount);
+  const amountAtomic = assertWithdrawalAmountLimit(toAtomic(request.amount));
 
   let claimed = false;
   try {
@@ -227,5 +235,6 @@ export const treasuryTransferInternals = Object.freeze({
   decodeBase58,
   encodeTransferParameter,
   toAtomic,
+  assertWithdrawalAmountLimit,
   assertUnsignedTransfer
 });
