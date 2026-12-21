@@ -251,9 +251,12 @@ async function findWithdrawalFundingSource(pool, {
 }) {
   const treasuryAddress = process.env.TREASURY_TRON_ADDRESS;
   if (!treasuryAddress || !isValidTronAddress(treasuryAddress)) throw new Error('TREASURY_ADDRESS_NOT_CONFIGURED');
-  const stored = await pool.query("SELECT address FROM ex24_tron_deposit_addresses WHERE custody_provider='turnkey' ORDER BY id");
-  const candidates = [...new Set([treasuryAddress, ...stored.rows.map((row) => row.address)]
-    .filter((address) => typeof address === 'string' && isValidTronAddress(address)))];
+  // Customer deposit addresses are never eligible as withdrawal funding sources.
+  // Until an explicit treasury-owned consolidation flow exists, withdrawals may
+  // only be funded from the configured platform treasury address.
+  const candidates = [treasuryAddress].filter(
+    (address) => typeof address === 'string' && isValidTronAddress(address)
+  );
   if (!candidates.length) throw new Error('WITHDRAWAL_SOURCE_NOT_CONFIGURED');
 
   const statuses = await mapWithConcurrency(candidates, 5, async (address) => {
