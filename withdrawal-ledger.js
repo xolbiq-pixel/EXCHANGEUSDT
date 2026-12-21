@@ -415,7 +415,7 @@ export async function reconcileWithdrawalFromTron(pool, {
  * precomputed TXID before any network broadcast. The caller must only proceed
  * when this transaction commits successfully.
  */
-export async function beginWithdrawalBroadcast(pool, { withdrawalId, txid, actorId = 'withdrawal-operator' }) {
+export async function beginWithdrawalBroadcast(pool, { withdrawalId, txid, expectedAddress, expectedAmount, actorId = 'withdrawal-operator' }) {
   if (typeof txid !== 'string' || !/^[a-fA-F0-9]{64}$/.test(txid)) throw new Error('WITHDRAWAL_TXID_INVALID');
   const client = await pool.connect();
   try {
@@ -426,7 +426,10 @@ export async function beginWithdrawalBroadcast(pool, { withdrawalId, txid, actor
     );
     if (!locked.rowCount) throw new Error('WITHDRAWAL_NOT_FOUND');
     const request = locked.rows[0];
-    const eligible = request.network === 'TRON' && !request.txid && canBroadcastWithdrawal({
+    const snapshotMatches = request.network === 'TRON' && request.asset === 'USDT' &&
+      (expectedAddress === undefined || request.address === expectedAddress) &&
+      (expectedAmount === undefined || String(request.amount) === String(expectedAmount));
+    const eligible = snapshotMatches && !request.txid && canBroadcastWithdrawal({
       status: request.status,
       broadcastAttempts: Number(request.broadcast_attempts),
       idempotencyKey: request.idempotency_key,
