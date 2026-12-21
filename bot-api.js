@@ -357,6 +357,7 @@ CREATE TABLE IF NOT EXISTS ex24_withdrawal_requests (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE (telegram_id, idempotency_key)
 );
+ALTER TABLE ex24_withdrawal_requests ADD COLUMN IF NOT EXISTS source_address TEXT;
 CREATE INDEX IF NOT EXISTS ex24_withdrawal_user_history_idx ON ex24_withdrawal_requests(telegram_id, requested_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS ex24_withdrawal_review_queue_idx ON ex24_withdrawal_requests(status, requested_at, id) WHERE status IN ('requested','reviewing');
 `
@@ -1088,7 +1089,7 @@ async function route(req, res) {
       if (!LEDGER_MODE || TEST_MODE) return send(res,503,{ok:false,code:'LEDGER_DISABLED'})
       if (!await withdrawalSchemaReady()) return send(res,503,{ok:false,code:'WITHDRAWAL_SCHEMA_NOT_INSTALLED'})
       const result = await pool.query(
-        'SELECT id,network,asset,address,amount::text,service_fee::text,total_debit::text,status,txid,failure_code,requested_at,reviewed_at,broadcast_at,completed_at,confirmation_count FROM ex24_withdrawal_requests WHERE telegram_id=$1 ORDER BY requested_at DESC,id DESC LIMIT 50',
+        'SELECT id,network,asset,address,source_address,amount::text,service_fee::text,total_debit::text,status,txid,failure_code,requested_at,reviewed_at,broadcast_at,completed_at,confirmation_count FROM ex24_withdrawal_requests WHERE telegram_id=$1 ORDER BY requested_at DESC,id DESC LIMIT 50',
         [user.id]
       )
       return send(res,200,{ok:true,withdrawals:result.rows,min_amount:process.env.EX24_WITHDRAWAL_MIN_USDT||'1',max_amount:process.env.EX24_WITHDRAWAL_MAX_USDT||'1000000',service_fee:process.env.EX24_WITHDRAWAL_SERVICE_FEE_USDT||'0'})
@@ -1139,7 +1140,7 @@ async function route(req, res) {
       if(user.id!==OWNER_ID)return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
       if(!await withdrawalSchemaReady())return send(res,503,{ok:false,code:'WITHDRAWAL_SCHEMA_NOT_INSTALLED'})
       const result=await pool.query(
-        'SELECT w.id,w.telegram_id,u.uid,u.first_name,w.network,w.asset,w.address,w.amount::text,w.service_fee::text,w.total_debit::text,w.status,w.txid,w.failure_code,w.requested_at,w.reviewed_at,w.broadcast_at,w.confirmation_count FROM ex24_withdrawal_requests w JOIN ex24_users u ON u.telegram_id=w.telegram_id ORDER BY CASE w.status WHEN \'requested\' THEN 0 WHEN \'reviewing\' THEN 1 WHEN \'approved\' THEN 2 ELSE 3 END,w.requested_at ASC LIMIT 200'
+        'SELECT w.id,w.telegram_id,u.uid,u.first_name,w.network,w.asset,w.address,w.source_address,w.amount::text,w.service_fee::text,w.total_debit::text,w.status,w.txid,w.failure_code,w.requested_at,w.reviewed_at,w.broadcast_at,w.confirmation_count FROM ex24_withdrawal_requests w JOIN ex24_users u ON u.telegram_id=w.telegram_id ORDER BY CASE w.status WHEN \'requested\' THEN 0 WHEN \'reviewing\' THEN 1 WHEN \'approved\' THEN 2 ELSE 3 END,w.requested_at ASC LIMIT 200'
       )
       return send(res,200,{ok:true,withdrawals:result.rows})
     }
