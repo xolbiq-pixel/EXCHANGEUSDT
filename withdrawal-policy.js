@@ -12,7 +12,9 @@ const TRANSITIONS = Object.freeze({
   completed: new Set(),
   rejected: new Set(),
   cancelled: new Set(),
-  failed: new Set(['reviewing']),
+  // A solidified on-chain failure has already released the reservation. It is terminal;
+  // a fresh customer request must reserve funds again with a new idempotency key.
+  failed: new Set(),
 });
 
 function toAtomic(value, field) {
