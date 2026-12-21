@@ -51,3 +51,27 @@ test('accepts only a single exact USDT contract call from treasury to requested 
     fromAddress: TREASURY, toAddress: RECIPIENT, amountAtomic
   }), /TRON_UNSIGNED_TRANSACTION_INTENT_MISMATCH/);
 });
+
+test('reads treasury balances from TRON without signing or broadcasting', async () => {
+  const calls = [];
+  const responses = [
+    { balance: 1234567, address: treasuryTransferInternals.decodeBase58(TREASURY) },
+    { result: { result: true }, constant_result: ['2dc6c0'] },
+    { EnergyLimit: 1000, EnergyUsed: 250, NetLimit: 500, NetUsed: 100 }
+  ];
+  const status = await (await import('../tron-treasury-broadcaster.js')).getTreasuryStatus({
+    treasuryAddress: TREASURY,
+    apiKey: 'test-api-key',
+    fetchImpl: async (url, options) => {
+      calls.push({ url, body: JSON.parse(options.body) });
+      return { ok: true, json: async () => responses[calls.length - 1] };
+    }
+  });
+  assert.equal(status.usdt, '3.000000');
+  assert.equal(status.trx, '1.234567');
+  assert.equal(status.energyAvailable, '750');
+  assert.equal(status.bandwidthAvailable, '400');
+  assert.equal(status.readOnly, true);
+  assert.equal(calls.length, 3);
+  assert.ok(calls.every(call => !call.url.includes('broadcast')));
+});
