@@ -202,7 +202,7 @@ function findChainParameter(payload, key) {
   const item = Array.isArray(payload?.chainParameter)
     ? payload.chainParameter.find((entry) => entry?.key === key)
     : null;
-  if (!item || !/^\\d+$/.test(String(item.value ?? ''))) throw new Error('TRON_NETWORK_FEE_PARAMETERS_UNAVAILABLE');
+  if (!item || !/^\d+$/.test(String(item.value ?? ''))) throw new Error('TRON_NETWORK_FEE_PARAMETERS_UNAVAILABLE');
   return BigInt(String(item.value));
 }
 
@@ -269,7 +269,7 @@ async function findWithdrawalFundingSource(pool, {
   const energyFeeSun = findChainParameter(chainParameters, 'getEnergyFee');
   const bandwidthFeeSun = findChainParameter(chainParameters, 'getTransactionFee');
   const safetySun = process.env.EX24_TRON_FEE_SAFETY_SUN || '1000000';
-  if (!/^\\d+$/.test(String(safetySun))) throw new Error('TRON_FEE_SAFETY_INVALID');
+  if (!/^\d+$/.test(String(safetySun))) throw new Error('TRON_FEE_SAFETY_INVALID');
 
   let lastError = 'WITHDRAWAL_SOURCE_NETWORK_FEE_UNAVAILABLE';
   for (const status of funded) {
@@ -287,7 +287,7 @@ async function findWithdrawalFundingSource(pool, {
         fromAddress: sourceAddress, toAddress, amountAtomic
       });
       const energyUsed = built.energy_used ?? built.energy_required;
-      if (!/^\\d+$/.test(String(energyUsed ?? ''))) { lastError = 'TRON_ENERGY_ESTIMATE_UNAVAILABLE'; continue; }
+      if (!/^\d+$/.test(String(energyUsed ?? ''))) { lastError = 'TRON_ENERGY_ESTIMATE_UNAVAILABLE'; continue; }
       const quote = estimateTronTransferFee({
         energyUsed, energyAvailable: status.energyAvailable,
         bandwidthBytes: String(Math.ceil(unsigned.raw_data_hex.length / 2) + 100),
@@ -316,7 +316,7 @@ export async function broadcastApprovedTreasuryWithdrawal(pool, {
   if (process.env.EX24_TREASURY_BROADCAST_ENABLED !== 'true') throw new Error('TREASURY_BROADCAST_DISABLED');
   if (!process.env.TURNKEY_WALLET_ID || !treasuryAddress || !isValidTronAddress(treasuryAddress)) throw new Error('TREASURY_TURNKEY_NOT_CONFIGURED');
   if (typeof apiKey !== 'string' || apiKey.trim().length < 8) throw new Error('TRONGRID_API_KEY_REQUIRED');
-  if (!/^\\d+$/.test(String(feeLimitSun)) || BigInt(feeLimitSun) < 1000000n || BigInt(feeLimitSun) > 1000000000n) throw new Error('TRON_FEE_LIMIT_INVALID');
+  if (!/^\d+$/.test(String(feeLimitSun)) || BigInt(feeLimitSun) < 1000000n || BigInt(feeLimitSun) > 1000000000n) throw new Error('TRON_FEE_LIMIT_INVALID');
 
   const snapshot = await pool.query(
     'SELECT id,network,asset,address,amount::text,service_fee::text,status FROM ex24_withdrawal_requests WHERE id=$1',
