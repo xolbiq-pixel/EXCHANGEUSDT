@@ -140,8 +140,10 @@ export async function getTreasuryStatus({
   const usdtAtomic = BigInt('0x' + token.constant_result[0]);
   const energyLimit = BigInt(String(resources?.EnergyLimit ?? '0'));
   const energyUsed = BigInt(String(resources?.EnergyUsed ?? '0'));
-  const netLimit = BigInt(String(resources?.NetLimit ?? resources?.freeNetLimit ?? '0'));
-  const netUsed = BigInt(String(resources?.NetUsed ?? resources?.freeNetUsed ?? '0'));
+  const netLimit = BigInt(String(resources?.NetLimit ?? '0'));
+  const netUsed = BigInt(String(resources?.NetUsed ?? '0'));
+  const freeNetLimit = BigInt(String(resources?.freeNetLimit ?? '0'));
+  const freeNetUsed = BigInt(String(resources?.freeNetUsed ?? '0'));
   return {
     treasuryAddress,
     network: 'TRON_MAINNET',
@@ -149,8 +151,8 @@ export async function getTreasuryStatus({
     usdt: (Number(usdtAtomic) / 1e6).toFixed(6),
     trx: (Number(trxSun) / 1e6).toFixed(6),
     energyAvailable: (energyLimit > energyUsed ? energyLimit - energyUsed : 0n).toString(),
-    bandwidthAvailable: (netLimit > netUsed ? netLimit - netUsed : 0n).toString(),
-    accountActivated: account?.address === ownerHex || account?.address === ownerHex.toLowerCase() || trxSun > 0n,
+    bandwidthAvailable: ((netLimit > netUsed ? netLimit - netUsed : 0n) + (freeNetLimit > freeNetUsed ? freeNetLimit - freeNetUsed : 0n)).toString(),
+    accountActivated: Boolean(account?.address),
     readOnly: true
   };
 }
