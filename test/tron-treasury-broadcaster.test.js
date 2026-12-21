@@ -57,7 +57,7 @@ test('reads treasury balances from TRON without signing or broadcasting', async 
   const responses = [
     { balance: 1234567, address: treasuryTransferInternals.decodeBase58(TREASURY) },
     { result: { result: true }, constant_result: ['2dc6c0'] },
-    { EnergyLimit: 1000, EnergyUsed: 250, NetLimit: 500, NetUsed: 100 }
+    { EnergyLimit: 1000, EnergyUsed: 250, NetLimit: 500, NetUsed: 100, freeNetLimit: 300, freeNetUsed: 50 }
   ];
   const status = await (await import('../tron-treasury-broadcaster.js')).getTreasuryStatus({
     treasuryAddress: TREASURY,
@@ -70,7 +70,7 @@ test('reads treasury balances from TRON without signing or broadcasting', async 
   assert.equal(status.usdt, '3.000000');
   assert.equal(status.trx, '1.234567');
   assert.equal(status.energyAvailable, '750');
-  assert.equal(status.bandwidthAvailable, '400');
+  assert.equal(status.bandwidthAvailable, '650');
   assert.equal(status.readOnly, true);
   assert.equal(calls.length, 3);
   assert.ok(calls.every(call => !call.url.includes('broadcast')));
