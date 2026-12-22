@@ -1367,7 +1367,7 @@ API-ключ: действителен
       let added=0,failed=[]
       const me=await telegram('getMe')
       for(let source of entries){
-        source=source.replace(/[\\u200B-\\u200D\\uFEFF]/g,'').trim()
+        source=source.trim()
         if(source.startsWith('https://')) source=source.slice(8)
         else if(source.startsWith('http://')) source=source.slice(7)
         if(source.startsWith('www.')) source=source.slice(4)
