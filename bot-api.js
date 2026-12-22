@@ -386,6 +386,24 @@ CREATE TABLE IF NOT EXISTS ex24_op_sources (
 );
 ALTER TABLE ex24_op_sources ADD COLUMN IF NOT EXISTS is_required BOOLEAN NOT NULL DEFAULT TRUE;
 ALTER TABLE ex24_op_sources ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ;
+CREATE TABLE IF NOT EXISTS ex24_broadcast_passes (
+  id BIGSERIAL PRIMARY KEY,
+  telegram_id TEXT NOT NULL,
+  expires_at TIMESTAMPTZ NOT NULL,
+  stars_paid INTEGER NOT NULL,
+  days_purchased INTEGER NOT NULL,
+  telegram_payment_charge_id TEXT UNIQUE NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ex24_broadcast_passes_user_expiry_idx ON ex24_broadcast_passes(telegram_id,expires_at DESC);
+CREATE TABLE IF NOT EXISTS ex24_broadcast_invoices (
+  payload TEXT PRIMARY KEY,
+  telegram_id TEXT NOT NULL,
+  days INTEGER NOT NULL CHECK(days IN (7,14,31)),
+  stars INTEGER NOT NULL CHECK(stars IN (30,50,90)),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  paid_at TIMESTAMPTZ
+);
 CREATE TABLE IF NOT EXISTS ex24_auto_broadcasts (
   id BIGSERIAL PRIMARY KEY,
   owner_telegram_id TEXT NOT NULL,
@@ -823,7 +841,34 @@ async function authenticate(req) {
   if (user.id === OWNER_ID) saved.verified_maker_override = true
   return { ...user, ...saved, id: saved.telegram_id, databaseReady: true }
 }
+async function hasBroadcastAccess(telegramId) {
+  if(String(telegramId)===OWNER_ID) return true
+  const result=await pool.query('SELECT MAX(expires_at) AS expires_at FROM ex24_broadcast_passes WHERE telegram_id=$1',[String(telegramId)])
+  return Boolean(result.rows[0]?.expires_at && new Date(result.rows[0].expires_at)>new Date())
+}
+async function sendBroadcastPlans(chatId,telegramId) {
+  const active=await pool.query('SELECT MAX(expires_at) AS expires_at FROM ex24_broadcast_passes WHERE telegram_id=$1',[String(telegramId)])
+  const expiry=active.rows[0]?.expires_at
+  const valid=expiry && new Date(expiry)>new Date()
+  await telegram('sendMessage',{chat_id:chatId,text:'📣 АВТОРАССЫЛКА · ДОСТУП ПО ПОДПИСКЕ\\n\\n'+(valid?'Доступ активен до: '+new Date(expiry).toLocaleString('ru-RU')+'\\nМожно продлить подписку заранее.':'Для использования функции приобретите доступ за Telegram Stars.')+'\\n\\nВыберите срок доступа:',reply_markup:{inline_keyboard:[
+    [{text:'7 дней · 30 ⭐',callback_data:'zvx_broadcast_buy:7'}],
+    [{text:'14 дней · 50 ⭐',callback_data:'zvx_broadcast_buy:14'}],
+    [{text:'31 день · 90 ⭐',callback_data:'zvx_broadcast_buy:31'}]
+  ]}})
+}
 async function handleUpdate(update) {
+  if(update.pre_checkout_query) {
+    const query=update.pre_checkout_query
+    try {
+      const invoice=await pool.query('SELECT telegram_id,days,stars FROM ex24_broadcast_invoices WHERE payload=$1 AND paid_at IS NULL',[String(query.invoice_payload||'')])
+      const valid=invoice.rowCount && invoice.rows[0].telegram_id===String(query.from.id) && Number(query.total_amount)===invoice.rows[0].stars && query.currency==='XTR'
+      await telegram('answerPreCheckoutQuery',{pre_checkout_query_id:query.id,ok:Boolean(valid),...(valid?{}:{error_message:'Счёт недействителен. Откройте раздел авторассылки и создайте новый счёт.'})})
+    } catch(error) {
+      console.error('BROADCAST_PRECHECKOUT_FAILED',error.message)
+      await telegram('answerPreCheckoutQuery',{pre_checkout_query_id:query.id,ok:false,error_message:'Не удалось проверить оплату. Попробуйте ещё раз.'})
+    }
+    return
+  }
   if (update.chat_member) {
     const change=update.chat_member
     const sourceChatId=String(change.chat?.id||'')
@@ -880,6 +925,16 @@ async function handleUpdate(update) {
     const chatId = callback.message?.chat?.id
     const messageId = callback.message?.message_id
     if (!chatId || !messageId) { await telegram('answerCallbackQuery',{callback_query_id:callback.id}); return }
+    if(data.startsWith('zvx_broadcast_buy:')) {
+      const days=Number(data.split(':')[1])
+      const price=({7:30,14:50,31:90})[days]
+      if(!price){await telegram('answerCallbackQuery',{callback_query_id:callback.id,text:'Тариф не найден.',show_alert:true});return}
+      const payload='broadcast:'+String(callback.from.id)+':'+days+':'+Date.now()+':'+Math.random().toString(36).slice(2,8)
+      await pool.query('INSERT INTO ex24_broadcast_invoices(payload,telegram_id,days,stars) VALUES($1,$2,$3,$4)',[payload,String(callback.from.id),days,price])
+      await telegram('answerCallbackQuery',{callback_query_id:callback.id})
+      await telegram('sendInvoice',{chat_id:chatId,title:'Авторассылка · '+days+' дней',description:'Доступ к функции авторассылки ZENVEX на '+days+' дней.',payload,currency:'XTR',prices:[{label:'Доступ на '+days+' дней',amount:price}],provider_token:'',start_parameter:'broadcast_access'})
+      return
+    }
     if (data.startsWith('zvx_op_check:')) {
       await telegram('answerCallbackQuery',{callback_query_id:callback.id,text:'Проверка происходит автоматически при отправке сообщения в группе.'})
       return
@@ -928,6 +983,29 @@ async function handleUpdate(update) {
   const chatType = message.chat.type || 'private'
   const senderId = String(message.from?.id || '')
   const text = String(message.text || '').trim()
+  if(message.successful_payment) {
+    const payment=message.successful_payment
+    try {
+      const invoice=await pool.query('SELECT payload,telegram_id,days,stars FROM ex24_broadcast_invoices WHERE payload=$1 AND paid_at IS NULL',[String(payment.invoice_payload||'')])
+      if(!invoice.rowCount || invoice.rows[0].telegram_id!==senderId || payment.currency!=='XTR' || Number(payment.total_amount)!==invoice.rows[0].stars) {
+        await telegram('sendMessage',{chat_id:message.chat.id,text:'⚠️ Платёж получен, но не удалось автоматически активировать доступ. Обратитесь в поддержку и приложите ID платежа: '+String(payment.telegram_payment_charge_id||'—')})
+        return
+      }
+      const item=invoice.rows[0]
+      await pool.query('BEGIN')
+      try {
+        await pool.query('INSERT INTO ex24_broadcast_passes(telegram_id,expires_at,stars_paid,days_purchased,telegram_payment_charge_id) VALUES($1,now()+make_interval(days=>$2),$3,$2,$4) ON CONFLICT(telegram_payment_charge_id) DO NOTHING',[senderId,item.days,item.stars,payment.telegram_payment_charge_id])
+        await pool.query('UPDATE ex24_broadcast_invoices SET paid_at=now() WHERE payload=$1',[item.payload])
+        await pool.query('COMMIT')
+      } catch(error) { await pool.query('ROLLBACK'); throw error }
+      const access=await pool.query('SELECT MAX(expires_at) AS expires_at FROM ex24_broadcast_passes WHERE telegram_id=$1',[senderId])
+      await telegram('sendMessage',{chat_id:message.chat.id,text:'✅ Оплата получена: '+item.stars+' ⭐\nДоступ к авторассылке активирован до '+new Date(access.rows[0].expires_at).toLocaleString('ru-RU')+'.',reply_markup:{keyboard:[[{text:'📣 Авторассылка'}],[{text:'⬅️ Главное меню'}]],resize_keyboard:true}})
+    } catch(error) {
+      console.error('BROADCAST_PAYMENT_ACTIVATION_FAILED',JSON.stringify({telegramId:senderId,error:error.message}))
+      await telegram('sendMessage',{chat_id:message.chat.id,text:'⚠️ Оплата получена, но активация задерживается. Платёж не потерян — обратитесь в поддержку.'})
+    }
+    return
+  }
   const isPrivate = chatType === 'private'
   if (isPrivate && !text.startsWith('/start') && !(await hasZenvexSubscription(message.from.id,true))) {
     await sendZenvexSubscriptionPrompt(message.chat.id)
@@ -1347,11 +1425,13 @@ API-ключ: действителен
     return
   }
   if (isPrivate && text==='📣 Авторассылка') {
+    if(senderId!==OWNER_ID && !(await hasBroadcastAccess(senderId))) { await sendBroadcastPlans(message.chat.id,senderId); return }
     broadcastSetupState.delete(senderId)
     await telegram('sendMessage',{chat_id:message.chat.id,text:'📣 АВТОРАССЫЛКА\n\nСоздайте отдельную публикацию для группы, где бот является администратором. Отправьте боту текст, фото с подписью или перешлите готовый пост — он будет копироваться без отметки «переслано».',reply_markup:{keyboard:[[{text:'➕ Создать рассылку'},{text:'📋 Мои рассылки'}],[{text:'⬅️ Главное меню'}]],resize_keyboard:true,is_persistent:true}})
     return
   }
   if (isPrivate && text==='➕ Создать рассылку') {
+    if(senderId!==OWNER_ID && !(await hasBroadcastAccess(senderId))) { broadcastSetupState.delete(senderId); await sendBroadcastPlans(message.chat.id,senderId); return }
     const groups=await pool.query('SELECT chat_id,title FROM ex24_op_groups WHERE owner_telegram_id=$1 ORDER BY created_at DESC',[senderId])
     if(!groups.rowCount){await telegram('sendMessage',{chat_id:message.chat.id,text:'Сначала добавьте бота администратором в группу и выдайте право удалять сообщения, чтобы она появилась в списке.',reply_markup:menuKeyboard});return}
     broadcastSetupState.set(senderId,{mode:'choose_group'})
@@ -1359,6 +1439,7 @@ API-ключ: действителен
     return
   }
   if (isPrivate && text.startsWith('Рассылка · ')) {
+    if(senderId!==OWNER_ID && !(await hasBroadcastAccess(senderId))) { broadcastSetupState.delete(senderId); await sendBroadcastPlans(message.chat.id,senderId); return }
     const groupId=text.split(' · ').at(-1)
     const group=await pool.query('SELECT chat_id,title FROM ex24_op_groups WHERE owner_telegram_id=$1 AND chat_id=$2',[senderId,groupId])
     if(!group.rowCount){await telegram('sendMessage',{chat_id:message.chat.id,text:'Группа не найдена.',reply_markup:menuKeyboard});return}
@@ -1366,7 +1447,8 @@ API-ключ: действителен
     await telegram('sendMessage',{chat_id:message.chat.id,text:'Выберите период публикации:',reply_markup:{keyboard:[[{text:'⏱ 10 минут'},{text:'⏱ 30 минут'},{text:'⏱ 60 минут'}],[{text:'⬅️ Главное меню'}]],resize_keyboard:true}})
     return
   }
-  if (isPrivate && ['⏱ 10 минут','⏱ 30 минут','⏱ 60 минут'].includes(text) && broadcastSetupState.get(senderId)?.mode==='choose_interval') {
+  if (isPrivate && ['⏱ 10 минут','⏱ 30 минут','⏱ 60 минут'].includes(text)
+    if(senderId!==OWNER_ID && !(await hasBroadcastAccess(senderId))) { broadcastSetupState.delete(senderId); await sendBroadcastPlans(message.chat.id,senderId); return } && broadcastSetupState.get(senderId)?.mode==='choose_interval') {
     const state=broadcastSetupState.get(senderId)
     state.intervalMinutes=Number(text.match(/\d+/)?.[0])
     state.mode='await_post'
@@ -1374,7 +1456,8 @@ API-ключ: действителен
     await telegram('sendMessage',{chat_id:message.chat.id,text:'Теперь отправьте одним сообщением текст, фото с подписью или перешлите пост. После получения бот запустит рассылку в группе «'+state.groupTitle+'» каждые '+state.intervalMinutes+' минут.',reply_markup:{keyboard:[[{text:'⬅️ Главное меню'}]],resize_keyboard:true}})
     return
   }
-  if (isPrivate && broadcastSetupState.get(senderId)?.mode==='await_post' && (message.text || message.photo || message.video || message.document || message.animation || message.audio || message.voice || message.video_note)) {
+  if (isPrivate && broadcastSetupState.get(senderId)?.mode==='await_post'
+    if(senderId!==OWNER_ID && !(await hasBroadcastAccess(senderId))) { broadcastSetupState.delete(senderId); await sendBroadcastPlans(message.chat.id,senderId); return } && (message.text || message.photo || message.video || message.document || message.animation || message.audio || message.voice || message.video_note)) {
     const state=broadcastSetupState.get(senderId)
     const created=await pool.query('INSERT INTO ex24_auto_broadcasts(owner_telegram_id,group_chat_id,source_chat_id,source_message_id,interval_minutes,next_send_at) VALUES($1,$2,$3,$4,$5,now()+($5::text||\' minutes\')::interval) RETURNING id',[senderId,state.groupId,String(message.chat.id),message.message_id,state.intervalMinutes])
     broadcastSetupState.delete(senderId)
@@ -1382,6 +1465,7 @@ API-ключ: действителен
     return
   }
   if (isPrivate && text==='📋 Мои рассылки') {
+    if(senderId!==OWNER_ID && !(await hasBroadcastAccess(senderId))) { broadcastSetupState.delete(senderId); await sendBroadcastPlans(message.chat.id,senderId); return }
     const rows=await pool.query('SELECT b.id,b.interval_minutes,b.is_active,b.next_send_at,g.title FROM ex24_auto_broadcasts b JOIN ex24_op_groups g ON g.chat_id=b.group_chat_id WHERE b.owner_telegram_id=$1 ORDER BY b.created_at DESC',[senderId])
     const buttons=[]
     for(const b of rows.rows){
@@ -1391,7 +1475,8 @@ API-ключ: действителен
     await telegram('sendMessage',{chat_id:message.chat.id,text:'📋 МОИ РАССЫЛКИ\n\n'+(summary||'Рассылок пока нет.')+'\n\nВыберите действие ниже:',reply_markup:{keyboard:[...buttons,[{text:'➕ Создать рассылку'},{text:'📣 Авторассылка'}],[{text:'⬅️ Главное меню'}]],resize_keyboard:true}})
     return
   }
-  if (isPrivate && /^(⏸ Остановить рассылку|▶️ Запустить рассылку|🗑 Удалить рассылку) · \d+$/.test(text)) {
+  if (isPrivate && /^(⏸ Остановить рассылку|▶️ Запустить рассылку|🗑 Удалить рассылку)
+    if(senderId!==OWNER_ID && !(await hasBroadcastAccess(senderId))) { broadcastSetupState.delete(senderId); await sendBroadcastPlans(message.chat.id,senderId); return } · \d+$/.test(text)) {
     const id=text.split(' · ').at(-1)
     if(text.startsWith('🗑')){
       const result=await pool.query('DELETE FROM ex24_auto_broadcasts WHERE id=$1 AND owner_telegram_id=$2 RETURNING id',[id,senderId])
@@ -3216,7 +3301,7 @@ async function poll() {
   if (!(await acquirePollingLock())) return
   while (!stopping) {
     try {
-      const updates = await telegram('getUpdates', { offset, timeout: 25, allowed_updates: ['message','callback_query','my_chat_member','chat_member'] })
+      const updates = await telegram('getUpdates', { offset, timeout: 25, allowed_updates: ['message','callback_query','pre_checkout_query','my_chat_member','chat_member'] })
       for (const update of updates) {
         offset = update.update_id + 1
         try { await handleUpdate(update) } catch (error) {
