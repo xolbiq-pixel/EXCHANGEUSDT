@@ -1324,9 +1324,9 @@ API-ключ: действителен
     const state=opSetupState.get(senderId)
     if(state.mode==='add_source'){
       let source=text.trim()
-      const urlMatch=source.match(/^(?:https?:\\/\\/)?(?:t\\.me\\/)([A-Za-z0-9_]{5,32})\\/?$/i)
+      const urlMatch=source.match(/^(?:https?:\/\/)?(?:t\.me\/)([A-Za-z0-9_]{5,32})\/?$/i)
       if(urlMatch) source='@'+urlMatch[1]
-      if(!/^(@[A-Za-z0-9_]{5,32}|-100\\d{5,20})$/.test(source)){
+      if(!/^(@[A-Za-z0-9_]{5,32}|-100\d{5,20})$/.test(source)){
         await telegram('sendMessage',{chat_id:message.chat.id,text:'Укажите @username публичного канала, ссылку t.me/username или числовой ID приватного канала (-100...).',reply_markup:backKeyboard});return
       }
       try{
