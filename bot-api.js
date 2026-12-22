@@ -734,9 +734,48 @@ async function authenticate(req) {
 async function handleUpdate(update) {
   const message = update.message
   if (!message?.chat?.id) return
-  // EX24 does not collect or require phone numbers. Ignore shared contacts.
+  const chatType = message.chat.type || 'private'
+  const senderId = String(message.from?.id || '')
+  const text = String(message.text || '').trim()
+  const isPrivate = chatType === 'private'
+  const menuKeyboard = { keyboard: [[{text:'👤 Профиль'},{text:'📊 Статистика'}],[{text:'🔒 Обязательная подписка'},{text:'👥 Мои группы'}],[{text:'❔ Помощь'}]], resize_keyboard:true, is_persistent:true }
+  const backKeyboard = { keyboard: [[{text:'➕ Добавить канал'},{text:'➖ Удалить канал'}],[{text:'📋 Мои каналы'},{text:'📈 Статистика групп'}],[{text:'⬅️ Главное меню'}]], resize_keyboard:true, is_persistent:true }
+  if (!isPrivate && pool && senderId && message.chat.id) {
+    try {
+      const admin = await telegram('getChatMember',{chat_id:message.chat.id,user_id:message.from.id})
+      if (['creator','administrator'].includes(admin.status)) {
+        await pool.query(`INSERT INTO ex24_op_groups(chat_id,title,owner_telegram_id) VALUES($1,$2,$3)
+          ON CONFLICT(chat_id) DO UPDATE SET title=EXCLUDED.title,updated_at=now()`,
+          [String(message.chat.id),String(message.chat.title||'Группа'),senderId])
+      }
+    } catch(error) { console.warn('OP_GROUP_DISCOVERY_FAILED',String(message.chat.id),error.message) }
+    const group = await pool.query('SELECT enabled FROM ex24_op_groups WHERE chat_id=$1',[String(message.chat.id)])
+    if (group.rows[0]?.enabled && message.from && !message.from.is_bot) {
+      const sources = await pool.query('SELECT source_chat_id,title,invite_url FROM ex24_op_sources WHERE group_chat_id=$1 ORDER BY id',[String(message.chat.id)])
+      if (sources.rowCount) {
+        let subscribed = true
+        for (const source of sources.rows) {
+          try {
+            const member = await telegram('getChatMember',{chat_id:source.source_chat_id,user_id:message.from.id})
+            if (!['creator','administrator','member'].includes(member.status) && !(member.status==='restricted' && member.is_member)) subscribed = false
+          } catch { subscribed = false }
+        }
+        await pool.query(`INSERT INTO ex24_op_group_stats(group_chat_id,checked_count,passed_count,deleted_count)
+          VALUES($1,1,$2,0) ON CONFLICT(group_chat_id) DO UPDATE SET checked_count=ex24_op_group_stats.checked_count+1,
+          passed_count=ex24_op_group_stats.passed_count+$2,updated_at=now()`,[String(message.chat.id),subscribed?1:0])
+        await pool.query(`INSERT INTO ex24_op_user_stats(telegram_id,checked_count,passed_count) VALUES($1,1,$2)
+          ON CONFLICT(telegram_id) DO UPDATE SET checked_count=ex24_op_user_stats.checked_count+1,
+          passed_count=ex24_op_user_stats.passed_count+$2,updated_at=now()`,[senderId,subscribed?1:0])
+        if (!subscribed) {
+          try { await telegram('deleteMessage',{chat_id:message.chat.id,message_id:message.message_id}) } catch(error) { console.warn('OP_DELETE_MESSAGE_FAILED',error.message) }
+          const links=sources.map(s=>(s.title||s.source_chat_id)+ (s.invite_url?' — '+s.invite_url:'')).join('\n')
+          await telegram('sendMessage',{chat_id:message.chat.id,text:'Чтобы писать в этой группе, подпишитесь на обязательные каналы:\n'+links+'\nПосле подписки нажмите «Проверить подписку».',reply_markup:{keyboard:[[{text:'Проверить подписку'}]],resize_keyboard:true,one_time_keyboard:true}})
+          await pool.query('UPDATE ex24_op_group_stats SET deleted_count=deleted_count+1,updated_at=now() WHERE group_chat_id=$1',[String(message.chat.id)])
+        }
+      }
+    }
+  }
   if (!message.text) return
-  const text = message.text.trim()
   if (text === '/admin' || text.startsWith('/admin ' ) || text.startsWith('/admin@')) {
     console.log('ZENVEX_ADMIN_COMMAND_RECEIVED', JSON.stringify({
       owner: String(message.from?.id) === OWNER_ID,
@@ -1040,6 +1079,49 @@ API-ключ: действителен
     await telegram('sendMessage',{chat_id:recipient.telegram_id,text:'💬 Поддержка ZENVEX:\n\n'+reply})
     await pool.query("INSERT INTO ex24_support_messages (telegram_id,direction,message) VALUES ($1,'out',$2)",[recipient.telegram_id,reply])
     await telegram('sendMessage',{chat_id:message.chat.id,text:'Ответ отправлен: '+recipient.first_name+' ('+recipient.telegram_id+')'})
+    return
+  }
+  if (isPrivate && ['⬅️ Главное меню','/start'].includes(text)) {
+    await telegram('sendMessage',{chat_id:message.chat.id,text:'ZENVEX · Главное меню\nВыберите нужный раздел:',reply_markup:menuKeyboard})
+    return
+  }
+  if (isPrivate && text==='👤 Профиль') {
+    const result=await pool.query('SELECT telegram_id,first_name,username,created_at,role FROM ex24_users WHERE telegram_id=$1',[senderId])
+    const user=result.rows[0]
+    await telegram('sendMessage',{chat_id:message.chat.id,text:'👤 МОЙ ПРОФИЛЬ\n\nИмя: '+(user?.first_name||message.from.first_name||'—')+'\nUsername: '+(user?.username?'@'+user.username:'не указан')+'\nTelegram ID: '+senderId+'\nСтатус: '+(user?.role||'user')+'\nВ боте с: '+(user?.created_at?new Date(user.created_at).toLocaleDateString('ru-RU'):'сегодня'),reply_markup:menuKeyboard})
+    return
+  }
+  if (isPrivate && text==='📊 Статистика') {
+    const [userStats,groupStats]=await Promise.all([
+      pool.query('SELECT checked_count,passed_count FROM ex24_op_user_stats WHERE telegram_id=$1',[senderId]),
+      pool.query('SELECT COUNT(*)::int AS groups,COALESCE(SUM(checked_count),0)::bigint AS checked,COALESCE(SUM(passed_count),0)::bigint AS passed,COALESCE(SUM(deleted_count),0)::bigint AS deleted FROM ex24_op_group_stats s JOIN ex24_op_groups g USING(group_chat_id) WHERE g.owner_telegram_id=$1',[senderId])
+    ])
+    const u=userStats.rows[0]||{},g=groupStats.rows[0]||{}
+    const global=senderId===OWNER_ID?await pool.query('SELECT COUNT(*)::int AS groups,COALESCE(SUM(checked_count),0)::bigint AS checked,COALESCE(SUM(passed_count),0)::bigint AS passed,COALESCE(SUM(deleted_count),0)::bigint AS deleted FROM ex24_op_group_stats'):null
+    const globalText=global?'\n\nОБЩАЯ СТАТИСТИКА ZENVEX\nГрупп: '+global.rows[0].groups+'\nПроверок: '+global.rows[0].checked+'\nДопущено: '+global.rows[0].passed+'\nУдалено сообщений: '+global.rows[0].deleted:''
+    await telegram('sendMessage',{chat_id:message.chat.id,text:'📊 МОЯ СТАТИСТИКА\n\nПроверок подписки: '+(u.checked_count||0)+'\nУспешных проверок: '+(u.passed_count||0)+'\nМоих групп: '+(g.groups||0)+'\nПроверок в группах: '+(g.checked||0)+'\nДопущено: '+(g.passed||0)+'\nУдалено сообщений: '+(g.deleted||0)+globalText,reply_markup:menuKeyboard})
+    return
+  }
+  if (isPrivate && ['🔒 Обязательная подписка','👥 Мои группы'].includes(text)) {
+    const groups=await pool.query('SELECT chat_id,title,enabled FROM ex24_op_groups WHERE owner_telegram_id=$1 ORDER BY created_at DESC',[senderId])
+    const lines=groups.rows.map((g,i)=>(i+1)+'. '+g.title+' · '+(g.enabled?'включена':'выключена')+'\nID: '+g.chat_id)
+    await telegram('sendMessage',{chat_id:message.chat.id,text:'🔒 УПРАВЛЕНИЕ ОБЯЗАТЕЛЬНОЙ ПОДПИСКОЙ\n\nДобавьте бота в свою группу и выдайте права администратора на удаление сообщений. После этого напишите любое сообщение в группе — она появится здесь.\n\nВАШИ ГРУППЫ\n'+(lines.join('\n\n')||'Пока нет подключённых групп.')+'\n\nНастройка каналов и включение проверки доступны после обнаружения группы.',reply_markup:backKeyboard})
+    return
+  }
+  if (isPrivate && text==='📋 Мои каналы') {
+    const groups=await pool.query('SELECT chat_id,title FROM ex24_op_groups WHERE owner_telegram_id=$1 ORDER BY created_at DESC',[senderId])
+    const lines=[]
+    for(const g of groups.rows){const src=await pool.query('SELECT title,source_chat_id,invite_url FROM ex24_op_sources WHERE group_chat_id=$1 ORDER BY id',[g.chat_id]);lines.push(g.title+' ('+g.chat_id+')\n'+(src.rows.map(x=>'• '+x.title+' '+(x.invite_url||x.source_chat_id)).join('\n')||'Каналы не добавлены.'))}
+    await telegram('sendMessage',{chat_id:message.chat.id,text:'📋 МОИ ГРУППЫ И КАНАЛЫ\n\n'+(lines.join('\n\n')||'Группы пока не подключены.'),reply_markup:backKeyboard})
+    return
+  }
+  if (isPrivate && text==='📈 Статистика групп') {
+    const result=await pool.query('SELECT g.title,s.checked_count,s.passed_count,s.deleted_count FROM ex24_op_groups g LEFT JOIN ex24_op_group_stats s USING(chat_id) WHERE g.owner_telegram_id=$1 ORDER BY g.created_at DESC',[senderId])
+    await telegram('sendMessage',{chat_id:message.chat.id,text:'📈 СТАТИСТИКА ГРУПП\n\n'+(result.rows.map(g=>g.title+'\nПроверок: '+(g.checked_count||0)+' · допущено: '+(g.passed_count||0)+' · удалено: '+(g.deleted_count||0)).join('\n\n')||'Нет данных.'),reply_markup:backKeyboard})
+    return
+  }
+  if (isPrivate && text==='❔ Помощь') {
+    await telegram('sendMessage',{chat_id:message.chat.id,text:'Добавьте бота в группу, выдайте права администратора на удаление сообщений и напишите там любое сообщение. Группа появится в разделе «Мои группы».',reply_markup:menuKeyboard})
     return
   }
   if (text.startsWith('/start')) {
