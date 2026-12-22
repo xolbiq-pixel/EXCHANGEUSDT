@@ -77,7 +77,7 @@ function App(){
  const updateAchievementBadge=async(u:Row,badge:'community'|'elite',enabled:boolean)=>{try{await apiPost('/api/admin/users/'+encodeURIComponent(String(u.telegram_id))+'/badges',{badge,enabled});const r=await api<Row>('/api/admin/users');setAdminUsers(r.users||[]);say(enabled?'Значок выдан вручную':'Ручная выдача значка отменена')}catch(e:any){say(e.message)}};
  const updateAdminUser=async(u:Row,field:'role'|'level'|'verified_maker',value:any)=>{try{const path=field==='role'?'role':field==='level'?'level':'verified-maker';const body=field==='verified_maker'?{verified_maker:value}:{[field]:value};await apiPost('/api/admin/users/'+encodeURIComponent(String(u.telegram_id))+'/'+path,body);const r=await api<Row>('/api/admin/users');setAdminUsers(r.users||[]);say('Изменения пользователя сохранены')}catch(e:any){say(e.message)}}
  const refresh=useCallback(async()=>{setLoading(true);try{await Promise.all([loadOffers(),loadMine(),loadOrders(),loadWallet(),loadNotices(),loadStats(),loadReferral(),loadFavorites()])}catch(e:any){say(e.message)}finally{setLoading(false)}},[loadOffers,loadMine,loadOrders,loadWallet,loadNotices,loadStats,loadReferral,loadFavorites])
- useEffect(()=>{authenticate().then(setUser as any).catch((e:any)=>setAuthError(e.message))},[])
+ useEffect(()=>{authenticate().then(setUser as any).catch((e:any)=>{const message=String(e?.message||'');setAuthError(message.includes('SUBSCRIPTION_REQUIRED')?'Чтобы пользоваться ZENVEX, необходимо подписаться на официальный канал @kapriz_p2p.':message||'Не удалось подключиться к серверу ZENVEX.')})},[])
  useEffect(()=>{
   const cacheKey='zenvex-usd-rub-rate-v1'
   try{
