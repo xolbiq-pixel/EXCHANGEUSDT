@@ -1392,7 +1392,7 @@ API-ключ: действителен
     return
   }
   if (isPrivate && text==='📈 Статистика групп') {
-    const result=await pool.query('SELECT g.title,s.checked_count,s.passed_count,s.deleted_count FROM ex24_op_groups g LEFT JOIN ex24_op_group_stats s USING(group_chat_id) WHERE g.owner_telegram_id=$1 ORDER BY g.created_at DESC',[senderId])
+    const result=await pool.query('SELECT g.title,s.checked_count,s.passed_count,s.deleted_count FROM ex24_op_groups g LEFT JOIN ex24_op_group_stats s ON s.group_chat_id=g.chat_id WHERE g.owner_telegram_id=$1 ORDER BY g.created_at DESC',[senderId])
     await telegram('sendMessage',{chat_id:message.chat.id,text:'📈 СТАТИСТИКА ГРУПП\n\n'+(result.rows.map(g=>g.title+'\nПроверок: '+(g.checked_count||0)+' · допущено: '+(g.passed_count||0)+' · удалено: '+(g.deleted_count||0)).join('\n\n')||'Нет данных.'),reply_markup:backKeyboard})
     return
   }
