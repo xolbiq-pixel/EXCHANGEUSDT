@@ -711,9 +711,27 @@ async function assertSellOfferCapacity(client, telegramId, available, excludeOff
     throw error
   }
 }
+const ZENVEX_REQUIRED_CHANNEL = '@kapriz_p2p'
+const zenvexSubscriptionCache = new Map()
+async function hasZenvexSubscription(telegramId) {
+  const id=String(telegramId)
+  if(id===OWNER_ID)return true
+  const cached=zenvexSubscriptionCache.get(id)
+  if(cached && cached.expiresAt>Date.now())return cached.subscribed
+  try {
+    const member=await telegram('getChatMember',{chat_id:ZENVEX_REQUIRED_CHANNEL,user_id:Number(id)})
+    const subscribed=['creator','administrator','member'].includes(member.status)||(member.status==='restricted'&&member.is_member===true)
+    zenvexSubscriptionCache.set(id,{subscribed,expiresAt:Date.now()+30000})
+    return subscribed
+  } catch(error) {
+    console.warn('ZENVEX_REQUIRED_SUBSCRIPTION_CHECK_FAILED',error.message)
+    return false
+  }
+}
 async function authenticate(req) {
   const initData = req.headers['x-telegram-init-data']
   const user = validateTelegramInitData(initData)
+  if(!(await hasZenvexSubscription(user.id))) { const error=new Error('SUBSCRIPTION_REQUIRED'); error.code='SUBSCRIPTION_REQUIRED'; throw error }
   if (OWNER_ONLY && !ALLOWED_TELEGRAM_IDS.has(String(user.id))) throw new Error('OWNER_ONLY_ACCESS')
   if (!pool) return { ...user, role: user.id === OWNER_ID ? 'superadmin' : 'user', phone: null, databaseReady: false }
   const result = await pool.query(
@@ -756,14 +774,18 @@ async function handleUpdate(update) {
       return
     }
     if (data === 'zvx_sub_check') {
-      try {
-        const member = await telegram('getChatMember',{chat_id:'@kapriz_p2p',user_id:callback.from.id})
-        const subscribed = ['creator','administrator','member'].includes(member.status) || (member.status==='restricted' && member.is_member)
-        await telegram('answerCallbackQuery',{callback_query_id:callback.id,text:subscribed?'✅ Подписка подтверждена':'❌ Вы ещё не подписаны на @kapriz_p2p',show_alert:true})
-      } catch(error) {
-        console.warn('ZENVEX_GLOBAL_SUBSCRIPTION_CHECK_FAILED',error.message)
-        await telegram('answerCallbackQuery',{callback_query_id:callback.id,text:'Не удалось проверить подписку. Проверьте, что бот добавлен администратором канала.',show_alert:true})
+      const subscribed=await hasZenvexSubscription(callback.from.id)
+      if(subscribed) {
+        await telegram('editMessageText',{chat_id:chatId,message_id:messageId,text:'✅ Подписка на @kapriz_p2p подтверждена. Добро пожаловать в ZENVEX!',reply_markup:{inline_keyboard:[[{text:'🚀 Открыть ZENVEX',web_app:{url:APP_URL}}],[{text:'👥 Управление своими группами',callback_data:'zvx_groups_open'}]]}})
+        await telegram('answerCallbackQuery',{callback_query_id:callback.id,text:'Подписка подтверждена'})
+      } else {
+        await telegram('answerCallbackQuery',{callback_query_id:callback.id,text:'Подписка не найдена. Подпишитесь на канал и нажмите проверку ещё раз.',show_alert:true})
       }
+      return
+    }
+    if(data==='zvx_groups_open') {
+      await telegram('answerCallbackQuery',{callback_query_id:callback.id})
+      await telegram('sendMessage',{chat_id:chatId,text:'👥 Управление своими группами\n\nДобавьте бота в группу и выдайте ему права администратора с разрешением удалять сообщения. Затем отправьте любое сообщение в группе. Настройки и статистика доступны в меню ниже.',reply_markup:{keyboard:[[ {text:'👥 Мои группы'},{text:'🔒 Обязательная подписка'} ],[ {text:'📊 Статистика'},{text:'❔ Помощь'} ]],resize_keyboard:true,is_persistent:true}})
       return
     }
     await telegram('answerCallbackQuery',{callback_query_id:callback.id})
@@ -1268,10 +1290,11 @@ API-ключ: действителен
         [telegramId,String(message.from.first_name||''),message.from.username||null,'ZVX'+telegramId.slice(-6),referralCode]
       )
     }
+    const alreadySubscribed=await hasZenvexSubscription(message.from.id)
     await telegram('sendMessage', {
       chat_id: message.chat.id,
-      text: '🔷 ZVX P2P — биржа цифровых активов\n\nДобро пожаловать на ZVX P2P!\n\nZVX P2P — полноценная мини-биржа цифровых активов с собственным P2P-маркетплейсом. Покупайте и продавайте USDT за RUB, создавайте объявления, управляйте сделками и ордерами, взаимодействуйте с другими участниками и используйте инструменты платформы в одном удобном приложении.\n\nПочему выбирают нас:\n\n🔹 Анонимность и конфиденциальность\n🔹 Без обязательного KYC\n🔹 Полноценная P2P-платформа\n🔹 Удобный интерфейс и быстрый доступ к сделкам\n🔹 Рейтинг и отзывы участников\n🔹 Система ордеров и сопровождение сделок\n\n🤝 Всё необходимое для P2P-обмена — в одном месте\n\n📝 Зарегистрируйтесь на платформе, чтобы получить доступ ко всем возможностям ZVX P2P',
-      reply_markup: { inline_keyboard: [[{text:'🚀 Открыть ZENVEX',web_app:{url:APP_URL}}],[{text:'🔒 Обязательная подписка',callback_data:'zvx_sub_open'}]] }
+      text: alreadySubscribed ? '🔷 ZENVEX P2P\\n\\nДобро пожаловать! Подписка на канал подтверждена. Откройте биржу или настройте свои группы.' : '🔒 Для доступа к ZENVEX подпишитесь на наш официальный канал @kapriz_p2p. После подписки нажмите «Проверить подписку» — мы откроем доступ к бирже.',\n\nДобро пожаловать на ZVX P2P!\n\nZVX P2P — полноценная мини-биржа цифровых активов с собственным P2P-маркетплейсом. Покупайте и продавайте USDT за RUB, создавайте объявления, управляйте сделками и ордерами, взаимодействуйте с другими участниками и используйте инструменты платформы в одном удобном приложении.\n\nПочему выбирают нас:\n\n🔹 Анонимность и конфиденциальность\n🔹 Без обязательного KYC\n🔹 Полноценная P2P-платформа\n🔹 Удобный интерфейс и быстрый доступ к сделкам\n🔹 Рейтинг и отзывы участников\n🔹 Система ордеров и сопровождение сделок\n\n🤝 Всё необходимое для P2P-обмена — в одном месте\n\n📝 Зарегистрируйтесь на платформе, чтобы получить доступ ко всем возможностям ZVX P2P',
+      reply_markup: alreadySubscribed ? { inline_keyboard: [[{text:'🚀 Открыть ZENVEX',web_app:{url:APP_URL}}],[{text:'👥 Управление своими группами',callback_data:'zvx_groups_open'}]] } : { inline_keyboard: [[{text:'📢 Подписаться на @kapriz_p2p',url:'https://t.me/kapriz_p2p'}],[{text:'✅ Проверить подписку',callback_data:'zvx_sub_check'}]] }
     })
     return
   }
@@ -1305,7 +1328,7 @@ async function route(req, res) {
       return send(res, 200, { ok: true, user: saved })
     } catch (error) {
       const message = String(error?.message || '')
-      const code = message.includes('signature') ? 'INVALID_SIGNATURE' : message.includes('expired') ? 'SESSION_EXPIRED' : message.includes('DATABASE') ? 'DATABASE_NOT_CONFIGURED' : 'AUTH_REQUEST_INVALID'
+      const code = message==='SUBSCRIPTION_REQUIRED' ? 'SUBSCRIPTION_REQUIRED' : message.includes('signature') ? 'INVALID_SIGNATURE' : message.includes('expired') ? 'SESSION_EXPIRED' : message.includes('DATABASE') ? 'DATABASE_NOT_CONFIGURED' : 'AUTH_REQUEST_INVALID'
       return send(res, 401, { ok: false, code })
     }
   }
@@ -2649,6 +2672,7 @@ async function route(req, res) {
     }
     return send(res, 404, { ok: false, error: 'Not found' })
   } catch (error) {
+    if(error?.code==='SUBSCRIPTION_REQUIRED'||String(error?.message||'')==='SUBSCRIPTION_REQUIRED') return send(res,403,{ok:false,code:'SUBSCRIPTION_REQUIRED',message:'Для доступа к ZENVEX подпишитесь на @kapriz_p2p и повторите проверку.'})
     console.error('API_ERROR', error.message)
     return send(res, 500, { ok: false, code: 'INTERNAL_ERROR' })
   }
