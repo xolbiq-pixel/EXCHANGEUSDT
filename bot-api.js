@@ -925,7 +925,7 @@ async function handleUpdate(update) {
     if (text==='Включить ОП' || text==='Выключить ОП') {
       const owner=await pool.query('SELECT owner_telegram_id FROM ex24_op_groups WHERE chat_id=$1',[String(message.chat.id)])
       if(owner.rows[0]?.owner_telegram_id!==senderId){await telegram('sendMessage',{chat_id:message.chat.id,text:'Управлять настройками может только владелец подключённой группы.'});return}
-      const count=await pool.query('SELECT COUNT(*)::int AS n FROM ex24_op_sources WHERE group_chat_id=$1',[String(message.chat.id)])
+      const count=await pool.query('SELECT COUNT(*)::int AS n FROM ex24_op_sources WHERE group_chat_id=$1 AND is_required=TRUE',[String(message.chat.id)])
       const enabled=text==='Включить ОП'
       if(enabled&&!count.rows[0].n){await telegram('sendMessage',{chat_id:message.chat.id,text:'Сначала добавьте хотя бы один обязательный канал в личном меню бота.'});return}
       if(enabled) {
@@ -1362,7 +1362,7 @@ API-ключ: действителен
   if (isPrivate && opSetupState.has(senderId)) {
     const state=opSetupState.get(senderId)
     if(state.mode==='add_source'){
-      const entries=text.split(/[\\n,;]+/).map(x=>x.trim()).filter(Boolean)
+      const entries=text.split(/[\r\n,;]+/).map(x=>x.trim()).filter(Boolean)
       if(!entries.length){await telegram('sendMessage',{chat_id:message.chat.id,text:'Отправьте ссылки или @username — каждый источник с новой строки.',reply_markup:backKeyboard});return}
       let added=0,failed=[]
       const me=await telegram('getMe')
@@ -1385,7 +1385,7 @@ API-ключ: действителен
       opSetupState.delete(senderId)
       const rows=await pool.query('SELECT id,title,is_required FROM ex24_op_sources WHERE group_chat_id=$1 ORDER BY id',[state.groupId])
       const buttons=rows.rows.map(x=>[{text:(x.is_required?'☑️ Обязателен: ':'⬜ Необязателен: ')+x.title+' · '+x.id}])
-      await telegram('sendMessage',{chat_id:message.chat.id,text:'Добавлено новых источников: '+added+'.\\nТеперь выберите, на какие источники участники обязаны подписаться. Нажмите на канал, чтобы включить или отключить требование.'+(failed.length?'\\n\\nНе удалось добавить:\\n'+failed.join('\\n'):'') ,reply_markup:{keyboard:[...buttons,[{text:'⬅️ Главное меню'}]],resize_keyboard:true}})
+      await telegram('sendMessage',{chat_id:message.chat.id,text:'Добавлено новых источников: '+added+'.\nТеперь выберите, на какие источники участники обязаны подписаться. Нажмите на канал, чтобы включить или отключить требование.'+(failed.length?'\n\nНе удалось добавить:\n'+failed.join('\n'):'') ,reply_markup:{keyboard:[...buttons,[{text:'⬅️ Главное меню'}]],resize_keyboard:true}})
       return
     }
   }
@@ -1399,7 +1399,7 @@ API-ключ: действителен
     const groups=await pool.query('SELECT chat_id,title FROM ex24_op_groups WHERE owner_telegram_id=$1 ORDER BY created_at DESC',[senderId])
     if(groups.rowCount===1){
       const group=groups.rows[0]
-      const count=await pool.query('SELECT COUNT(*)::int AS n FROM ex24_op_sources WHERE group_chat_id=$1',[group.chat_id])
+      const count=await pool.query('SELECT COUNT(*)::int AS n FROM ex24_op_sources WHERE group_chat_id=$1 AND is_required=TRUE',[group.chat_id])
       const enabled=text==='Включить ОП'
       if(enabled&&!count.rows[0].n){await telegram('sendMessage',{chat_id:message.chat.id,text:'Сначала добавьте хотя бы один обязательный канал.',reply_markup:backKeyboard});return}
       if(enabled){try{await validateOpGroup(group.chat_id)}catch(error){await telegram('sendMessage',{chat_id:message.chat.id,text:'Не удалось включить ОП: '+(error.message==='BOT_NEEDS_DELETE_PERMISSION'?'выдайте боту право удалять сообщения в группе.':error.message==='OP_SOURCE_REQUIRED'?'добавьте хотя бы один канал.':'проверьте права бота в подключённых каналах.'),reply_markup:backKeyboard});return}}
@@ -1417,7 +1417,7 @@ API-ключ: действителен
     const group=await pool.query('SELECT chat_id FROM ex24_op_groups WHERE owner_telegram_id=$1 AND title=$2 ORDER BY created_at DESC LIMIT 1',[senderId,title])
     if(group.rowCount){
       const enabled=verb==='Включить'
-      const count=await pool.query('SELECT COUNT(*)::int AS n FROM ex24_op_sources WHERE group_chat_id=$1',[group.rows[0].chat_id])
+      const count=await pool.query('SELECT COUNT(*)::int AS n FROM ex24_op_sources WHERE group_chat_id=$1 AND is_required=TRUE',[group.rows[0].chat_id])
       if(enabled&&!count.rows[0].n){await telegram('sendMessage',{chat_id:message.chat.id,text:'Сначала добавьте канал.',reply_markup:backKeyboard});return}
       if(enabled){try{await validateOpGroup(group.rows[0].chat_id)}catch(error){await telegram('sendMessage',{chat_id:message.chat.id,text:'Не удалось включить ОП: '+(error.message==='BOT_NEEDS_DELETE_PERMISSION'?'выдайте боту право удалять сообщения в группе.':error.message==='OP_SOURCE_REQUIRED'?'добавьте хотя бы один канал.':'проверьте права бота в подключённых каналах.'),reply_markup:backKeyboard});return}}
       await pool.query('UPDATE ex24_op_groups SET enabled=$1,updated_at=now() WHERE chat_id=$2',[enabled,group.rows[0].chat_id])
@@ -1461,7 +1461,7 @@ API-ключ: действителен
     })
     return
   }
-  if (pool && String(message.from.id)!==OWNER_ID) {
+  if (isPrivate && pool && String(message.from.id)!==OWNER_ID) {
     const telegramId=String(message.from.id)
     const saved=await pool.query(`INSERT INTO ex24_users (telegram_id,first_name,username,referral_code)
       VALUES ($1,$2,$3,$4) ON CONFLICT (telegram_id) DO UPDATE SET first_name=EXCLUDED.first_name,username=EXCLUDED.username,updated_at=now()
