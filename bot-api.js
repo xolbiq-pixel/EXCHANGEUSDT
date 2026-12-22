@@ -845,7 +845,10 @@ async function handleUpdate(update) {
         await telegram('answerCallbackQuery',{callback_query_id:callback.id,text:'Подписка подтверждена. Теперь можно писать в группе.'})
         await telegram('sendMessage',{chat_id:groupId,text:'✅ Подписка подтверждена. Теперь вы можете писать в группе.'})
       } else {
-        await telegram('answerCallbackQuery',{callback_query_id:callback.id,text:result.reason==='CHECK_FAILED'?'Не удалось проверить один из каналов. Попробуйте позже.':'Подписка не найдена. Подпишитесь на все каналы.',show_alert:true})
+        const links=(result.sources||[]).map(source=>[{text:'📢 Подписаться: '+String(source.title||'канал').slice(0,40),url:source.invite_url||'https://t.me/'}]).filter(row=>row[0].url!=='https://t.me/')
+        links.push([{text:'🔄 Проверить подписку',callback_data:'zvx_op_check:'+groupId}])
+        await telegram('answerCallbackQuery',{callback_query_id:callback.id,text:result.reason==='CHECK_FAILED'?'Не удалось проверить подписку. Проверьте права бота в каналах.':'Подписка не найдена. Откройте ссылки и подпишитесь на все каналы.',show_alert:true})
+        if(callback.message?.chat?.id) await telegram('sendMessage',{chat_id:groupId,text:'🔒 Чтобы писать в этой группе, подпишитесь на все каналы:',reply_markup:{inline_keyboard:links}})
       }
       return
     }
@@ -957,8 +960,12 @@ async function handleUpdate(update) {
         if (!subscribed) {
           let messageDeleted=false
           try { await telegram('deleteMessage',{chat_id:message.chat.id,message_id:message.message_id}); messageDeleted=true } catch(error) { console.warn('OP_DELETE_MESSAGE_FAILED',error.message) }
-          // Silent OP moderation: delete non-member messages without posting notices in the group.
-          if(messageDeleted) await pool.query('UPDATE ex24_op_group_stats SET deleted_count=deleted_count+1,updated_at=now() WHERE group_chat_id=$1',[String(message.chat.id)])
+          if(messageDeleted) {
+            await pool.query('UPDATE ex24_op_group_stats SET deleted_count=deleted_count+1,updated_at=now() WHERE group_chat_id=$1',[String(message.chat.id)])
+            const links=sources.map(source=>[{text:'📢 Подписаться: '+String(source.title||'канал').slice(0,40),url:source.invite_url||'https://t.me/'}]).filter(row=>row[0].url!=='https://t.me/')
+            links.push([{text:'🔄 Проверить подписку',callback_data:'zvx_op_check:'+String(message.chat.id)}])
+            await telegram('sendMessage',{chat_id:message.chat.id,text:'🔒 Ваше сообщение удалено. Чтобы писать в этой группе, подпишитесь на все обязательные каналы и нажмите «Проверить подписку».',reply_markup:{inline_keyboard:links}})
+          }
         }
       }
     }
