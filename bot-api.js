@@ -933,7 +933,7 @@ async function handleUpdate(update) {
       if(String(callback.from.id)!==OWNER_ID && !(await hasBroadcastAccess(callback.from.id))) {
         await sendBroadcastPlans(chatId,callback.from.id)
       } else {
-        await telegram('sendMessage',{chat_id:chatId,text:'📣 АВТОРАССЫЛКА\\n\\nСоздайте отдельную публикацию для группы, где бот является администратором. Отправьте текст, фото с подписью или готовый пост.',reply_markup:{keyboard:[[{text:'➕ Создать рассылку'},{text:'📋 Мои рассылки'}],[{text:'⬅️ Главное меню'}]],resize_keyboard:true,is_persistent:true}})
+        await telegram('sendMessage',{chat_id:chatId,text:'📣 АВТОРАССЫЛКА\n\nСоздайте отдельную публикацию для группы, где бот является администратором. Отправьте текст, фото с подписью или готовый пост.',reply_markup:{keyboard:[[{text:'➕ Создать рассылку'},{text:'📋 Мои рассылки'}],[{text:'⬅️ Главное меню'}]],resize_keyboard:true,is_persistent:true}})
       }
       return
     }
