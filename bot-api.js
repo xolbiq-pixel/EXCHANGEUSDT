@@ -992,12 +992,16 @@ async function handleUpdate(update) {
         return
       }
       const item=invoice.rows[0]
-      await pool.query('BEGIN')
+      const client=await pool.connect()
       try {
-        await pool.query('INSERT INTO ex24_broadcast_passes(telegram_id,expires_at,stars_paid,days_purchased,telegram_payment_charge_id) VALUES($1,now()+make_interval(days=>$2),$3,$2,$4) ON CONFLICT(telegram_payment_charge_id) DO NOTHING',[senderId,item.days,item.stars,payment.telegram_payment_charge_id])
-        await pool.query('UPDATE ex24_broadcast_invoices SET paid_at=now() WHERE payload=$1',[item.payload])
-        await pool.query('COMMIT')
-      } catch(error) { await pool.query('ROLLBACK'); throw error }
+        await client.query('BEGIN')
+        await client.query(`INSERT INTO ex24_broadcast_passes(telegram_id,expires_at,stars_paid,days_purchased,telegram_payment_charge_id)
+          SELECT $1,GREATEST(now(),COALESCE((SELECT MAX(expires_at) FROM ex24_broadcast_passes WHERE telegram_id=$1),now()))+make_interval(days=>$2),$3,$2,$4
+          ON CONFLICT(telegram_payment_charge_id) DO NOTHING`,[senderId,item.days,item.stars,payment.telegram_payment_charge_id])
+        await client.query('UPDATE ex24_broadcast_invoices SET paid_at=now() WHERE payload=$1',[item.payload])
+        await client.query('COMMIT')
+      } catch(error) { await client.query('ROLLBACK'); throw error }
+      finally { client.release() }
       const access=await pool.query('SELECT MAX(expires_at) AS expires_at FROM ex24_broadcast_passes WHERE telegram_id=$1',[senderId])
       await telegram('sendMessage',{chat_id:message.chat.id,text:'✅ Оплата получена: '+item.stars+' ⭐\nДоступ к авторассылке активирован до '+new Date(access.rows[0].expires_at).toLocaleString('ru-RU')+'.',reply_markup:{keyboard:[[{text:'📣 Авторассылка'}],[{text:'⬅️ Главное меню'}]],resize_keyboard:true}})
     } catch(error) {
