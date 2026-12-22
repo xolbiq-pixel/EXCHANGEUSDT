@@ -856,8 +856,6 @@ async function handleUpdate(update) {
       await telegram('answerCallbackQuery',{callback_query_id:callback.id,text:'Проверка происходит автоматически при отправке сообщения в группе.'})
       return
     }
-      return
-    }
     if (callback.message?.chat?.type==='private' && data!=='zvx_sub_check' && !(await hasZenvexSubscription(callback.from.id,true))) {
       await telegram('answerCallbackQuery',{callback_query_id:callback.id,text:'Для доступа необходимо подписаться на @kapriz_p2p.',show_alert:true})
       await sendZenvexSubscriptionPrompt(chatId)
