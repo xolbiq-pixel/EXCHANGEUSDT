@@ -1376,7 +1376,8 @@ API-ключ: действителен
         source=source.split(/[/?#]/)[0].trim()
         if(!(/^[A-Za-z0-9_]{5,32}$/.test(source) || /^-100[0-9]{5,20}$/.test(source))){failed.push('@'+source+' — неверная ссылка');continue}
         try{
-          const chat=await telegram('getChat',{chat_id:source})
+          const chatRef=source.startsWith('-100')?source:'@'+source
+          const chat=await telegram('getChat',{chat_id:chatRef})
           const botMember=await telegram('getChatMember',{chat_id:chat.id,user_id:me.id})
           if(!['creator','administrator'].includes(botMember.status)) throw new Error('бот не администратор')
           let inviteUrl=chat.username?'https://t.me/'+chat.username:null
