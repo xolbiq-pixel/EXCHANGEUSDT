@@ -1313,7 +1313,12 @@ API-ключ: действителен
   }
   if (isPrivate && text.startsWith('Удалить · ')) {
     const id=text.split(' · ').at(-1)
-    if(/^\\d+$/.test(id)){await pool.query('DELETE FROM ex24_op_sources s USING ex24_op_groups g WHERE s.group_chat_id=g.chat_id AND g.owner_telegram_id=$1 AND s.id=$2',[senderId,id]);await telegram('sendMessage',{chat_id:message.chat.id,text:'Источник удалён из настроек.',reply_markup:backKeyboard})}
+    if(/^\d+$/.test(id)){
+      const deleted=await pool.query('DELETE FROM ex24_op_sources s USING ex24_op_groups g WHERE s.group_chat_id=g.chat_id AND g.owner_telegram_id=$1 AND s.id=$2 RETURNING s.id',[senderId,id])
+      await telegram('sendMessage',{chat_id:message.chat.id,text:deleted.rowCount?'✅ Канал удалён из настроек ОП.':'Не удалось удалить канал: источник не найден или группа вам не принадлежит.',reply_markup:backKeyboard})
+    } else {
+      await telegram('sendMessage',{chat_id:message.chat.id,text:'Не удалось определить канал для удаления. Откройте список каналов и выберите его ещё раз.',reply_markup:backKeyboard})
+    }
     return
   }
   if (isPrivate && text==='Проверить подписку') {
