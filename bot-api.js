@@ -1432,9 +1432,46 @@ API-ключ: действителен
     return
   }
   if (isPrivate && text==='👤 Профиль') {
-    const result=await pool.query('SELECT telegram_id,first_name,username,created_at,role FROM ex24_users WHERE telegram_id=$1',[senderId])
-    const user=result.rows[0]
-    await telegram('sendMessage',{chat_id:message.chat.id,text:'👤 МОЙ ПРОФИЛЬ\n\nИмя: '+(user?.first_name||message.from.first_name||'—')+'\nUsername: '+(user?.username?'@'+user.username:'не указан')+'\nTelegram ID: '+senderId+'\nСтатус: '+(user?.role||'user')+'\nВ боте с: '+(user?.created_at?new Date(user.created_at).toLocaleDateString('ru-RU'):'сегодня'),reply_markup:menuKeyboard})
+    const [userResult,groupResult,broadcastResult,activityResult,passResult]=await Promise.all([
+      pool.query('SELECT telegram_id,first_name,username,created_at,role FROM ex24_users WHERE telegram_id=$1',[senderId]),
+      pool.query('SELECT COUNT(*)::int AS total,COUNT(*) FILTER (WHERE enabled=TRUE)::int AS active FROM ex24_op_groups WHERE owner_telegram_id=$1',[senderId]),
+      pool.query('SELECT COUNT(*)::int AS total,COUNT(*) FILTER (WHERE is_active=TRUE)::int AS active FROM ex24_auto_broadcasts WHERE owner_telegram_id=$1',[senderId]),
+      pool.query('SELECT COALESCE(checked_count,0)::bigint AS checked,COALESCE(passed_count,0)::bigint AS passed FROM ex24_op_user_stats WHERE telegram_id=$1',[senderId]),
+      pool.query('SELECT MAX(expires_at) AS expires_at FROM ex24_broadcast_passes WHERE telegram_id=$1',[senderId])
+    ])
+    const user=userResult.rows[0]||{}
+    const groups=groupResult.rows[0]||{}
+    const broadcasts=broadcastResult.rows[0]||{}
+    const activity=activityResult.rows[0]||{}
+    const expiresAt=passResult.rows[0]?.expires_at
+    const hasPass=senderId===OWNER_ID || Boolean(expiresAt && new Date(expiresAt)>new Date())
+    const roleLabels={superadmin:'Владелец',admin:'Администратор',operator:'Оператор',user:'Пользователь'}
+    const displayName=String(user.first_name||message.from.first_name||'Пользователь').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    const joinDate=user.created_at?new Date(user.created_at).toLocaleDateString('ru-RU'):'сегодня'
+    const passLabel=senderId===OWNER_ID?'Без ограничений · владелец':hasPass?'Активна до '+new Date(expiresAt).toLocaleString('ru-RU'):'Не активна'
+    const profileText=[
+      '👤 <b>ZENVEX · МОЙ ПРОФИЛЬ</b>',
+      '',
+      '✨ <b>'+displayName+'</b>',
+      (user.username?'@'+String(user.username).replace(/[^A-Za-z0-9_]/g,''):'Username не указан'),
+      '',
+      '🛡 <b>АККАУНТ</b>',
+      'Статус: '+(roleLabels[user.role]||'Пользователь'),
+      '🆔 ID: <code>'+senderId+'</code>',
+      '📅 Регистрация: '+joinDate,
+      '',
+      '📣 <b>АВТОРАССЫЛКА</b>',
+      'Доступ: '+passLabel,
+      'Активных рассылок: '+(broadcasts.active||0)+' из '+(broadcasts.total||0),
+      '',
+      '👥 <b>МОИ ГРУППЫ</b>',
+      'Всего: '+(groups.total||0)+' · Активных: '+(groups.active||0),
+      '',
+      '📊 <b>АКТИВНОСТЬ</b>',
+      'Проверок подписки: '+(activity.checked||0),
+      'Успешных проверок: '+(activity.passed||0)
+    ].join('\n')
+    await telegram('sendMessage',{chat_id:message.chat.id,text:profileText,parse_mode:'HTML',reply_markup:menuKeyboard})
     return
   }
   if (isPrivate && text==='📊 Статистика') {
