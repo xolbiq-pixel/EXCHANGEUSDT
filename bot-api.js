@@ -730,6 +730,9 @@ async function hasZenvexSubscription(telegramId, forceRefresh=false) {
     return false
   }
 }
+async function sendZenvexSubscriptionPrompt(chatId) {
+  await telegram('sendMessage',{chat_id:chatId,text:'🔒 Для доступа к ZVX P2P подпишитесь на наш официальный канал @kapriz_p2p. После подписки нажмите «Проверить подписку» — мы откроем доступ ко всем функциям платформы.',reply_markup:{inline_keyboard:[[{text:'📢 Подписаться на @kapriz_p2p',url:'https://t.me/kapriz_p2p'}],[{text:'✅ Проверить подписку',callback_data:'zvx_sub_check'}]]}})
+}
 async function authenticate(req) {
   const initData = req.headers['x-telegram-init-data']
   const user = validateTelegramInitData(initData)
@@ -759,6 +762,11 @@ async function handleUpdate(update) {
     const chatId = callback.message?.chat?.id
     const messageId = callback.message?.message_id
     if (!chatId || !messageId) { await telegram('answerCallbackQuery',{callback_query_id:callback.id}); return }
+    if (callback.message?.chat?.type==='private' && data!=='zvx_sub_check' && !(await hasZenvexSubscription(callback.from.id,true))) {
+      await telegram('answerCallbackQuery',{callback_query_id:callback.id,text:'Для доступа необходимо подписаться на @kapriz_p2p.',show_alert:true})
+      await sendZenvexSubscriptionPrompt(chatId)
+      return
+    }
     const collapsed = { inline_keyboard: [[{text:'🚀 Открыть ZENVEX',web_app:{url:APP_URL}}],[{text:'🔒 Обязательная подписка',callback_data:'zvx_sub_open'}]] }
     if (data === 'zvx_sub_open') {
       await telegram('editMessageReplyMarkup',{chat_id:chatId,message_id:messageId,reply_markup:{inline_keyboard:[
@@ -799,6 +807,14 @@ async function handleUpdate(update) {
   const senderId = String(message.from?.id || '')
   const text = String(message.text || '').trim()
   const isPrivate = chatType === 'private'
+  if (isPrivate && !text.startsWith('/start') && !(await hasZenvexSubscription(message.from.id,true))) {
+    await sendZenvexSubscriptionPrompt(message.chat.id)
+    return
+  }
+  if (!isPrivate && ['Включить ОП','Выключить ОП'].includes(text) && !(await hasZenvexSubscription(message.from.id,true))) {
+    await telegram('sendMessage',{chat_id:message.chat.id,text:'Для управления обязательной подпиской необходимо подписаться на официальный канал @kapriz_p2p.'})
+    return
+  }
   const menuKeyboard = { keyboard: [[{text:'👤 Профиль'},{text:'📊 Статистика'}],[{text:'🔒 Обязательная подписка'},{text:'👥 Мои группы'}],[{text:'❔ Помощь'}]], resize_keyboard:true, is_persistent:true }
   const backKeyboard = { keyboard: [[{text:'➕ Добавить канал'},{text:'➖ Удалить канал'}],[{text:'📋 Мои каналы'},{text:'📈 Статистика групп'}],[{text:'Включить ОП'},{text:'Выключить ОП'}],[{text:'⬅️ Главное меню'}]], resize_keyboard:true, is_persistent:true }
   if (!isPrivate && pool && senderId && message.chat.id) {
@@ -1292,7 +1308,7 @@ API-ключ: действителен
         [telegramId,String(message.from.first_name||''),message.from.username||null,'ZVX'+telegramId.slice(-6),referralCode]
       )
     }
-    const alreadySubscribed=await hasZenvexSubscription(message.from.id)
+    const alreadySubscribed=await hasZenvexSubscription(message.from.id,true)
     await telegram('sendMessage', {
       chat_id: message.chat.id,
       text: alreadySubscribed ? '🔷 ZVX P2P — биржа цифровых активов\n\nДобро пожаловать на ZVX P2P!\n\nZVX P2P — полноценная мини-биржа цифровых активов с собственным P2P-маркетплейсом. Покупайте и продавайте USDT за RUB, создавайте объявления, управляйте сделками и ордерами, взаимодействуйте с другими участниками и используйте инструменты платформы в одном удобном приложении.\n\nПочему выбирают нас:\n\n🔹 Анонимность и конфиденциальность\n🔹 Без обязательного KYC\n🔹 Полноценная P2P-платформа\n🔹 Удобный интерфейс и быстрый доступ к сделкам\n🔹 Рейтинг и отзывы участников\n🔹 Система ордеров и сопровождение сделок\n\n🤝 Всё необходимое для P2P-обмена — в одном месте\n\n🔒 Обязательная подписка (ОП): добавляйте бота в свои группы, подключайте каналы для проверки подписки участников, включайте или отключайте ОП и отслеживайте статистику.\n\n📝 Зарегистрируйтесь на платформе, чтобы получить доступ ко всем возможностям ZVX P2P' : '🔒 Для доступа к ZENVEX подпишитесь на наш официальный канал @kapriz_p2p. После подписки нажмите «Проверить подписку» — мы откроем доступ к бирже.',
