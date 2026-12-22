@@ -6,7 +6,7 @@ import { createTronDepositAccount } from './turnkey-tron.js'
 import { safeNumber } from './amount.js'
 import { resolveWalletMode } from './wallet-mode.js'
 import { reserveWithdrawal, releaseWithdrawal, transitionWithdrawalForReview, reconcileWithdrawalFromTron } from './withdrawal-ledger.js'
-import { broadcastApprovedTreasuryWithdrawal, getTreasuryStatus, preflightTreasurySigning } from './tron-treasury-broadcaster.js'
+import { broadcastApprovedTreasuryWithdrawal, getTreasuryStatus, preflightTreasurySigning, estimateTreasuryTransferCosts } from './tron-treasury-broadcaster.js'
 import { startAutomaticWithdrawalWorker } from './withdrawal-auto-worker.js'
 import { getTronSaveAccountInfo, estimateTronSaveEnergy } from './tronsave-energy.js'
 import { escrowAmountPositive, escrowCoversOrder, assertLedgerEscrowMatchesOrder } from './p2p-escrow-policy.js'
@@ -734,7 +734,7 @@ async function handleUpdate(update) {
     const parts = text.split(/\s+/)
     const action = String(parts[1] || 'menu').split('@')[0].trim().toLowerCase()
     console.info('ZENVEX_ADMIN_ACTION', JSON.stringify({ action, tokenCount: parts.length }))
-    const keyboard = { keyboard: [[{text:'/admin stats'},{text:'/admin users'}],[{text:'/admin withdrawals'},{text:'/admin preflight'}],[{text:'/admin treasury'},{text:'/admin reviews'}],[{text:'/admin tronsave'},{text:'/admin tronsave_quote'}],[{text:'/admin close'}]], resize_keyboard:true, is_persistent:true }
+    const keyboard = { keyboard: [[{text:'/admin stats'},{text:'/admin users'}],[{text:'/admin withdrawals'},{text:'/admin preflight'}],[{text:'/admin treasury'},{text:'/admin reviews'}],[{text:'/admin tronsave'},{text:'/admin tronsave_quote'}],[{text:'/admin tronsave_compare'}],[{text:'/admin close'}]], resize_keyboard:true, is_persistent:true }
     if (action === 'menu') {
       await telegram('sendMessage', { chat_id:message.chat.id, text:'🛡 ZENVEX · ПАНЕЛЬ ВЛАДЕЛЬЦА\n\nВыберите действие:\n📊 Статистика — /admin stats\n👥 Пользователи и роли — /admin users\n💸 Заявки на вывод — /admin withdrawals\n🔐 Проверка подписи — /admin preflight\n🏦 Баланс казначейства — /admin treasury\n⭐ Отзывы — /admin reviews\n\nНазначить администратора: /grantadmin TELEGRAM_ID\nГалочка и уровень: /admin verify UID on|off · /admin level UID уровень|auto', reply_markup:keyboard })
       return
@@ -754,6 +754,53 @@ async function handleUpdate(update) {
         ORDER BY w.requested_at DESC,w.id DESC LIMIT 10`)
       const lines = result.rows.map(w=>'Заявка #'+w.id+' · '+(w.amount||'0')+' USDT · '+w.status+'\nUID '+(w.uid||'—')+' · '+(w.first_name||'Пользователь')+'\nАдрес: '+w.address+'\nКомиссия: '+w.service_fee+' · списание: '+w.total_debit+(w.txid?'\nTXID: '+w.txid:'')+(w.failure_code?'\nОшибка: '+w.failure_code:'')+'\nПодтверждения: '+(w.confirmation_count||0))
       await telegram('sendMessage',{chat_id:message.chat.id,text:'💸 ZENVEX · ЗАЯВКИ НА ВЫВОД\n\n'+(lines.join('\n\n')||'Заявок пока нет.'),reply_markup:keyboard})
+      return
+    }
+    if (action === 'tronsave_compare') {
+      await telegram('sendMessage',{chat_id:message.chat.id,text:'Считаю фактические расходы для пробной симуляции перевода 1 USDT с казначейского адреса. Только чтение: без подписи, покупки Energy и отправки транзакции.'})
+      try {
+        const network = await estimateTreasuryTransferCosts()
+        const energyDeficit = Number(network.energyDeficit)
+        let lease = null
+        if (energyDeficit > 0) {
+          lease = await estimateTronSaveEnergy({
+            receiver: process.env.TREASURY_TRON_ADDRESS,
+            resourceAmount: Math.ceil(energyDeficit * 1.02),
+            durationSec: 900,
+            unitPrice: 'MEDIUM'
+          })
+        }
+        const networkTotal = Number(network.requiredTrx)
+        const leaseTotal = lease ? Number(lease.estimateTrx) + Number(network.bandwidthBurnTrx) : 0
+        const report = `ZENVEX · СРАВНЕНИЕ СЕТЕВЫХ РАСХОДОВ
+
+Пробная симуляция: перевод 1 USDT TRC20
+Казначейский баланс: ${network.trx} TRX
+Доступно Energy: ${Number(network.energyAvailable).toLocaleString('en-US')}
+Доступно Bandwidth: ${Number(network.bandwidthAvailable).toLocaleString('en-US')}
+
+Фактическая оценка сети:
+Energy для перевода: ${Number(network.energyUsed).toLocaleString('en-US')}
+Дефицит Energy: ${energyDeficit.toLocaleString('en-US')}
+Сжигание TRX без аренды: ${network.energyBurnTrx} TRX
+Bandwidth: ${network.bandwidthBurnTrx} TRX
+Итого без аренды: ${network.requiredTrx} TRX
+
+${lease ? `TronSave на 15 минут:
+Объём аренды с запасом: ${lease.resourceAmount.toLocaleString('en-US')} Energy
+Котировка аренды: ${lease.estimateTrx} TRX
+Итого аренда + Bandwidth: ${leaseTotal.toFixed(6)} TRX
+Разница: ${(networkTotal-leaseTotal).toFixed(6)} TRX
+Выгоднее: ${leaseTotal < networkTotal ? 'TronSave' : 'сжигание TRX'}` : 'Дефицита Energy нет — аренда не требуется.'}
+
+Это симуляция одного перевода. Никаких заказов, подписей или списаний не было.`
+        await pool.query("INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,'tronsave_cost_comparison',$2,$3::jsonb)",[String(message.from.id),'treasury',JSON.stringify({energy_used:network.energyUsed,energy_deficit:network.energyDeficit,energy_burn_trx:network.energyBurnTrx,bandwidth_burn_trx:network.bandwidthBurnTrx,network_total_trx:network.requiredTrx,lease_trx:lease?.estimateTrx||null,lease_resource:lease?.resourceAmount||null,read_only:true})])
+        await telegram('sendMessage',{chat_id:message.chat.id,text:report,reply_markup:keyboard})
+      } catch(error) {
+        const code=String(error?.message||'TRONSAVE_COST_COMPARISON_FAILED')
+        console.error('TRONSAVE_COST_COMPARISON_FAILED',code)
+        await telegram('sendMessage',{chat_id:message.chat.id,text:'Не удалось завершить сравнение. Код: '+code+'. Подпись, покупка и списание не выполнялись.',reply_markup:keyboard})
+      }
       return
     }
     if (action === 'tronsave_quote') {
