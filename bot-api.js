@@ -1328,7 +1328,7 @@ API-ключ: действителен
   }
   if(isPrivate && /^(☑️ Обязателен: |⬜ Необязателен: )/.test(text)){
     const id=text.split(' · ').at(-1)
-    if(/^\\d+$/.test(id)){
+    if(/^\d+$/.test(id)){
       const updated=await pool.query('UPDATE ex24_op_sources s SET is_required=NOT s.is_required FROM ex24_op_groups g WHERE s.group_chat_id=g.chat_id AND g.owner_telegram_id=$1 AND s.id=$2 RETURNING s.group_chat_id',[senderId,id])
       if(updated.rowCount){
         const rows=await pool.query('SELECT id,title,is_required FROM ex24_op_sources WHERE group_chat_id=$1 ORDER BY id',[updated.rows[0].group_chat_id])
