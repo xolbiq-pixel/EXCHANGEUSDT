@@ -1367,11 +1367,14 @@ API-ключ: действителен
       let added=0,failed=[]
       const me=await telegram('getMe')
       for(let source of entries){
+        source=source.replace(/[\\u200B-\\u200D\\uFEFF]/g,'').trim()
         if(source.startsWith('https://')) source=source.slice(8)
         else if(source.startsWith('http://')) source=source.slice(7)
+        if(source.startsWith('www.')) source=source.slice(4)
         if(source.startsWith('t.me/')) source=source.slice(5)
-        if(source.endsWith('/')) source=source.slice(0,-1)
-        if(!(/^@[A-Za-z0-9_]{5,32}$/.test(source) || /^-100[0-9]{5,20}$/.test(source))){failed.push(source+' — неверная ссылка');continue}
+        if(source.startsWith('@')) source=source.slice(1)
+        source=source.split(/[/?#]/)[0].trim()
+        if(!(/^[A-Za-z0-9_]{5,32}$/.test(source) || /^-100[0-9]{5,20}$/.test(source))){failed.push('@'+source+' — неверная ссылка');continue}
         try{
           const chat=await telegram('getChat',{chat_id:source})
           const botMember=await telegram('getChatMember',{chat_id:chat.id,user_id:me.id})
