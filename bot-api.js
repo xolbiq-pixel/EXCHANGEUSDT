@@ -1344,7 +1344,7 @@ API-ключ: действителен
           if(!['creator','administrator'].includes(botMember.status)) throw new Error('бот не администратор')
           let inviteUrl=chat.username?'https://t.me/'+chat.username:null
           if(!inviteUrl){const invite=await telegram('createChatInviteLink',{chat_id:chat.id,name:'ZVX P2P обязательная подписка'});inviteUrl=invite.invite_link}
-          const inserted=await pool.query('INSERT INTO ex24_op_sources(group_chat_id,source_chat_id,title,invite_url) VALUES($1,$2,$3,$4) ON CONFLICT(group_chat_id,source_chat_id) DO NOTHING RETURNING id',[state.groupId,String(chat.id),String(chat.title||chat.username||source),inviteUrl])
+          const inserted=await pool.query('INSERT INTO ex24_op_sources(group_chat_id,source_chat_id,title,invite_url,is_required) VALUES($1,$2,$3,$4,TRUE) ON CONFLICT(group_chat_id,source_chat_id) DO UPDATE SET is_required=TRUE RETURNING id',[state.groupId,String(chat.id),String(chat.title||chat.username||source),inviteUrl])
           if(inserted.rowCount) added++
         }catch(error){failed.push(source+' — '+String(error.message||'ошибка'))}
       }
@@ -1405,7 +1405,7 @@ API-ключ: действителен
     return
   }
   if (isPrivate && text==='❔ Помощь') {
-    await telegram('sendMessage',{chat_id:message.chat.id,text:'Добавьте бота в группу, выдайте права администратора на удаление сообщений и напишите там любое сообщение. Группа появится в разделе «Мои группы».',reply_markup:menuKeyboard})
+    await telegram('sendMessage',{chat_id:message.chat.id,text:'Добавьте бота администратором в свою группу и каналы. Затем отправьте боту @username или ссылку на каждый канал. Каждый добавленный источник сразу становится обязательным, а ОП включается автоматически. Чтобы убрать источник, нажмите «➖ Удалить канал» и выберите его.',reply_markup:menuKeyboard})
     return
   }
   if (text.startsWith('/start')) {
