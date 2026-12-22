@@ -713,18 +713,20 @@ async function assertSellOfferCapacity(client, telegramId, available, excludeOff
 }
 const ZENVEX_REQUIRED_CHANNEL = '@kapriz_p2p'
 const zenvexSubscriptionCache = new Map()
-async function hasZenvexSubscription(telegramId) {
+async function hasZenvexSubscription(telegramId, forceRefresh=false) {
   const id=String(telegramId)
   if(id===OWNER_ID)return true
   const cached=zenvexSubscriptionCache.get(id)
-  if(cached && cached.expiresAt>Date.now())return cached.subscribed
+  if(!forceRefresh && cached && cached.expiresAt>Date.now())return cached.subscribed
   try {
     const member=await telegram('getChatMember',{chat_id:ZENVEX_REQUIRED_CHANNEL,user_id:Number(id)})
     const subscribed=['creator','administrator','member'].includes(member.status)||(member.status==='restricted'&&member.is_member===true)
     zenvexSubscriptionCache.set(id,{subscribed,expiresAt:Date.now()+30000})
+    console.info('ZENVEX_SUBSCRIPTION_CHECK',JSON.stringify({telegramId:id,status:member.status,subscribed,forceRefresh}))
     return subscribed
   } catch(error) {
-    console.warn('ZENVEX_REQUIRED_SUBSCRIPTION_CHECK_FAILED',error.message)
+    console.warn('ZENVEX_REQUIRED_SUBSCRIPTION_CHECK_FAILED',JSON.stringify({telegramId:id,message:error.message,forceRefresh}))
+    zenvexSubscriptionCache.delete(id)
     return false
   }
 }
@@ -774,7 +776,7 @@ async function handleUpdate(update) {
       return
     }
     if (data === 'zvx_sub_check') {
-      const subscribed=await hasZenvexSubscription(callback.from.id)
+      const subscribed=await hasZenvexSubscription(callback.from.id,true)
       if(subscribed) {
         await telegram('editMessageText',{chat_id:chatId,message_id:messageId,text:'✅ Подписка на @kapriz_p2p подтверждена. Добро пожаловать в ZENVEX!',reply_markup:{inline_keyboard:[[{text:'🚀 Открыть ZENVEX',web_app:{url:APP_URL}}],[{text:'👥 Управление своими группами',callback_data:'zvx_groups_open'}]]}})
         await telegram('answerCallbackQuery',{callback_query_id:callback.id,text:'Подписка подтверждена'})
