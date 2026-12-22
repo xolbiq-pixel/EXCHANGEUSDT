@@ -903,7 +903,7 @@ async function handleUpdate(update) {
     return
   }
   const menuKeyboard = { keyboard: [[{text:'👤 Профиль'},{text:'📊 Статистика'}],[{text:'🔒 Обязательная подписка'},{text:'👥 Мои группы'}],[{text:'❔ Помощь'}]], resize_keyboard:true, is_persistent:true }
-  const backKeyboard = { keyboard: [[{text:'➕ Добавить каналы'},{text:'➖ Удалить канал'}],[{text:'⚙️ Настроить подписку'},{text:'📋 Мои каналы'}],[{text:'📈 Статистика групп'}],[{text:'Включить ОП'},{text:'Выключить ОП'}],[{text:'⬅️ Главное меню'}]], resize_keyboard:true, is_persistent:true }
+  const backKeyboard = { keyboard: [[{text:'➕ Добавить канал'},{text:'➖ Удалить канал'}],[{text:'📋 Мои каналы'}],[{text:'📈 Статистика групп'}],[{text:'⬅️ Главное меню'}]], resize_keyboard:true, is_persistent:true }
   if (!isPrivate && pool && senderId && message.chat.id) {
     try {
       const admin = await telegram('getChatMember',{chat_id:message.chat.id,user_id:message.from.id})
@@ -1304,64 +1304,20 @@ API-ключ: действителен
     if(group.rowCount){opSetupState.set(senderId,{mode:'add_source',groupId:group.rows[0].chat_id});await telegram('sendMessage',{chat_id:message.chat.id,text:'Отправьте сразу несколько ссылок или @username каналов — каждый с новой строки. Бот должен быть администратором каждого источника.',reply_markup:backKeyboard})}
     return
   }
-  if (isPrivate && text==='⚙️ Настроить подписку') {
-    const groups=await pool.query('SELECT chat_id,title FROM ex24_op_groups WHERE owner_telegram_id=$1 ORDER BY created_at DESC',[senderId])
-    if(groups.rowCount===1){
-      const rows=await pool.query('SELECT id,title,is_required FROM ex24_op_sources WHERE group_chat_id=$1 ORDER BY id',[groups.rows[0].chat_id])
-      const buttons=rows.rows.flatMap(x=>[[{text:(x.is_required?'☑️ Обязателен: ':'⬜ Необязателен: ')+x.title+' · '+x.id}],[{text:'🗑 Удалить источник · '+x.title+' · '+x.id}]])
-      await telegram('sendMessage',{chat_id:message.chat.id,text:'Выберите каналы и чаты, на которые участники должны подписываться. Нажмите на пункт, чтобы включить или отключить его. Обязательными должны быть выбраны хотя бы один источник.',reply_markup:{keyboard:[...buttons,[{text:'⬅️ Главное меню'}]],resize_keyboard:true}})
-    }else if(groups.rowCount>1){
-      const buttons=groups.rows.map(g=>[{text:'Настроить · '+g.title}])
-      await telegram('sendMessage',{chat_id:message.chat.id,text:'Выберите группу для настройки подписки:',reply_markup:{keyboard:[...buttons,[{text:'⬅️ Главное меню'}]],resize_keyboard:true}})
-    }else await telegram('sendMessage',{chat_id:message.chat.id,text:'Сначала подключите группу.',reply_markup:backKeyboard})
-    return
-  }
-  if(isPrivate && text.startsWith('Настроить · ')){
-    const title=text.slice('Настроить · '.length)
-    const group=await pool.query('SELECT chat_id FROM ex24_op_groups WHERE owner_telegram_id=$1 AND title=$2 ORDER BY created_at DESC LIMIT 1',[senderId,title])
-    if(group.rowCount){
-      const rows=await pool.query('SELECT id,title,is_required FROM ex24_op_sources WHERE group_chat_id=$1 ORDER BY id',[group.rows[0].chat_id])
-      const buttons=rows.rows.flatMap(x=>[[{text:(x.is_required?'☑️ Обязателен: ':'⬜ Необязателен: ')+x.title+' · '+x.id}],[{text:'🗑 Удалить источник · '+x.title+' · '+x.id}]])
-      await telegram('sendMessage',{chat_id:message.chat.id,text:'Нажмите на источник, чтобы переключить обязательность подписки:',reply_markup:{keyboard:[...buttons,[{text:'⬅️ Главное меню'}]],resize_keyboard:true}})
-    }
-    return
-  }
-  if(isPrivate && /^(☑️ Обязателен: |⬜ Необязателен: )/.test(text)){
-    const id=text.split(' · ').at(-1)
-    if(/^\d+$/.test(id)){
-      const updated=await pool.query('UPDATE ex24_op_sources s SET is_required=NOT s.is_required FROM ex24_op_groups g WHERE s.group_chat_id=g.chat_id AND g.owner_telegram_id=$1 AND s.id=$2 RETURNING s.group_chat_id',[senderId,id])
-      if(updated.rowCount){
-        const rows=await pool.query('SELECT id,title,is_required FROM ex24_op_sources WHERE group_chat_id=$1 ORDER BY id',[updated.rows[0].group_chat_id])
-        const buttons=rows.rows.flatMap(x=>[[{text:(x.is_required?'☑️ Обязателен: ':'⬜ Необязателен: ')+x.title+' · '+x.id}],[{text:'🗑 Удалить источник · '+x.title+' · '+x.id}]])
-        await telegram('sendMessage',{chat_id:message.chat.id,text:'Настройка обновлена. ☑️ — участник обязан подписаться; ⬜ — подписка не требуется.',reply_markup:{keyboard:[...buttons,[{text:'⬅️ Главное меню'}]],resize_keyboard:true}})
-      }
-    }
-    return
-  }
-  if (isPrivate && (text==='➖ Удалить канал' || text.startsWith('🗑 Удалить #') || text.startsWith('🗑 Удалить источник · '))) {
-    if(text.startsWith('🗑 Удалить #') || text.startsWith('🗑 Удалить источник · ')){
-      const directId=text.startsWith('🗑 Удалить #')?text.slice('🗑 Удалить #'.length):text.split(' · ').at(-1)
+  if (isPrivate && (text==='➖ Удалить канал' || text.startsWith('🗑 Удалить: '))) {
+    if(text.startsWith('🗑 Удалить: ')){
+      const directId=text.split(' · ').at(-1)
       const deleted=await pool.query('DELETE FROM ex24_op_sources s USING ex24_op_groups g WHERE s.group_chat_id=g.chat_id AND g.owner_telegram_id=$1 AND s.id=$2 RETURNING s.id',[senderId,directId])
       await telegram('sendMessage',{chat_id:message.chat.id,text:deleted.rowCount?'✅ Источник удалён из настроек ОП.':'Не удалось удалить источник: он не найден или группа вам не принадлежит.',reply_markup:backKeyboard})
       return
     }
     const groups=await pool.query('SELECT chat_id,title FROM ex24_op_groups WHERE owner_telegram_id=$1 ORDER BY created_at DESC',[senderId])
     const rows=[]
-    for(const g of groups.rows){const sources=await pool.query('SELECT id,title FROM ex24_op_sources WHERE group_chat_id=$1 ORDER BY id',[g.chat_id]);for(const source of sources.rows) rows.push([{text:'Удалить · '+g.title+' · '+source.title+' · '+source.id}])}
+    for(const g of groups.rows){const sources=await pool.query('SELECT id,title FROM ex24_op_sources WHERE group_chat_id=$1 ORDER BY id',[g.chat_id]);for(const source of sources.rows) rows.push([{text:'🗑 Удалить: '+source.title+' · '+g.title+' · '+source.id}])}
     await telegram('sendMessage',{chat_id:message.chat.id,text:rows.length?'Выберите источник для удаления:':'Нет добавленных каналов.',reply_markup:{keyboard:[...rows,[{text:'⬅️ Главное меню'}]],resize_keyboard:true}})
     return
   }
-  if (isPrivate && text.startsWith('Удалить · ')) {
-    const id=text.split(' · ').at(-1)
-    if(/^\d+$/.test(id)){
-      const deleted=await pool.query('DELETE FROM ex24_op_sources s USING ex24_op_groups g WHERE s.group_chat_id=g.chat_id AND g.owner_telegram_id=$1 AND s.id=$2 RETURNING s.id',[senderId,id])
-      await telegram('sendMessage',{chat_id:message.chat.id,text:deleted.rowCount?'✅ Канал удалён из настроек ОП.':'Не удалось удалить канал: источник не найден или группа вам не принадлежит.',reply_markup:backKeyboard})
-    } else {
-      await telegram('sendMessage',{chat_id:message.chat.id,text:'Не удалось определить канал для удаления. Откройте список каналов и выберите его ещё раз.',reply_markup:backKeyboard})
-    }
-    return
-  }
-  if (isPrivate && text==='Проверить подписку') {
+    if (isPrivate && text==='Проверить подписку') {
     await telegram('sendMessage',{chat_id:message.chat.id,text:'Проверка выполняется в группе. Нажмите кнопку в той группе, где включена обязательная подписка.'})
     return
   }
@@ -1393,9 +1349,10 @@ API-ключ: действителен
         }catch(error){failed.push(source+' — '+String(error.message||'ошибка'))}
       }
       opSetupState.delete(senderId)
-      const rows=await pool.query('SELECT id,title,is_required FROM ex24_op_sources WHERE group_chat_id=$1 ORDER BY id',[state.groupId])
-      const buttons=rows.rows.flatMap(x=>[[{text:(x.is_required?'☑️ Обязателен: ':'⬜ Необязателен: ')+x.title+' · '+x.id}],[{text:'🗑 Удалить источник · '+x.title+' · '+x.id}]])
-      await telegram('sendMessage',{chat_id:message.chat.id,text:'Добавлено новых источников: '+added+'.\nТеперь выберите, на какие источники участники обязаны подписаться. Нажмите на канал, чтобы включить или отключить требование.'+(failed.length?'\n\nНе удалось добавить:\n'+failed.join('\n'):'') ,reply_markup:{keyboard:[...buttons,[{text:'⬅️ Главное меню'}]],resize_keyboard:true}})
+      if(added>0){try{await validateOpGroup(state.groupId);await pool.query('UPDATE ex24_op_groups SET enabled=TRUE,updated_at=now() WHERE chat_id=$1',[state.groupId])}catch(error){failed.push('Каналы добавлены, но ОП не включена: '+String(error.message||'проверьте права бота в группе и каналах'))}}
+      const rows=await pool.query('SELECT id,title FROM ex24_op_sources WHERE group_chat_id=$1 ORDER BY id',[state.groupId])
+      const buttons=rows.rows.map(x=>[{text:'🗑 Удалить: '+x.title+' · '+x.id}])
+      await telegram('sendMessage',{chat_id:message.chat.id,text:'Добавлено новых источников: '+added+'. Они сразу обязательные.'+(added>0?' Проверка ОП включена автоматически.':'')+(failed.length?'\n\nНе удалось добавить:\n'+failed.join('\n'):'') ,reply_markup:{keyboard:[...buttons,[{text:'⬅️ Главное меню'}]],resize_keyboard:true}})
       return
     }
   }
