@@ -1103,7 +1103,8 @@ async function handleUpdate(update) {
       }
     }
   }
-  if (!message.text) return
+  const hasBroadcastMedia=Boolean(message.photo||message.video||message.document||message.animation||message.audio||message.voice||message.video_note)
+  if (!message.text && !message.caption && !hasBroadcastMedia) return
   if (text === '/admin' || text.startsWith('/admin ' ) || text.startsWith('/admin@')) {
     console.log('ZENVEX_ADMIN_COMMAND_RECEIVED', JSON.stringify({
       owner: String(message.from?.id) === OWNER_ID,
