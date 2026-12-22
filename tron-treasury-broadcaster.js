@@ -233,6 +233,57 @@ export function estimateTronTransferFee({
   };
 }
 
+/**
+ * Read-only estimate for one representative 1-USDT TRC20 transfer from treasury.
+ * Builds an unsigned simulation only; never signs, buys resources, or broadcasts.
+ */
+export async function estimateTreasuryTransferCosts({
+  treasuryAddress = process.env.TREASURY_TRON_ADDRESS,
+  apiKey = process.env.TRONGRID_API_KEY,
+  feeLimitSun = process.env.EX24_TRON_FEE_LIMIT_SUN || '100000000',
+  fetchImpl = fetch
+} = {}) {
+  const status = await getTreasuryStatus({ treasuryAddress, apiKey, fetchImpl });
+  const params = await tronPost('/wallet/getchainparameters', {}, apiKey, fetchImpl);
+  const energyFeeSun = findChainParameter(params, 'getEnergyFee');
+  const bandwidthFeeSun = findChainParameter(params, 'getTransactionFee');
+  const amountAtomic = toAtomic('1');
+  const built = await tronPost('/wallet/triggersmartcontract', {
+    owner_address: decodeBase58(treasuryAddress),
+    contract_address: decodeBase58(USDT_CONTRACT),
+    function_selector: 'transfer(address,uint256)',
+    parameter: encodeTransferParameter(treasuryAddress, amountAtomic).slice(8),
+    fee_limit: Number(feeLimitSun),
+    call_value: 0,
+    visible: false
+  }, apiKey, fetchImpl);
+  if (built.result?.result !== true || !built.transaction) throw new Error('TRON_TRANSFER_ESTIMATE_REJECTED');
+  const unsigned = assertUnsignedTransfer(normalizeTronTransaction(built.transaction), {
+    fromAddress: treasuryAddress, toAddress: treasuryAddress, amountAtomic
+  });
+  const energyUsed = built.energy_used ?? built.energy_required;
+  if (!/^\d+$/.test(String(energyUsed ?? ''))) throw new Error('TRON_ENERGY_ESTIMATE_UNAVAILABLE');
+  const bandwidthBytes = Math.ceil(unsigned.raw_data_hex.length / 2) + 100;
+  const quote = estimateTronTransferFee({
+    energyUsed, energyAvailable: status.energyAvailable,
+    bandwidthBytes, bandwidthAvailable: status.bandwidthAvailable,
+    energyFeeSun, bandwidthFeeSun,
+    safetySun: process.env.EX24_TRON_FEE_SAFETY_SUN || '1000000'
+  });
+  return {
+    ...status,
+    sampleAmountUsdt: '1.000000',
+    energyUsed: String(energyUsed),
+    bandwidthBytes,
+    energyFeeSun: energyFeeSun.toString(),
+    bandwidthFeeSun: bandwidthFeeSun.toString(),
+    ...quote,
+    requiredTrx: (Number(quote.requiredTrxSun) / 1e6).toFixed(6),
+    energyBurnTrx: (Number(quote.energyCostSun) / 1e6).toFixed(6),
+    bandwidthBurnTrx: (Number(quote.bandwidthCostSun) / 1e6).toFixed(6)
+  };
+}
+
 async function mapWithConcurrency(items, concurrency, mapper) {
   const results = new Array(items.length);
   let next = 0;
