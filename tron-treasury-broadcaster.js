@@ -177,93 +177,23 @@ export async function preflightTreasurySigning({
     throw new Error('TRON_FEE_LIMIT_INVALID');
   }
   const amountAtomic = toAtomic('1');
-  const built = await tronPost('/wallet/triggersmartcontract', {
+  const simulation = await tronPost('/wallet/triggerconstantcontract', {
     owner_address: decodeBase58(treasuryAddress),
     contract_address: decodeBase58(USDT_CONTRACT),
     function_selector: 'transfer(address,uint256)',
     parameter: encodeTransferParameter(treasuryAddress, amountAtomic).slice(8),
-    fee_limit: Number(feeLimitSun),
     call_value: 0,
     visible: false
   }, apiKey, fetchImpl);
-  if (built.result?.result !== true || !built.transaction) throw new Error('TRON_PREFLIGHT_BUILD_REJECTED');
-  const unsigned = assertUnsignedTransfer(normalizeTronTransaction(built.transaction), {
-    fromAddress: treasuryAddress,
-    toAddress: treasuryAddress,
-    amountAtomic
-  });
-  const signed = await signTronTransaction(unsigned, treasuryAddress);
-  if (signed.txId !== unsigned.txID || !/^(?:[a-f0-9]{2})+$/i.test(signed.signedTransactionHex)) {
-    throw new Error('TRON_PREFLIGHT_SIGNATURE_INVALID');
+  if (simulation.result?.result !== true) {
+    const code = String(simulation.result?.code || 'SIMULATION_FAILED');
+    throw new Error('TRON_TRANSFER_SIMULATION_' + code);
   }
-  return { ready: true, treasuryAddress, txid: unsigned.txID, signed: true, broadcast: false };
-}
-
-function findChainParameter(payload, key) {
-  const item = Array.isArray(payload?.chainParameter)
-    ? payload.chainParameter.find((entry) => entry?.key === key)
-    : null;
-  if (!item || !/^\d+$/.test(String(item.value ?? ''))) throw new Error('TRON_NETWORK_FEE_PARAMETERS_UNAVAILABLE');
-  return BigInt(String(item.value));
-}
-
-export function estimateTronTransferFee({
-  energyUsed, energyAvailable, bandwidthBytes, bandwidthAvailable,
-  energyFeeSun, bandwidthFeeSun, safetySun = '1000000'
-}) {
-  const energy = BigInt(String(energyUsed));
-  const energyFree = BigInt(String(energyAvailable));
-  const bandwidth = BigInt(String(bandwidthBytes));
-  const bandwidthFree = BigInt(String(bandwidthAvailable));
-  const energyPrice = BigInt(String(energyFeeSun));
-  const bandwidthPrice = BigInt(String(bandwidthFeeSun));
-  const safety = BigInt(String(safetySun));
-  if (energy <= 0n || energyPrice <= 0n || bandwidthPrice <= 0n || safety < 0n) throw new Error('TRON_RESOURCE_ESTIMATE_INVALID');
-  const energyDeficit = energy > energyFree ? energy - energyFree : 0n;
-  const bandwidthDeficit = bandwidth > bandwidthFree ? bandwidth - bandwidthFree : 0n;
-  const energyCostSun = energyDeficit * energyPrice;
-  const bandwidthCostSun = bandwidthDeficit * bandwidthPrice;
-  return {
-    energyDeficit: energyDeficit.toString(),
-    bandwidthDeficit: bandwidthDeficit.toString(),
-    energyCostSun: energyCostSun.toString(),
-    bandwidthCostSun: bandwidthCostSun.toString(),
-    safetySun: safety.toString(),
-    requiredTrxSun: (energyCostSun + bandwidthCostSun + safety).toString()
-  };
-}
-
-/**
- * Read-only estimate for one representative 1-USDT TRC20 transfer from treasury.
- * Builds an unsigned simulation only; never signs, buys resources, or broadcasts.
- */
-export async function estimateTreasuryTransferCosts({
-  treasuryAddress = process.env.TREASURY_TRON_ADDRESS,
-  apiKey = process.env.TRONGRID_API_KEY,
-  feeLimitSun = process.env.EX24_TRON_FEE_LIMIT_SUN || '100000000',
-  fetchImpl = fetch
-} = {}) {
-  const status = await getTreasuryStatus({ treasuryAddress, apiKey, fetchImpl });
-  const params = await tronPost('/wallet/getchainparameters', {}, apiKey, fetchImpl);
-  const energyFeeSun = findChainParameter(params, 'getEnergyFee');
-  const bandwidthFeeSun = findChainParameter(params, 'getTransactionFee');
-  const amountAtomic = toAtomic('1');
-  const built = await tronPost('/wallet/triggersmartcontract', {
-    owner_address: decodeBase58(treasuryAddress),
-    contract_address: decodeBase58(USDT_CONTRACT),
-    function_selector: 'transfer(address,uint256)',
-    parameter: encodeTransferParameter(treasuryAddress, amountAtomic).slice(8),
-    fee_limit: Number(feeLimitSun),
-    call_value: 0,
-    visible: false
-  }, apiKey, fetchImpl);
-  if (built.result?.result !== true || !built.transaction) throw new Error('TRON_TRANSFER_ESTIMATE_REJECTED');
-  const unsigned = assertUnsignedTransfer(normalizeTronTransaction(built.transaction), {
-    fromAddress: treasuryAddress, toAddress: treasuryAddress, amountAtomic
-  });
-  const energyUsed = built.energy_used ?? built.energy_required;
-  if (!/^\d+$/.test(String(energyUsed ?? ''))) throw new Error('TRON_ENERGY_ESTIMATE_UNAVAILABLE');
-  const bandwidthBytes = Math.ceil(unsigned.raw_data_hex.length / 2) + 100;
+  const energyUsed = simulation.energy_used;
+  if (!/^\\d+$/.test(String(energyUsed ?? '')) || Number(energyUsed) <= 0) {
+    throw new Error('TRON_ENERGY_ESTIMATE_UNAVAILABLE');
+  }
+  const bandwidthBytes = 300;
   const quote = estimateTronTransferFee({
     energyUsed, energyAvailable: status.energyAvailable,
     bandwidthBytes, bandwidthAvailable: status.bandwidthAvailable,
