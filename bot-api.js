@@ -3175,9 +3175,15 @@ async function runAutoBroadcasts() {
     lockClient=await pool.connect()
     const lock=await lockClient.query('SELECT pg_try_advisory_lock($1) AS locked',[824202615])
     if(!lock.rows[0]?.locked) return
+    await pool.query(`UPDATE ex24_auto_broadcasts b SET is_active=FALSE,updated_at=now()
+      WHERE b.is_active=TRUE AND b.owner_telegram_id<>$1
+        AND NOT EXISTS (SELECT 1 FROM ex24_broadcast_passes p WHERE p.telegram_id=b.owner_telegram_id AND p.expires_at>now())`,[OWNER_ID])
     const due=await pool.query(`SELECT b.id,b.group_chat_id,b.source_chat_id,b.source_message_id,b.interval_minutes
       FROM ex24_auto_broadcasts b WHERE b.is_active=TRUE AND b.next_send_at<=now()
-      ORDER BY b.next_send_at,b.id LIMIT 30`)
+        AND (b.owner_telegram_id=$1 OR EXISTS (
+          SELECT 1 FROM ex24_broadcast_passes p WHERE p.telegram_id=b.owner_telegram_id AND p.expires_at>now()
+        ))
+      ORDER BY b.next_send_at,b.id LIMIT 30`,[OWNER_ID])
     for(const item of due.rows) {
       try {
         await telegram('copyMessage',{chat_id:item.group_chat_id,from_chat_id:item.source_chat_id,message_id:item.source_message_id})
