@@ -23,6 +23,7 @@ const BYBIT_RECV_WINDOW = '5000'
 let bybitP2PCache = { at: 0, value: null }
 let telegramBotUsernameCache = null
 const opSetupState = new Map()
+const broadcastSetupState = new Map()
 const opPromptThrottle = new Map()
 const opPromptMessages = new Map()
 const OWNER_ID = process.env.EX24_OWNER_TELEGRAM_ID || '8537353519'
@@ -385,6 +386,21 @@ CREATE TABLE IF NOT EXISTS ex24_op_sources (
 );
 ALTER TABLE ex24_op_sources ADD COLUMN IF NOT EXISTS is_required BOOLEAN NOT NULL DEFAULT TRUE;
 ALTER TABLE ex24_op_sources ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ;
+CREATE TABLE IF NOT EXISTS ex24_auto_broadcasts (
+  id BIGSERIAL PRIMARY KEY,
+  owner_telegram_id TEXT NOT NULL,
+  group_chat_id TEXT NOT NULL REFERENCES ex24_op_groups(chat_id) ON DELETE CASCADE,
+  source_chat_id TEXT NOT NULL,
+  source_message_id BIGINT NOT NULL,
+  interval_minutes INTEGER NOT NULL CHECK(interval_minutes IN (10,30,60)),
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  next_send_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_sent_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ex24_auto_broadcast_due_idx ON ex24_auto_broadcasts(is_active,next_send_at);
+
 CREATE TABLE IF NOT EXISTS ex24_op_group_stats (
   group_chat_id TEXT PRIMARY KEY REFERENCES ex24_op_groups(chat_id) ON DELETE CASCADE,
   checked_count BIGINT NOT NULL DEFAULT 0,
@@ -921,7 +937,7 @@ async function handleUpdate(update) {
     await telegram('sendMessage',{chat_id:message.chat.id,text:'Для управления обязательной подпиской необходимо подписаться на официальный канал @kapriz_p2p.'})
     return
   }
-  const menuKeyboard = { keyboard: [[{text:'👤 Профиль'},{text:'📊 Статистика'}],[{text:'🔒 Обязательная подписка'},{text:'👥 Мои группы'}],[{text:'❔ Помощь'}]], resize_keyboard:true, is_persistent:true }
+  const menuKeyboard = { keyboard: [[{text:'👤 Профиль'},{text:'📊 Статистика'}],[{text:'🔒 Обязательная подписка'},{text:'👥 Мои группы'}],[{text:'📣 Авторассылка'}],[{text:'❔ Помощь'}]], resize_keyboard:true, is_persistent:true }
   const backKeyboard = { keyboard: [[{text:'➕ Добавить канал'},{text:'➖ Удалить канал'}],[{text:'📋 Мои каналы'}],[{text:'📈 Статистика групп'}],[{text:'⬅️ Главное меню'}]], resize_keyboard:true, is_persistent:true }
   if (!isPrivate && pool && senderId && message.chat.id) {
     try {
@@ -1328,6 +1344,63 @@ API-ключ: действителен
     const global=senderId===OWNER_ID?await pool.query('SELECT COUNT(*)::int AS groups,COALESCE(SUM(checked_count),0)::bigint AS checked,COALESCE(SUM(passed_count),0)::bigint AS passed,COALESCE(SUM(deleted_count),0)::bigint AS deleted FROM ex24_op_group_stats'):null
     const globalText=global?'\n\nОБЩАЯ СТАТИСТИКА ZENVEX\nГрупп: '+global.rows[0].groups+'\nПроверок: '+global.rows[0].checked+'\nДопущено: '+global.rows[0].passed+'\nУдалено сообщений: '+global.rows[0].deleted:''
     await telegram('sendMessage',{chat_id:message.chat.id,text:'📊 МОЯ СТАТИСТИКА\n\nПроверок подписки: '+(u.checked_count||0)+'\nУспешных проверок: '+(u.passed_count||0)+'\nМоих групп: '+(g.groups||0)+'\nПроверок в группах: '+(g.checked||0)+'\nДопущено: '+(g.passed||0)+'\nУдалено сообщений: '+(g.deleted||0)+globalText,reply_markup:menuKeyboard})
+    return
+  }
+  if (isPrivate && text==='📣 Авторассылка') {
+    broadcastSetupState.delete(senderId)
+    await telegram('sendMessage',{chat_id:message.chat.id,text:'📣 АВТОРАССЫЛКА\n\nСоздайте отдельную публикацию для группы, где бот является администратором. Отправьте боту текст, фото с подписью или перешлите готовый пост — он будет копироваться без отметки «переслано».',reply_markup:{keyboard:[[{text:'➕ Создать рассылку'},{text:'📋 Мои рассылки'}],[{text:'⬅️ Главное меню'}]],resize_keyboard:true,is_persistent:true}})
+    return
+  }
+  if (isPrivate && text==='➕ Создать рассылку') {
+    const groups=await pool.query('SELECT chat_id,title FROM ex24_op_groups WHERE owner_telegram_id=$1 ORDER BY created_at DESC',[senderId])
+    if(!groups.rowCount){await telegram('sendMessage',{chat_id:message.chat.id,text:'Сначала добавьте бота администратором в группу и выдайте право удалять сообщения, чтобы она появилась в списке.',reply_markup:menuKeyboard});return}
+    broadcastSetupState.set(senderId,{mode:'choose_group'})
+    await telegram('sendMessage',{chat_id:message.chat.id,text:'Выберите группу, куда отправлять публикацию:',reply_markup:{keyboard:[...groups.rows.map(g=>[{text:'Рассылка · '+g.title+' · '+g.chat_id}]),[{text:'⬅️ Главное меню'}]],resize_keyboard:true}})
+    return
+  }
+  if (isPrivate && text.startsWith('Рассылка · ')) {
+    const groupId=text.split(' · ').at(-1)
+    const group=await pool.query('SELECT chat_id,title FROM ex24_op_groups WHERE owner_telegram_id=$1 AND chat_id=$2',[senderId,groupId])
+    if(!group.rowCount){await telegram('sendMessage',{chat_id:message.chat.id,text:'Группа не найдена.',reply_markup:menuKeyboard});return}
+    broadcastSetupState.set(senderId,{mode:'choose_interval',groupId:group.rows[0].chat_id,groupTitle:group.rows[0].title})
+    await telegram('sendMessage',{chat_id:message.chat.id,text:'Выберите период публикации:',reply_markup:{keyboard:[[{text:'⏱ 10 минут'},{text:'⏱ 30 минут'},{text:'⏱ 60 минут'}],[{text:'⬅️ Главное меню'}]],resize_keyboard:true}})
+    return
+  }
+  if (isPrivate && ['⏱ 10 минут','⏱ 30 минут','⏱ 60 минут'].includes(text) && broadcastSetupState.get(senderId)?.mode==='choose_interval') {
+    const state=broadcastSetupState.get(senderId)
+    state.intervalMinutes=Number(text.match(/\d+/)?.[0])
+    state.mode='await_post'
+    broadcastSetupState.set(senderId,state)
+    await telegram('sendMessage',{chat_id:message.chat.id,text:'Теперь отправьте одним сообщением текст, фото с подписью или перешлите пост. После получения бот запустит рассылку в группе «'+state.groupTitle+'» каждые '+state.intervalMinutes+' минут.',reply_markup:{keyboard:[[{text:'⬅️ Главное меню'}]],resize_keyboard:true}})
+    return
+  }
+  if (isPrivate && broadcastSetupState.get(senderId)?.mode==='await_post' && (message.text || message.photo || message.video || message.document || message.animation || message.audio || message.voice || message.video_note)) {
+    const state=broadcastSetupState.get(senderId)
+    const created=await pool.query('INSERT INTO ex24_auto_broadcasts(owner_telegram_id,group_chat_id,source_chat_id,source_message_id,interval_minutes,next_send_at) VALUES($1,$2,$3,$4,$5,now()+($5::text||\' minutes\')::interval) RETURNING id',[senderId,state.groupId,String(message.chat.id),message.message_id,state.intervalMinutes])
+    broadcastSetupState.delete(senderId)
+    await telegram('sendMessage',{chat_id:message.chat.id,text:'✅ Рассылка №'+created.rows[0].id+' создана. Первая публикация будет через '+state.intervalMinutes+' минут. Пост будет отправляться отдельным сообщением.',reply_markup:{keyboard:[[{text:'📋 Мои рассылки'},{text:'📣 Авторассылка'}],[{text:'⬅️ Главное меню'}]],resize_keyboard:true}})
+    return
+  }
+  if (isPrivate && text==='📋 Мои рассылки') {
+    const rows=await pool.query('SELECT b.id,b.interval_minutes,b.is_active,b.next_send_at,g.title FROM ex24_auto_broadcasts b JOIN ex24_op_groups g ON g.chat_id=b.group_chat_id WHERE b.owner_telegram_id=$1 ORDER BY b.created_at DESC',[senderId])
+    const buttons=[]
+    for(const b of rows.rows){
+      buttons.push([{text:(b.is_active?'⏸ Остановить рассылку · ':'▶️ Запустить рассылку · ')+b.id},{text:'🗑 Удалить рассылку · '+b.id}])
+    }
+    const summary=rows.rows.map(b=>'№'+b.id+' · '+b.title+' · '+b.interval_minutes+' мин · '+(b.is_active?'активна':'остановлена')+(b.is_active?' · следующая: '+new Date(b.next_send_at).toLocaleString('ru-RU'):'')).join('\n')
+    await telegram('sendMessage',{chat_id:message.chat.id,text:'📋 МОИ РАССЫЛКИ\n\n'+(summary||'Рассылок пока нет.')+'\n\nВыберите действие ниже:',reply_markup:{keyboard:[...buttons,[{text:'➕ Создать рассылку'},{text:'📣 Авторассылка'}],[{text:'⬅️ Главное меню'}]],resize_keyboard:true}})
+    return
+  }
+  if (isPrivate && /^(⏸ Остановить рассылку|▶️ Запустить рассылку|🗑 Удалить рассылку) · \d+$/.test(text)) {
+    const id=text.split(' · ').at(-1)
+    if(text.startsWith('🗑')){
+      const result=await pool.query('DELETE FROM ex24_auto_broadcasts WHERE id=$1 AND owner_telegram_id=$2 RETURNING id',[id,senderId])
+      await telegram('sendMessage',{chat_id:message.chat.id,text:result.rowCount?'🗑 Рассылка удалена.':'Рассылка не найдена.',reply_markup:menuKeyboard})
+    }else{
+      const active=text.startsWith('▶️')
+      const result=await pool.query('UPDATE ex24_auto_broadcasts SET is_active=$1,next_send_at=CASE WHEN $1 THEN now()+make_interval(mins=>interval_minutes) ELSE next_send_at END,updated_at=now() WHERE id=$2 AND owner_telegram_id=$3 RETURNING id',[active,id,senderId])
+      await telegram('sendMessage',{chat_id:message.chat.id,text:result.rowCount?(active?'▶️ Рассылка снова запущена.':'⏸ Рассылка остановлена.'):'Рассылка не найдена.',reply_markup:menuKeyboard})
+    }
     return
   }
   if (isPrivate && ['➕ Добавить канал','➕ Добавить каналы'].includes(text)) {
@@ -3003,6 +3076,33 @@ function startTronAutoScanner() {
   setInterval(()=>{void runTronAutoScan()},60000).unref?.()
   setTimeout(()=>{void runTronAutoScan()},5000).unref?.()
 }
+
+let autoBroadcastRunnerBusy=false
+async function runAutoBroadcasts() {
+  if(!pool||autoBroadcastRunnerBusy) return
+  autoBroadcastRunnerBusy=true
+  try {
+    const due=await pool.query(`SELECT b.id,b.group_chat_id,b.source_chat_id,b.source_message_id,b.interval_minutes
+      FROM ex24_auto_broadcasts b WHERE b.is_active=TRUE AND b.next_send_at<=now()
+      ORDER BY b.next_send_at,b.id LIMIT 30`)
+    for(const item of due.rows) {
+      try {
+        await telegram('copyMessage',{chat_id:item.group_chat_id,from_chat_id:item.source_chat_id,message_id:item.source_message_id})
+        await pool.query('UPDATE ex24_auto_broadcasts SET last_sent_at=now(),next_send_at=now()+make_interval(mins=>interval_minutes),updated_at=now() WHERE id=$1',[item.id])
+        console.log('AUTO_BROADCAST_SENT',JSON.stringify({id:item.id,groupId:item.group_chat_id}))
+      } catch(error) {
+        console.error('AUTO_BROADCAST_FAILED',JSON.stringify({id:item.id,groupId:item.group_chat_id,error:error.message}))
+        if(/chat not found|bot was kicked|not enough rights|forbidden/i.test(error.message||'')) {
+          await pool.query('UPDATE ex24_auto_broadcasts SET is_active=FALSE,updated_at=now() WHERE id=$1',[item.id])
+        } else {
+          await pool.query('UPDATE ex24_auto_broadcasts SET next_send_at=now()+interval \'2 minutes\',updated_at=now() WHERE id=$1',[item.id])
+        }
+      }
+    }
+  } catch(error) { console.error('AUTO_BROADCAST_RUNNER_FAILED',error.message) }
+  finally { autoBroadcastRunnerBusy=false }
+}
+setInterval(()=>{void runAutoBroadcasts()},15000).unref?.()
 
 async function expireOpSources() {
   if(!pool) return
