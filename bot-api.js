@@ -1081,7 +1081,9 @@ async function handleUpdate(update) {
             const links=missing.filter(source=>source.invite_url).map(source=>[{text:'📢 Подписаться: '+String(source.title||'канал').slice(0,40),url:source.invite_url}])
             if(links.length) {
               try {
-                const sent=await telegram('sendMessage',{chat_id:message.chat.id,text:'🔒 Чтобы писать в этой группе, подпишитесь на каналы ниже:',reply_markup:{inline_keyboard:links}})
+                const mentionLabel=message.from.username?'@'+message.from.username:String(message.from.first_name||'Участник').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+                const mention='<a href="tg://user?id='+String(message.from.id)+'">'+mentionLabel+'</a>'
+                const sent=await telegram('sendMessage',{chat_id:message.chat.id,text:'🔒 '+mention+', чтобы писать в этой группе, подпишитесь на каналы ниже:',parse_mode:'HTML',reply_markup:{inline_keyboard:links}})
                 const promptKey=String(message.chat.id)+':'+String(message.from.id)
                 const ids=opPromptMessages.get(promptKey)||[]
                 ids.push(sent.message_id)
