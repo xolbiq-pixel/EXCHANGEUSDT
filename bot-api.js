@@ -802,6 +802,26 @@ async function authenticate(req) {
   return { ...user, ...saved, id: saved.telegram_id, databaseReady: true }
 }
 async function handleUpdate(update) {
+  if (update.chat_member) {
+    const change=update.chat_member
+    const sourceChatId=String(change.chat?.id||'')
+    const userId=change.new_chat_member?.user?.id
+    const status=change.new_chat_member?.status
+    if(sourceChatId && userId && !change.new_chat_member?.user?.is_bot && ['member','administrator','creator'].includes(status)) {
+      try {
+        const groups=await pool.query(`SELECT DISTINCT g.chat_id,g.title
+          FROM ex24_op_groups g JOIN ex24_op_sources s ON s.group_chat_id=g.chat_id
+          WHERE s.source_chat_id=$1 AND s.is_required=TRUE AND g.enabled=TRUE`,[sourceChatId])
+        for(const group of groups.rows) {
+          const result=await checkOpGroupSubscription(group.chat_id,userId)
+          if(result.subscribed) {
+            await telegram('sendMessage',{chat_id:group.chat_id,text:'✅ Подписка подтверждена! Теперь вы можете писать в этой группе.'})
+          }
+        }
+      } catch(error) { console.error('OP_AUTO_SUBSCRIPTION_CONFIRM_FAILED',JSON.stringify({sourceChatId,userId,message:error.message})) }
+    }
+    return
+  }
   if (update.my_chat_member) {
     const change=update.my_chat_member, chat=change.chat, status=change.new_chat_member?.status
     if(chat && ['group','supergroup'].includes(chat.type)) {
@@ -959,7 +979,6 @@ async function handleUpdate(update) {
           passed_count=ex24_op_user_stats.passed_count+$2,updated_at=now()`,[senderId,subscribed?1:0])
         if (!subscribed) {
           const links=sources.filter(source=>source.invite_url).map(source=>[{text:'📢 Подписаться: '+String(source.title||'канал').slice(0,40),url:source.invite_url}])
-          links.push([{text:'🔄 Проверить подписку',callback_data:'zvx_op_check:'+String(message.chat.id)}])
           let promptSent=false
           try {
             await telegram('sendMessage',{chat_id:message.chat.id,text:'🔒 Чтобы писать в этой группе, подпишитесь на все обязательные каналы:',reply_markup:{inline_keyboard:links}})
@@ -3054,7 +3073,7 @@ async function poll() {
   if (!(await acquirePollingLock())) return
   while (!stopping) {
     try {
-      const updates = await telegram('getUpdates', { offset, timeout: 25, allowed_updates: ['message','callback_query','my_chat_member'] })
+      const updates = await telegram('getUpdates', { offset, timeout: 25, allowed_updates: ['message','callback_query','my_chat_member','chat_member'] })
       for (const update of updates) {
         offset = update.update_id + 1
         try { await handleUpdate(update) } catch (error) {
