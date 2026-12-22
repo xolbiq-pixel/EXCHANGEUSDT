@@ -850,7 +850,7 @@ async function sendBroadcastPlans(chatId,telegramId) {
   const active=await pool.query('SELECT MAX(expires_at) AS expires_at FROM ex24_broadcast_passes WHERE telegram_id=$1',[String(telegramId)])
   const expiry=active.rows[0]?.expires_at
   const valid=expiry && new Date(expiry)>new Date()
-  await telegram('sendMessage',{chat_id:chatId,text:'📣 АВТОРАССЫЛКА · ДОСТУП ПО ПОДПИСКЕ\\n\\n'+(valid?'Доступ активен до: '+new Date(expiry).toLocaleString('ru-RU')+'\\nМожно продлить подписку заранее.':'Для использования функции приобретите доступ за Telegram Stars.')+'\\n\\nВыберите срок доступа:',reply_markup:{inline_keyboard:[
+  await telegram('sendMessage',{chat_id:chatId,text:'📣 АВТОРАССЫЛКА · ДОСТУП ПО ПОДПИСКЕ\n\n'+(valid?'Доступ активен до: '+new Date(expiry).toLocaleString('ru-RU')+'\nМожно продлить подписку заранее.':'Для использования функции приобретите доступ за Telegram Stars.')+'\n\nВыберите срок доступа:',reply_markup:{inline_keyboard:[
     [{text:'7 дней · 30 ⭐',callback_data:'zvx_broadcast_buy:7'}],
     [{text:'14 дней · 50 ⭐',callback_data:'zvx_broadcast_buy:14'}],
     [{text:'31 день · 90 ⭐',callback_data:'zvx_broadcast_buy:31'}]
