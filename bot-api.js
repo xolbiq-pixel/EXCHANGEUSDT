@@ -3393,7 +3393,7 @@ async function poll() {
         await sleep(5000)
         continue
       }
-      const retryAfter = message.match(/retry after\\s+(\\d+)/i)
+      const retryAfter = message.match(/retry after\s+(\d+)/i)
       const delay = retryAfter
         ? Math.min(60000, Number(retryAfter[1]) * 1000 + 250)
         : Math.min(30000, 1000 * (2 ** Math.min(consecutiveFailures++, 5)))
