@@ -733,6 +733,42 @@ async function authenticate(req) {
   return { ...user, ...saved, id: saved.telegram_id, databaseReady: true }
 }
 async function handleUpdate(update) {
+  const callback = update.callback_query
+  if (callback) {
+    const data = String(callback.data || '')
+    const chatId = callback.message?.chat?.id
+    const messageId = callback.message?.message_id
+    if (!chatId || !messageId) { await telegram('answerCallbackQuery',{callback_query_id:callback.id}); return }
+    const collapsed = { inline_keyboard: [[{text:'🚀 Открыть ZENVEX',web_app:{url:APP_URL}}],[{text:'🔒 Обязательная подписка',callback_data:'zvx_sub_open'}]] }
+    if (data === 'zvx_sub_open') {
+      await telegram('editMessageReplyMarkup',{chat_id:chatId,message_id:messageId,reply_markup:{inline_keyboard:[
+        [{text:'🚀 Открыть ZENVEX',web_app:{url:APP_URL}}],
+        [{text:'🔒 Обязательная подписка',callback_data:'zvx_sub_close'}],
+        [{text:'📢 Подписаться на @kapriz_p2p',url:'https://t.me/kapriz_p2p'}],
+        [{text:'✅ Проверить подписку',callback_data:'zvx_sub_check'}]
+      ]}})
+      await telegram('answerCallbackQuery',{callback_query_id:callback.id,text:'Список обязательных подписок открыт'})
+      return
+    }
+    if (data === 'zvx_sub_close') {
+      await telegram('editMessageReplyMarkup',{chat_id:chatId,message_id:messageId,reply_markup:collapsed})
+      await telegram('answerCallbackQuery',{callback_query_id:callback.id,text:'Панель скрыта'})
+      return
+    }
+    if (data === 'zvx_sub_check') {
+      try {
+        const member = await telegram('getChatMember',{chat_id:'@kapriz_p2p',user_id:callback.from.id})
+        const subscribed = ['creator','administrator','member'].includes(member.status) || (member.status==='restricted' && member.is_member)
+        await telegram('answerCallbackQuery',{callback_query_id:callback.id,text:subscribed?'✅ Подписка подтверждена':'❌ Вы ещё не подписаны на @kapriz_p2p',show_alert:true})
+      } catch(error) {
+        console.warn('ZENVEX_GLOBAL_SUBSCRIPTION_CHECK_FAILED',error.message)
+        await telegram('answerCallbackQuery',{callback_query_id:callback.id,text:'Не удалось проверить подписку. Проверьте, что бот добавлен администратором канала.',show_alert:true})
+      }
+      return
+    }
+    await telegram('answerCallbackQuery',{callback_query_id:callback.id})
+    return
+  }
   const message = update.message
   if (!message?.chat?.id) return
   const chatType = message.chat.type || 'private'
@@ -1235,7 +1271,7 @@ API-ключ: действителен
     await telegram('sendMessage', {
       chat_id: message.chat.id,
       text: '🔷 ZVX P2P — биржа цифровых активов\n\nДобро пожаловать на ZVX P2P!\n\nZVX P2P — полноценная мини-биржа цифровых активов с собственным P2P-маркетплейсом. Покупайте и продавайте USDT за RUB, создавайте объявления, управляйте сделками и ордерами, взаимодействуйте с другими участниками и используйте инструменты платформы в одном удобном приложении.\n\nПочему выбирают нас:\n\n🔹 Анонимность и конфиденциальность\n🔹 Без обязательного KYC\n🔹 Полноценная P2P-платформа\n🔹 Удобный интерфейс и быстрый доступ к сделкам\n🔹 Рейтинг и отзывы участников\n🔹 Система ордеров и сопровождение сделок\n\n🤝 Всё необходимое для P2P-обмена — в одном месте\n\n📝 Зарегистрируйтесь на платформе, чтобы получить доступ ко всем возможностям ZVX P2P',
-      reply_markup: { keyboard: [[{text:'👤 Профиль'},{text:'📊 Статистика'}],[{text:'🔒 Обязательная подписка'},{text:'👥 Мои группы'}],[{text:'❔ Помощь'}]], resize_keyboard:true, is_persistent:true }
+      reply_markup: { inline_keyboard: [[{text:'🚀 Открыть ZENVEX',web_app:{url:APP_URL}}],[{text:'🔒 Обязательная подписка',callback_data:'zvx_sub_open'}]] }
     })
     return
   }
@@ -2850,7 +2886,7 @@ async function poll() {
   if (!(await acquirePollingLock())) return
   while (!stopping) {
     try {
-      const updates = await telegram('getUpdates', { offset, timeout: 25, allowed_updates: ['message'] })
+      const updates = await telegram('getUpdates', { offset, timeout: 25, allowed_updates: ['message','callback_query'] })
       for (const update of updates) {
         offset = update.update_id + 1
         try { await handleUpdate(update) } catch (error) {
