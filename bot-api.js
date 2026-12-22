@@ -3081,7 +3081,11 @@ let autoBroadcastRunnerBusy=false
 async function runAutoBroadcasts() {
   if(!pool||autoBroadcastRunnerBusy) return
   autoBroadcastRunnerBusy=true
+  let lockClient=null
   try {
+    lockClient=await pool.connect()
+    const lock=await lockClient.query('SELECT pg_try_advisory_lock($1) AS locked',[824202615])
+    if(!lock.rows[0]?.locked) return
     const due=await pool.query(`SELECT b.id,b.group_chat_id,b.source_chat_id,b.source_message_id,b.interval_minutes
       FROM ex24_auto_broadcasts b WHERE b.is_active=TRUE AND b.next_send_at<=now()
       ORDER BY b.next_send_at,b.id LIMIT 30`)
@@ -3100,7 +3104,13 @@ async function runAutoBroadcasts() {
       }
     }
   } catch(error) { console.error('AUTO_BROADCAST_RUNNER_FAILED',error.message) }
-  finally { autoBroadcastRunnerBusy=false }
+  finally {
+    if(lockClient) {
+      try { await lockClient.query('SELECT pg_advisory_unlock($1)',[824202615]) } catch {}
+      lockClient.release()
+    }
+    autoBroadcastRunnerBusy=false
+  }
 }
 setInterval(()=>{void runAutoBroadcasts()},15000).unref?.()
 
