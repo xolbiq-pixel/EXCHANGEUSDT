@@ -1371,7 +1371,7 @@ API-ключ: действителен
       for(let entry of entries){
         entry=entry.trim()
         let durationDays=null
-        const durationMatch=entry.match(/\\s+(\\d{1,4})d$/i)
+        const durationMatch=entry.match(/\s+(\d{1,4})d$/i)
         if(durationMatch) {
           durationDays=Number(durationMatch[1])
           entry=entry.slice(0,durationMatch.index).trim()
