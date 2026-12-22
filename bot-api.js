@@ -733,6 +733,50 @@ async function hasZenvexSubscription(telegramId, forceRefresh=false) {
 async function sendZenvexSubscriptionPrompt(chatId) {
   await telegram('sendMessage',{chat_id:chatId,text:'🔒 Для доступа к ZVX P2P подпишитесь на наш официальный канал @kapriz_p2p. После подписки нажмите «Проверить подписку» — мы откроем доступ ко всем функциям платформы.',reply_markup:{inline_keyboard:[[{text:'📢 Подписаться на @kapriz_p2p',url:'https://t.me/kapriz_p2p'}],[{text:'✅ Проверить подписку',callback_data:'zvx_sub_check'}]]}})
 }
+async function registerOpGroup(chat, addedById) {
+  if (!pool || !chat?.id) return {ok:false,reason:'DATABASE_UNAVAILABLE'}
+  const me=await telegram('getMe')
+  const botMember=await telegram('getChatMember',{chat_id:chat.id,user_id:me.id})
+  if (!['creator','administrator'].includes(botMember.status) || botMember.can_delete_messages!==true) return {ok:false,reason:'BOT_NEEDS_DELETE_PERMISSION'}
+  let ownerId=String(addedById||'')
+  try {
+    const admins=await telegram('getChatAdministrators',{chat_id:chat.id})
+    const creator=admins.find(x=>x.status==='creator')
+    if(creator?.user?.id) ownerId=String(creator.user.id)
+  } catch(error) { console.warn('OP_GROUP_OWNER_LOOKUP_FAILED',String(chat.id),error.message) }
+  if(!ownerId) return {ok:false,reason:'GROUP_OWNER_NOT_FOUND'}
+  await pool.query(`INSERT INTO ex24_op_groups(chat_id,title,owner_telegram_id) VALUES($1,$2,$3)
+    ON CONFLICT(chat_id) DO UPDATE SET title=EXCLUDED.title,updated_at=now()`,
+    [String(chat.id),String(chat.title||'Группа'),ownerId])
+  return {ok:true,ownerId}
+}
+async function checkOpGroupSubscription(groupId,userId) {
+  const sources=await pool.query('SELECT source_chat_id,title,invite_url FROM ex24_op_sources WHERE group_chat_id=$1 ORDER BY id',[String(groupId)])
+  if(!sources.rowCount) return {subscribed:false,sources:[],reason:'NO_SOURCES'}
+  for(const source of sources.rows) {
+    try {
+      const member=await telegram('getChatMember',{chat_id:source.source_chat_id,user_id:Number(userId)})
+      const isMember=['creator','administrator','member'].includes(member.status)||(member.status==='restricted'&&member.is_member===true)
+      if(!isMember) return {subscribed:false,sources:sources.rows,reason:'NOT_SUBSCRIBED'}
+    } catch(error) {
+      console.warn('OP_SOURCE_MEMBERSHIP_CHECK_FAILED',JSON.stringify({groupId:String(groupId),sourceId:source.source_chat_id,message:error.message}))
+      return {subscribed:false,sources:sources.rows,reason:'CHECK_FAILED'}
+    }
+  }
+  return {subscribed:true,sources:sources.rows}
+}
+async function validateOpGroup(groupId) {
+  const me=await telegram('getMe')
+  const bot=await telegram('getChatMember',{chat_id:String(groupId),user_id:me.id})
+  if(!['creator','administrator'].includes(bot.status)||bot.can_delete_messages!==true) throw new Error('BOT_NEEDS_DELETE_PERMISSION')
+  const sources=await pool.query('SELECT source_chat_id,title FROM ex24_op_sources WHERE group_chat_id=$1',[String(groupId)])
+  if(!sources.rowCount) throw new Error('OP_SOURCE_REQUIRED')
+  for(const source of sources.rows) {
+    const member=await telegram('getChatMember',{chat_id:source.source_chat_id,user_id:me.id})
+    if(!['creator','administrator'].includes(member.status)) throw new Error('BOT_NOT_ADMIN_IN_SOURCE:'+source.title)
+  }
+  return true
+}
 async function authenticate(req) {
   const initData = req.headers['x-telegram-init-data']
   const user = validateTelegramInitData(initData)
@@ -756,12 +800,45 @@ async function authenticate(req) {
   return { ...user, ...saved, id: saved.telegram_id, databaseReady: true }
 }
 async function handleUpdate(update) {
+  if (update.my_chat_member) {
+    const change=update.my_chat_member, chat=change.chat, status=change.new_chat_member?.status
+    if(chat && ['group','supergroup'].includes(chat.type) && ['administrator','creator'].includes(status)) {
+      try {
+        const registered=await registerOpGroup(chat,change.from?.id)
+        if(registered.ok) {
+          await telegram('sendMessage',{chat_id:chat.id,text:'✅ Группа подключена к ZVX P2P. Владелец группы может открыть личный чат с ботом и настроить обязательные каналы в разделе «🔒 Обязательная подписка (ОП)». Бот проверил право удалять сообщения.'})
+          if(change.from?.id) await telegram('sendMessage',{chat_id:change.from.id,text:'✅ Группа «'+String(chat.title||'Группа')+'» подключена. Теперь откройте «🔒 Обязательная подписка (ОП)», добавьте каналы и включите проверку.'})
+        } else {
+          await telegram('sendMessage',{chat_id:chat.id,text:'⚠️ Чтобы подключить ОП, выдайте боту права администратора с разрешением удалять сообщения.'})
+        }
+      } catch(error) { console.error('OP_GROUP_JOIN_REGISTRATION_FAILED',String(chat.id),error.message) }
+    }
+    return
+  }
   const callback = update.callback_query
   if (callback) {
     const data = String(callback.data || '')
     const chatId = callback.message?.chat?.id
     const messageId = callback.message?.message_id
     if (!chatId || !messageId) { await telegram('answerCallbackQuery',{callback_query_id:callback.id}); return }
+    if (data.startsWith('zvx_op_check:')) {
+      const groupId=data.slice('zvx_op_check:'.length)
+      if(String(chatId)!==groupId || !pool) { await telegram('answerCallbackQuery',{callback_query_id:callback.id,text:'Не удалось определить группу.',show_alert:true}); return }
+      const result=await checkOpGroupSubscription(groupId,callback.from.id)
+      await pool.query(`INSERT INTO ex24_op_group_stats(group_chat_id,checked_count,passed_count,deleted_count)
+        VALUES($1,1,$2,0) ON CONFLICT(group_chat_id) DO UPDATE SET checked_count=ex24_op_group_stats.checked_count+1,
+        passed_count=ex24_op_group_stats.passed_count+$2,updated_at=now()`,[groupId,result.subscribed?1:0])
+      await pool.query(`INSERT INTO ex24_op_user_stats(telegram_id,checked_count,passed_count) VALUES($1,1,$2)
+        ON CONFLICT(telegram_id) DO UPDATE SET checked_count=ex24_op_user_stats.checked_count+1,
+        passed_count=ex24_op_user_stats.passed_count+$2,updated_at=now()`,[String(callback.from.id),result.subscribed?1:0])
+      if(result.subscribed) {
+        await telegram('answerCallbackQuery',{callback_query_id:callback.id,text:'Подписка подтверждена. Теперь можно писать в группе.'})
+        await telegram('sendMessage',{chat_id:groupId,text:'✅ Подписка подтверждена. Теперь вы можете писать в группе.'})
+      } else {
+        await telegram('answerCallbackQuery',{callback_query_id:callback.id,text:result.reason==='CHECK_FAILED'?'Не удалось проверить один из каналов. Попробуйте позже.':'Подписка не найдена. Подпишитесь на все каналы.',show_alert:true})
+      }
+      return
+    }
     if (callback.message?.chat?.type==='private' && data!=='zvx_sub_check' && !(await hasZenvexSubscription(callback.from.id,true))) {
       await telegram('answerCallbackQuery',{callback_query_id:callback.id,text:'Для доступа необходимо подписаться на @kapriz_p2p.',show_alert:true})
       await sendZenvexSubscriptionPrompt(chatId)
@@ -821,9 +898,8 @@ async function handleUpdate(update) {
     try {
       const admin = await telegram('getChatMember',{chat_id:message.chat.id,user_id:message.from.id})
       if (['creator','administrator'].includes(admin.status)) {
-        await pool.query(`INSERT INTO ex24_op_groups(chat_id,title,owner_telegram_id) VALUES($1,$2,$3)
-          ON CONFLICT(chat_id) DO UPDATE SET title=EXCLUDED.title,updated_at=now()`,
-          [String(message.chat.id),String(message.chat.title||'Группа'),senderId])
+        const registered=await registerOpGroup(message.chat,senderId)
+        if(!registered.ok) console.warn('OP_GROUP_DISCOVERY_FAILED',String(message.chat.id),registered.reason)
       }
     } catch(error) { console.warn('OP_GROUP_DISCOVERY_FAILED',String(message.chat.id),error.message) }
     if (text==='Проверить подписку') {
@@ -846,15 +922,16 @@ async function handleUpdate(update) {
     }
     const group = await pool.query('SELECT enabled FROM ex24_op_groups WHERE chat_id=$1',[String(message.chat.id)])
     if (group.rows[0]?.enabled && message.from && !message.from.is_bot) {
-      const sources = await pool.query('SELECT source_chat_id,title,invite_url FROM ex24_op_sources WHERE group_chat_id=$1 ORDER BY id',[String(message.chat.id)])
-      if (sources.rowCount) {
-        let subscribed = true
-        for (const source of sources.rows) {
-          try {
-            const member = await telegram('getChatMember',{chat_id:source.source_chat_id,user_id:message.from.id})
-            if (!['creator','administrator','member'].includes(member.status) && !(member.status==='restricted' && member.is_member)) subscribed = false
-          } catch { subscribed = false }
-        }
+      let senderIsAdmin=false
+      try {
+        const senderMember=await telegram('getChatMember',{chat_id:message.chat.id,user_id:message.from.id})
+        senderIsAdmin=['creator','administrator'].includes(senderMember.status)
+      } catch(error) { console.warn('OP_GROUP_SENDER_ROLE_CHECK_FAILED',error.message) }
+      if(senderIsAdmin) return
+      const membership=await checkOpGroupSubscription(message.chat.id,message.from.id)
+      const sources=membership.sources
+      if (sources.length) {
+        const subscribed=membership.subscribed
         await pool.query(`INSERT INTO ex24_op_group_stats(group_chat_id,checked_count,passed_count,deleted_count)
           VALUES($1,1,$2,0) ON CONFLICT(group_chat_id) DO UPDATE SET checked_count=ex24_op_group_stats.checked_count+1,
           passed_count=ex24_op_group_stats.passed_count+$2,updated_at=now()`,[String(message.chat.id),subscribed?1:0])
@@ -863,8 +940,9 @@ async function handleUpdate(update) {
           passed_count=ex24_op_user_stats.passed_count+$2,updated_at=now()`,[senderId,subscribed?1:0])
         if (!subscribed) {
           try { await telegram('deleteMessage',{chat_id:message.chat.id,message_id:message.message_id}) } catch(error) { console.warn('OP_DELETE_MESSAGE_FAILED',error.message) }
-          const links=sources.map(s=>(s.title||s.source_chat_id)+ (s.invite_url?' — '+s.invite_url:'')).join('\n')
-          await telegram('sendMessage',{chat_id:message.chat.id,text:'Чтобы писать в этой группе, подпишитесь на обязательные каналы:\n'+links+'\nПосле подписки нажмите «Проверить подписку».',reply_markup:{keyboard:[[{text:'Проверить подписку'}]],resize_keyboard:true,one_time_keyboard:true}})
+          const joinRows=sources.map(source=>[{text:'📢 '+String(source.title||'Подписаться').slice(0,45),url:source.invite_url||'https://t.me/'+String(source.source_chat_id).replace(/^-/,'')}])
+          joinRows.push([{text:'✅ Проверить подписку',callback_data:'zvx_op_check:'+String(message.chat.id)}])
+          await telegram('sendMessage',{chat_id:message.chat.id,text:'🔒 Чтобы отправлять сообщения в этой группе, подпишитесь на все обязательные каналы, затем нажмите проверку.',reply_markup:{inline_keyboard:joinRows}})
           await pool.query('UPDATE ex24_op_group_stats SET deleted_count=deleted_count+1,updated_at=now() WHERE group_chat_id=$1',[String(message.chat.id)])
         }
       }
@@ -1288,7 +1366,7 @@ API-ключ: действителен
     return
   }
   if (isPrivate && text==='📈 Статистика групп') {
-    const result=await pool.query('SELECT g.title,s.checked_count,s.passed_count,s.deleted_count FROM ex24_op_groups g LEFT JOIN ex24_op_group_stats s USING(chat_id) WHERE g.owner_telegram_id=$1 ORDER BY g.created_at DESC',[senderId])
+    const result=await pool.query('SELECT g.title,s.checked_count,s.passed_count,s.deleted_count FROM ex24_op_groups g LEFT JOIN ex24_op_group_stats s USING(group_chat_id) WHERE g.owner_telegram_id=$1 ORDER BY g.created_at DESC',[senderId])
     await telegram('sendMessage',{chat_id:message.chat.id,text:'📈 СТАТИСТИКА ГРУПП\n\n'+(result.rows.map(g=>g.title+'\nПроверок: '+(g.checked_count||0)+' · допущено: '+(g.passed_count||0)+' · удалено: '+(g.deleted_count||0)).join('\n\n')||'Нет данных.'),reply_markup:backKeyboard})
     return
   }
@@ -2928,7 +3006,7 @@ async function poll() {
   if (!(await acquirePollingLock())) return
   while (!stopping) {
     try {
-      const updates = await telegram('getUpdates', { offset, timeout: 25, allowed_updates: ['message','callback_query'] })
+      const updates = await telegram('getUpdates', { offset, timeout: 25, allowed_updates: ['message','callback_query','my_chat_member'] })
       for (const update of updates) {
         offset = update.update_id + 1
         try { await handleUpdate(update) } catch (error) {
