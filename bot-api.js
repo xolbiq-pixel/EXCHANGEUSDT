@@ -802,14 +802,22 @@ async function authenticate(req) {
 async function handleUpdate(update) {
   if (update.my_chat_member) {
     const change=update.my_chat_member, chat=change.chat, status=change.new_chat_member?.status
-    if(chat && ['group','supergroup'].includes(chat.type) && ['administrator','creator'].includes(status)) {
+    if(chat && ['group','supergroup'].includes(chat.type)) {
       try {
-        const registered=await registerOpGroup(chat,change.from?.id)
-        if(registered.ok) {
-          await telegram('sendMessage',{chat_id:chat.id,text:'✅ Группа подключена к ZVX P2P. Владелец группы может открыть личный чат с ботом и настроить обязательные каналы в разделе «🔒 Обязательная подписка (ОП)». Бот проверил право удалять сообщения.'})
-          if(change.from?.id) await telegram('sendMessage',{chat_id:change.from.id,text:'✅ Группа «'+String(chat.title||'Группа')+'» подключена. Теперь откройте «🔒 Обязательная подписка (ОП)», добавьте каналы и включите проверку.'})
+        const me=await telegram('getMe')
+        const botMember=change.new_chat_member
+        const hasDelete=['administrator','creator'].includes(status) && botMember?.can_delete_messages===true
+        if(!hasDelete) {
+          await pool?.query('UPDATE ex24_op_groups SET enabled=FALSE,updated_at=now() WHERE chat_id=$1',[String(chat.id)])
+          if(change.from?.id) await telegram('sendMessage',{chat_id:change.from.id,text:'⚠️ В группе «'+String(chat.title||'Группа')+'» отключена ОП: боту нужны права администратора с разрешением удалять сообщения.'})
         } else {
-          await telegram('sendMessage',{chat_id:chat.id,text:'⚠️ Чтобы подключить ОП, выдайте боту права администратора с разрешением удалять сообщения.'})
+          const registered=await registerOpGroup(chat,change.from?.id)
+          if(registered.ok) {
+            await telegram('sendMessage',{chat_id:chat.id,text:'✅ Группа подключена к ZVX P2P. Владелец группы может открыть личный чат с ботом и настроить обязательные каналы в разделе «🔒 Обязательная подписка (ОП)». Бот проверил право удалять сообщения.'})
+            if(change.from?.id) await telegram('sendMessage',{chat_id:change.from.id,text:'✅ Группа «'+String(chat.title||'Группа')+'» подключена. Теперь откройте «🔒 Обязательная подписка (ОП)», добавьте каналы и включите проверку.'})
+          } else {
+            await telegram('sendMessage',{chat_id:chat.id,text:'⚠️ Чтобы подключить ОП, выдайте боту права администратора с разрешением удалять сообщения.'})
+          }
         }
       } catch(error) { console.error('OP_GROUP_JOIN_REGISTRATION_FAILED',String(chat.id),error.message) }
     }
@@ -945,11 +953,12 @@ async function handleUpdate(update) {
           ON CONFLICT(telegram_id) DO UPDATE SET checked_count=ex24_op_user_stats.checked_count+1,
           passed_count=ex24_op_user_stats.passed_count+$2,updated_at=now()`,[senderId,subscribed?1:0])
         if (!subscribed) {
-          try { await telegram('deleteMessage',{chat_id:message.chat.id,message_id:message.message_id}) } catch(error) { console.warn('OP_DELETE_MESSAGE_FAILED',error.message) }
+          let messageDeleted=false
+          try { await telegram('deleteMessage',{chat_id:message.chat.id,message_id:message.message_id}); messageDeleted=true } catch(error) { console.warn('OP_DELETE_MESSAGE_FAILED',error.message) }
           const joinRows=sources.map(source=>[{text:'📢 '+String(source.title||'Подписаться').slice(0,45),url:source.invite_url||'https://t.me/'+String(source.source_chat_id).replace(/^-/,'')}])
           joinRows.push([{text:'✅ Проверить подписку',callback_data:'zvx_op_check:'+String(message.chat.id)}])
           await telegram('sendMessage',{chat_id:message.chat.id,text:'🔒 Чтобы отправлять сообщения в этой группе, подпишитесь на все обязательные каналы, затем нажмите проверку.',reply_markup:{inline_keyboard:joinRows}})
-          await pool.query('UPDATE ex24_op_group_stats SET deleted_count=deleted_count+1,updated_at=now() WHERE group_chat_id=$1',[String(message.chat.id)])
+          if(messageDeleted) await pool.query('UPDATE ex24_op_group_stats SET deleted_count=deleted_count+1,updated_at=now() WHERE group_chat_id=$1',[String(message.chat.id)])
         }
       }
     }
