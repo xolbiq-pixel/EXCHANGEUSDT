@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { isValidTronAddress } from './withdrawal-policy.js';
 import { beginWithdrawalBroadcast, recordWithdrawalBroadcast } from './withdrawal-ledger.js';
 import { signTronTransaction } from './turnkey-tron.js';
+import { ensureTronSaveEnergy } from './tronsave-energy.js';
 
 const TRON_GRID = 'https://api.trongrid.io';
 const USDT_CONTRACT = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t';
@@ -298,6 +299,50 @@ async function findWithdrawalFundingSource(pool, {
         energyFeeSun, bandwidthFeeSun, safetySun
       });
       if (BigInt(quote.energyCostSun) > BigInt(feeLimitSun)) { lastError = 'TRON_FEE_LIMIT_TOO_LOW'; continue; }
+
+      // Optional, explicitly gated TronSave purchase. Energy is delegated to the
+      // platform treasury (never a customer deposit address). The order must be
+      // fully fulfilled before rebuilding and signing the USDT transfer.
+      if (BigInt(quote.energyDeficit) > 0n && process.env.EX24_TRONSAVE_ENERGY_ENABLED === 'true') {
+        const requestedEnergy = (BigInt(quote.energyDeficit) * 102n + 99n) / 100n;
+        if (requestedEnergy > 2000000n) { lastError = 'TRONSAVE_RESOURCE_AMOUNT_ABOVE_LIMIT'; continue; }
+        await ensureTronSaveEnergy({
+          receiver: sourceAddress,
+          resourceAmount: Number(requestedEnergy),
+          durationSec: Number(process.env.EX24_TRONSAVE_DURATION_SEC || '900')
+        });
+
+        const refreshed = await getTreasuryStatus({ treasuryAddress: sourceAddress, apiKey, fetchImpl });
+        if (BigInt(refreshed.energyAvailable) < BigInt(energyUsed)) {
+          lastError = 'TRONSAVE_ENERGY_NOT_VISIBLE_ON_TREASURY';
+          continue;
+        }
+        const rebuilt = await tronPost('/wallet/triggersmartcontract', {
+          owner_address: decodeBase58(sourceAddress),
+          contract_address: decodeBase58(USDT_CONTRACT),
+          function_selector: 'transfer(address,uint256)',
+          parameter: encodeTransferParameter(toAddress, amountAtomic).slice(8),
+          fee_limit: Number(feeLimitSun), call_value: 0, visible: false
+        }, apiKey, fetchImpl);
+        if (rebuilt.result?.result !== true || !rebuilt.transaction) { lastError = 'TRON_TRANSACTION_REBUILD_REJECTED'; continue; }
+        const rebuiltUnsigned = assertUnsignedTransfer(normalizeTronTransaction(rebuilt.transaction), {
+          fromAddress: sourceAddress, toAddress, amountAtomic
+        });
+        const rebuiltEnergy = rebuilt.energy_used ?? rebuilt.energy_required;
+        if (!/^\\d+$/.test(String(rebuiltEnergy ?? ''))) { lastError = 'TRON_ENERGY_ESTIMATE_UNAVAILABLE'; continue; }
+        const rebuiltQuote = estimateTronTransferFee({
+          energyUsed: rebuiltEnergy, energyAvailable: refreshed.energyAvailable,
+          bandwidthBytes: String(Math.ceil(rebuiltUnsigned.raw_data_hex.length / 2) + 100),
+          bandwidthAvailable: refreshed.bandwidthAvailable,
+          energyFeeSun, bandwidthFeeSun, safetySun
+        });
+        if (BigInt(rebuiltQuote.energyDeficit) > 0n) { lastError = 'TRONSAVE_ENERGY_NOT_SUFFICIENT'; continue; }
+        if (BigInt(toAtomic(refreshed.trx)) < BigInt(rebuiltQuote.requiredTrxSun)) {
+          lastError = 'WITHDRAWAL_SOURCE_BANDWIDTH_TRX_INSUFFICIENT'; continue;
+        }
+        return { sourceAddress, unsigned: rebuiltUnsigned, quote: rebuiltQuote, sourceBalance: refreshed.usdt, sourceTrx: refreshed.trx, energyOrder: 'fulfilled' };
+      }
+
       if (BigInt(toAtomic(status.trx)) < BigInt(quote.requiredTrxSun)) { lastError = 'WITHDRAWAL_SOURCE_NETWORK_FEE_UNAVAILABLE'; continue; }
       return { sourceAddress, unsigned, quote, sourceBalance: status.usdt, sourceTrx: status.trx };
     } catch (error) { lastError = String(error?.message || 'WITHDRAWAL_SOURCE_NOT_READY'); }
