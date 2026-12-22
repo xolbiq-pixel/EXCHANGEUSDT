@@ -740,7 +740,7 @@ async function handleUpdate(update) {
   const text = String(message.text || '').trim()
   const isPrivate = chatType === 'private'
   const menuKeyboard = { keyboard: [[{text:'👤 Профиль'},{text:'📊 Статистика'}],[{text:'🔒 Обязательная подписка'},{text:'👥 Мои группы'}],[{text:'❔ Помощь'}]], resize_keyboard:true, is_persistent:true }
-  const backKeyboard = { keyboard: [[{text:'➕ Добавить канал'},{text:'➖ Удалить канал'}],[{text:'📋 Мои каналы'},{text:'📈 Статистика групп'}],[{text:'⬅️ Главное меню'}]], resize_keyboard:true, is_persistent:true }
+  const backKeyboard = { keyboard: [[{text:'➕ Добавить канал'},{text:'➖ Удалить канал'}],[{text:'📋 Мои каналы'},{text:'📈 Статистика групп'}],[{text:'Включить ОП'},{text:'Выключить ОП'}],[{text:'⬅️ Главное меню'}]], resize_keyboard:true, is_persistent:true }
   if (!isPrivate && pool && senderId && message.chat.id) {
     try {
       const admin = await telegram('getChatMember',{chat_id:message.chat.id,user_id:message.from.id})
@@ -1100,7 +1100,7 @@ API-ключ: действителен
     await telegram('sendMessage',{chat_id:message.chat.id,text:'Ответ отправлен: '+recipient.first_name+' ('+recipient.telegram_id+')'})
     return
   }
-  if (isPrivate && ['⬅️ Главное меню','/start'].includes(text)) {
+  if (isPrivate && text==='⬅️ Главное меню') {
     await telegram('sendMessage',{chat_id:message.chat.id,text:'ZENVEX · Главное меню\nВыберите нужный раздел:',reply_markup:menuKeyboard})
     return
   }
@@ -1176,6 +1176,34 @@ API-ключ: действителен
     await telegram('sendMessage',{chat_id:message.chat.id,text:'🔒 УПРАВЛЕНИЕ ОБЯЗАТЕЛЬНОЙ ПОДПИСКОЙ\n\nДобавьте бота в свою группу и выдайте права администратора на удаление сообщений. После этого напишите любое сообщение в группе — она появится здесь.\n\nВАШИ ГРУППЫ\n'+(lines.join('\n\n')||'Пока нет подключённых групп.')+'\n\nНастройка каналов и включение проверки доступны после обнаружения группы.',reply_markup:backKeyboard})
     return
   }
+  if (isPrivate && ['Включить ОП','Выключить ОП'].includes(text)) {
+    const groups=await pool.query('SELECT chat_id,title FROM ex24_op_groups WHERE owner_telegram_id=$1 ORDER BY created_at DESC',[senderId])
+    if(groups.rowCount===1){
+      const group=groups.rows[0]
+      const count=await pool.query('SELECT COUNT(*)::int AS n FROM ex24_op_sources WHERE group_chat_id=$1',[group.chat_id])
+      const enabled=text==='Включить ОП'
+      if(enabled&&!count.rows[0].n){await telegram('sendMessage',{chat_id:message.chat.id,text:'Сначала добавьте хотя бы один обязательный канал.',reply_markup:backKeyboard});return}
+      await pool.query('UPDATE ex24_op_groups SET enabled=$1,updated_at=now() WHERE chat_id=$2',[enabled,group.chat_id])
+      await telegram('sendMessage',{chat_id:message.chat.id,text:'Для группы «'+group.title+'» ОП '+(enabled?'включена':'выключена')+'.',reply_markup:backKeyboard})
+    }else if(groups.rowCount>1){
+      const rows=groups.rows.map(g=>[{text:(text==='Включить ОП'?'Включить · ':'Выключить · ')+g.title}])
+      await telegram('sendMessage',{chat_id:message.chat.id,text:'Выберите группу:',reply_markup:{keyboard:[...rows,[{text:'⬅️ Главное меню'}]],resize_keyboard:true}})
+    }else await telegram('sendMessage',{chat_id:message.chat.id,text:'Сначала добавьте бота в группу и выдайте ему права администратора.',reply_markup:backKeyboard})
+    return
+  }
+  if (isPrivate && /^(Включить|Выключить) · /.test(text)) {
+    const [verb,...nameParts]=text.split(' · ')
+    const title=nameParts.join(' · ')
+    const group=await pool.query('SELECT chat_id FROM ex24_op_groups WHERE owner_telegram_id=$1 AND title=$2 ORDER BY created_at DESC LIMIT 1',[senderId,title])
+    if(group.rowCount){
+      const enabled=verb==='Включить'
+      const count=await pool.query('SELECT COUNT(*)::int AS n FROM ex24_op_sources WHERE group_chat_id=$1',[group.rows[0].chat_id])
+      if(enabled&&!count.rows[0].n){await telegram('sendMessage',{chat_id:message.chat.id,text:'Сначала добавьте канал.',reply_markup:backKeyboard});return}
+      await pool.query('UPDATE ex24_op_groups SET enabled=$1,updated_at=now() WHERE chat_id=$2',[enabled,group.rows[0].chat_id])
+      await telegram('sendMessage',{chat_id:message.chat.id,text:'ОП '+(enabled?'включена':'выключена')+' для '+title+'.',reply_markup:backKeyboard})
+    }
+    return
+  }
   if (isPrivate && text==='📋 Мои каналы') {
     const groups=await pool.query('SELECT chat_id,title FROM ex24_op_groups WHERE owner_telegram_id=$1 ORDER BY created_at DESC',[senderId])
     const lines=[]
@@ -1207,7 +1235,7 @@ API-ключ: действителен
     await telegram('sendMessage', {
       chat_id: message.chat.id,
       text: '🔷 ZVX P2P — биржа цифровых активов\n\nДобро пожаловать на ZVX P2P!\n\nZVX P2P — полноценная мини-биржа цифровых активов с собственным P2P-маркетплейсом. Покупайте и продавайте USDT за RUB, создавайте объявления, управляйте сделками и ордерами, взаимодействуйте с другими участниками и используйте инструменты платформы в одном удобном приложении.\n\nПочему выбирают нас:\n\n🔹 Анонимность и конфиденциальность\n🔹 Без обязательного KYC\n🔹 Полноценная P2P-платформа\n🔹 Удобный интерфейс и быстрый доступ к сделкам\n🔹 Рейтинг и отзывы участников\n🔹 Система ордеров и сопровождение сделок\n\n🤝 Всё необходимое для P2P-обмена — в одном месте\n\n📝 Зарегистрируйтесь на платформе, чтобы получить доступ ко всем возможностям ZVX P2P',
-      reply_markup: { inline_keyboard: [[{ text: 'Открыть ZENVEX', web_app: { url: APP_URL } }]] }
+      reply_markup: { keyboard: [[{text:'👤 Профиль'},{text:'📊 Статистика'}],[{text:'🔒 Обязательная подписка'},{text:'👥 Мои группы'}],[{text:'❔ Помощь'}]], resize_keyboard:true, is_persistent:true }
     })
     return
   }
