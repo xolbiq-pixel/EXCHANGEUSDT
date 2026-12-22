@@ -928,6 +928,15 @@ async function handleUpdate(update) {
     const chatId = callback.message?.chat?.id
     const messageId = callback.message?.message_id
     if (!chatId || !messageId) { await telegram('answerCallbackQuery',{callback_query_id:callback.id}); return }
+    if(data==='zvx_broadcast_open') {
+      await telegram('answerCallbackQuery',{callback_query_id:callback.id})
+      if(String(callback.from.id)!==OWNER_ID && !(await hasBroadcastAccess(callback.from.id))) {
+        await sendBroadcastPlans(chatId,callback.from.id)
+      } else {
+        await telegram('sendMessage',{chat_id:chatId,text:'📣 АВТОРАССЫЛКА\\n\\nСоздайте отдельную публикацию для группы, где бот является администратором. Отправьте текст, фото с подписью или готовый пост.',reply_markup:{keyboard:[[{text:'➕ Создать рассылку'},{text:'📋 Мои рассылки'}],[{text:'⬅️ Главное меню'}]],resize_keyboard:true,is_persistent:true}})
+      }
+      return
+    }
     if(data.startsWith('zvx_broadcast_buy:')) {
       const days=Number(data.split(':')[1])
       const price=({7:30,14:50,31:90})[days]
@@ -975,7 +984,7 @@ async function handleUpdate(update) {
     }
     if(data==='zvx_groups_open') {
       await telegram('answerCallbackQuery',{callback_query_id:callback.id})
-      await telegram('sendMessage',{chat_id:chatId,text:'👥 Управление своими группами\n\nДобавьте бота в группу и выдайте ему права администратора с разрешением удалять сообщения. Затем отправьте любое сообщение в группе. Настройки и статистика доступны в меню ниже.',reply_markup:{keyboard:[[ {text:'👥 Мои группы'},{text:'🔒 Обязательная подписка'} ],[ {text:'📊 Статистика'},{text:'❔ Помощь'} ]],resize_keyboard:true,is_persistent:true}})
+      await telegram('sendMessage',{chat_id:chatId,text:'👥 Управление своими группами\n\nДобавьте бота в группу и выдайте ему права администратора с разрешением удалять сообщения. Затем отправьте любое сообщение в группе. Настройки и статистика доступны в меню ниже.',reply_markup:{keyboard:[[ {text:'👤 Профиль'},{text:'📊 Статистика'} ],[ {text:'🔒 Обязательная подписка'},{text:'👥 Мои группы'} ],[ {text:'📣 Авторассылка'} ],[ {text:'❔ Помощь'} ]],resize_keyboard:true,is_persistent:true}})
       return
     }
     await telegram('answerCallbackQuery',{callback_query_id:callback.id})
@@ -1642,7 +1651,7 @@ API-ключ: действителен
     await telegram('sendMessage', {
       chat_id: message.chat.id,
       text: alreadySubscribed ? '🔷 ZVX P2P — биржа цифровых активов\n\nДобро пожаловать на ZVX P2P!\n\nZVX P2P — полноценная мини-биржа цифровых активов с собственным P2P-маркетплейсом. Покупайте и продавайте USDT за RUB, создавайте объявления, управляйте сделками и ордерами, взаимодействуйте с другими участниками и используйте инструменты платформы в одном удобном приложении.\n\nПочему выбирают нас:\n\n🔹 Анонимность и конфиденциальность\n🔹 Без обязательного KYC\n🔹 Полноценная P2P-платформа\n🔹 Удобный интерфейс и быстрый доступ к сделкам\n🔹 Рейтинг и отзывы участников\n🔹 Система ордеров и сопровождение сделок\n\n🤝 Всё необходимое для P2P-обмена — в одном месте\n\n🔒 Обязательная подписка (ОП): добавляйте бота в свои группы, подключайте каналы для проверки подписки участников, включайте или отключайте ОП и отслеживайте статистику.\n\n📝 Зарегистрируйтесь на платформе, чтобы получить доступ ко всем возможностям ZVX P2P' : '🔒 Для доступа к ZENVEX подпишитесь на наш официальный канал @kapriz_p2p. После подписки нажмите «Проверить подписку» — мы откроем доступ к бирже.',
-      reply_markup: alreadySubscribed ? { inline_keyboard: [[{text:'🚀 Открыть ZENVEX',web_app:{url:APP_URL}}],[{text:'🔒 Обязательная подписка (ОП)',callback_data:'zvx_groups_open'}]] } : { inline_keyboard: [[{text:'📢 Подписаться на @kapriz_p2p',url:'https://t.me/kapriz_p2p'}],[{text:'✅ Проверить подписку',callback_data:'zvx_sub_check'}]] }
+      reply_markup: alreadySubscribed ? { inline_keyboard: [[{text:'🚀 Открыть ZENVEX',web_app:{url:APP_URL}}],[{text:'📣 Авторассылка',callback_data:'zvx_broadcast_open'}],[{text:'🔒 Обязательная подписка (ОП)',callback_data:'zvx_groups_open'}]] } : { inline_keyboard: [[{text:'📢 Подписаться на @kapriz_p2p',url:'https://t.me/kapriz_p2p'}],[{text:'✅ Проверить подписку',callback_data:'zvx_sub_check'}]] }
     })
     return
   }
