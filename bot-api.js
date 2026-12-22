@@ -361,6 +361,37 @@ CREATE TABLE IF NOT EXISTS ex24_withdrawal_requests (
 ALTER TABLE ex24_withdrawal_requests ADD COLUMN IF NOT EXISTS source_address TEXT;
 CREATE INDEX IF NOT EXISTS ex24_withdrawal_user_history_idx ON ex24_withdrawal_requests(telegram_id, requested_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS ex24_withdrawal_review_queue_idx ON ex24_withdrawal_requests(status, requested_at, id) WHERE status IN ('requested','reviewing');
+CREATE TABLE IF NOT EXISTS ex24_op_groups (
+  chat_id TEXT PRIMARY KEY,
+  title TEXT NOT NULL DEFAULT '',
+  owner_telegram_id TEXT NOT NULL,
+  enabled BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS ex24_op_sources (
+  id BIGSERIAL PRIMARY KEY,
+  group_chat_id TEXT NOT NULL REFERENCES ex24_op_groups(chat_id) ON DELETE CASCADE,
+  source_chat_id TEXT NOT NULL,
+  title TEXT NOT NULL DEFAULT '',
+  invite_url TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE(group_chat_id,source_chat_id)
+);
+CREATE TABLE IF NOT EXISTS ex24_op_group_stats (
+  group_chat_id TEXT PRIMARY KEY REFERENCES ex24_op_groups(chat_id) ON DELETE CASCADE,
+  checked_count BIGINT NOT NULL DEFAULT 0,
+  passed_count BIGINT NOT NULL DEFAULT 0,
+  deleted_count BIGINT NOT NULL DEFAULT 0,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS ex24_op_user_stats (
+  telegram_id TEXT PRIMARY KEY,
+  checked_count BIGINT NOT NULL DEFAULT 0,
+  passed_count BIGINT NOT NULL DEFAULT 0,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 `
 
 async function postLedgerEntry(client,{telegramId,reference,kind,availableDelta='0',heldDelta='0',metadata={}}) {
