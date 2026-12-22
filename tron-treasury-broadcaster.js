@@ -329,7 +329,7 @@ async function findWithdrawalFundingSource(pool, {
           fromAddress: sourceAddress, toAddress, amountAtomic
         });
         const rebuiltEnergy = rebuilt.energy_used ?? rebuilt.energy_required;
-        if (!/^\\d+$/.test(String(rebuiltEnergy ?? ''))) { lastError = 'TRON_ENERGY_ESTIMATE_UNAVAILABLE'; continue; }
+        if (!/^\d+$/.test(String(rebuiltEnergy ?? ''))) { lastError = 'TRON_ENERGY_ESTIMATE_UNAVAILABLE'; continue; }
         const rebuiltQuote = estimateTronTransferFee({
           energyUsed: rebuiltEnergy, energyAvailable: refreshed.energyAvailable,
           bandwidthBytes: String(Math.ceil(rebuiltUnsigned.raw_data_hex.length / 2) + 100),
