@@ -955,11 +955,7 @@ async function handleUpdate(update) {
         if (!subscribed) {
           let messageDeleted=false
           try { await telegram('deleteMessage',{chat_id:message.chat.id,message_id:message.message_id}); messageDeleted=true } catch(error) { console.warn('OP_DELETE_MESSAGE_FAILED',error.message) }
-          const joinRows=sources.map(source=>[{text:'📢 '+String(source.title||'Подписаться').slice(0,45),url:source.invite_url||'https://t.me/'+String(source.source_chat_id).replace(/^-/,'')}])
-          const promptText=membership.reason==='CHECK_FAILED'
-            ? '⚠️ Сейчас не удалось автоматически проверить подписку. Попробуйте отправить сообщение ещё раз чуть позже.'
-            : '🔒 Чтобы отправлять сообщения в этой группе, подпишитесь на все обязательные каналы. После подписки просто отправьте новое сообщение — бот автоматически проверит подписку. Нажимать «Проверить подписку» не нужно.'
-          await telegram('sendMessage',{chat_id:message.chat.id,text:promptText,reply_markup:{inline_keyboard:joinRows}})
+          // Silent OP moderation: delete non-member messages without posting notices in the group.
           if(messageDeleted) await pool.query('UPDATE ex24_op_group_stats SET deleted_count=deleted_count+1,updated_at=now() WHERE group_chat_id=$1',[String(message.chat.id)])
         }
       }
