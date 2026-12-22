@@ -889,7 +889,10 @@ async function handleUpdate(update) {
             }
             opPromptMessages.delete(promptKey)
             opPromptThrottle.delete(promptKey)
-            await telegram('sendMessage',{chat_id:group.chat_id,text:'✅ Подписка подтверждена! Теперь вы можете писать в этой группе.'})
+            const member=await telegram('getChatMember',{chat_id:group.chat_id,user_id:userId}).catch(()=>null)
+            const label=member?.user?.username?'@'+member.user.username:String(member?.user?.first_name||'Участник').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+            const mention='<a href="tg://user?id='+String(userId)+'">'+label+'</a>'
+            await telegram('sendMessage',{chat_id:group.chat_id,text:'✅ '+mention+', подписка на все обязательные каналы подтверждена. Теперь вы можете писать в этой группе.',parse_mode:'HTML'})
           }
         }
       } catch(error) { console.error('OP_AUTO_SUBSCRIPTION_CONFIRM_FAILED',JSON.stringify({sourceChatId,userId,message:error.message})) }
