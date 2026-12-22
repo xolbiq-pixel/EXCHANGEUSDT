@@ -778,7 +778,7 @@ async function handleUpdate(update) {
     if (data === 'zvx_sub_check') {
       const subscribed=await hasZenvexSubscription(callback.from.id,true)
       if(subscribed) {
-        await telegram('editMessageText',{chat_id:chatId,message_id:messageId,text:'✅ Подписка на @kapriz_p2p подтверждена. Добро пожаловать в ZENVEX!',reply_markup:{inline_keyboard:[[{text:'🚀 Открыть ZENVEX',web_app:{url:APP_URL}}],[{text:'👥 Управление своими группами',callback_data:'zvx_groups_open'}]]}})
+        await telegram('editMessageText',{chat_id:chatId,message_id:messageId,text:'🔷 ZENVEX P2P\n\nДобро пожаловать! Здесь вы можете покупать и продавать USDT, размещать ордера и безопасно проводить сделки.\n\nТакже вы можете управлять обязательными подписками (ОП) в своих группах: подключать каналы, включать проверку подписки и смотреть статистику.\n\nВыберите нужный раздел ниже.',reply_markup:{inline_keyboard:[[{text:'🚀 Открыть ZENVEX',web_app:{url:APP_URL}}],[{text:'🔒 Обязательная подписка (ОП)',callback_data:'zvx_groups_open'}]]}})
         await telegram('answerCallbackQuery',{callback_query_id:callback.id,text:'Подписка подтверждена'})
       } else {
         await telegram('answerCallbackQuery',{callback_query_id:callback.id,text:'Подписка не найдена. Подпишитесь на канал и нажмите проверку ещё раз.',show_alert:true})
@@ -1295,8 +1295,8 @@ API-ключ: действителен
     const alreadySubscribed=await hasZenvexSubscription(message.from.id)
     await telegram('sendMessage', {
       chat_id: message.chat.id,
-      text: alreadySubscribed ? '🔷 ZENVEX P2P\n\nДобро пожаловать! Подписка на канал подтверждена. Откройте биржу или настройте свои группы.' : '🔒 Для доступа к ZENVEX подпишитесь на наш официальный канал @kapriz_p2p. После подписки нажмите «Проверить подписку» — мы откроем доступ к бирже.',
-      reply_markup: alreadySubscribed ? { inline_keyboard: [[{text:'🚀 Открыть ZENVEX',web_app:{url:APP_URL}}],[{text:'👥 Управление своими группами',callback_data:'zvx_groups_open'}]] } : { inline_keyboard: [[{text:'📢 Подписаться на @kapriz_p2p',url:'https://t.me/kapriz_p2p'}],[{text:'✅ Проверить подписку',callback_data:'zvx_sub_check'}]] }
+      text: alreadySubscribed ? '🔷 ZENVEX P2P\n\nДобро пожаловать! Здесь вы можете покупать и продавать USDT, размещать ордера и безопасно проводить сделки.\n\nТакже вы можете управлять обязательными подписками (ОП) в своих группах: подключать каналы, включать проверку подписки и смотреть статистику.\n\nВыберите нужный раздел ниже.' : '🔒 Для доступа к ZENVEX подпишитесь на наш официальный канал @kapriz_p2p. После подписки нажмите «Проверить подписку» — мы откроем доступ к бирже.',
+      reply_markup: alreadySubscribed ? { inline_keyboard: [[{text:'🚀 Открыть ZENVEX',web_app:{url:APP_URL}}],[{text:'🔒 Обязательная подписка (ОП)',callback_data:'zvx_groups_open'}]] } : { inline_keyboard: [[{text:'📢 Подписаться на @kapriz_p2p',url:'https://t.me/kapriz_p2p'}],[{text:'✅ Проверить подписку',callback_data:'zvx_sub_check'}]] }
     })
     return
   }
