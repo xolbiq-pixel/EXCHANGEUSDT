@@ -1440,7 +1440,7 @@ API-ключ: действителен
   if (isPrivate && text==='📊 Статистика') {
     const [userStats,groupStats]=await Promise.all([
       pool.query('SELECT checked_count,passed_count FROM ex24_op_user_stats WHERE telegram_id=$1',[senderId]),
-      pool.query('SELECT COUNT(*)::int AS groups,COALESCE(SUM(checked_count),0)::bigint AS checked,COALESCE(SUM(passed_count),0)::bigint AS passed,COALESCE(SUM(deleted_count),0)::bigint AS deleted FROM ex24_op_group_stats s JOIN ex24_op_groups g USING(group_chat_id) WHERE g.owner_telegram_id=$1',[senderId])
+      pool.query('SELECT COUNT(*)::int AS groups,COALESCE(SUM(checked_count),0)::bigint AS checked,COALESCE(SUM(passed_count),0)::bigint AS passed,COALESCE(SUM(deleted_count),0)::bigint AS deleted FROM ex24_op_group_stats s JOIN ex24_op_groups g ON g.chat_id=s.group_chat_id WHERE g.owner_telegram_id=$1',[senderId])
     ])
     const u=userStats.rows[0]||{},g=groupStats.rows[0]||{}
     const global=senderId===OWNER_ID?await pool.query('SELECT COUNT(*)::int AS groups,COALESCE(SUM(checked_count),0)::bigint AS checked,COALESCE(SUM(passed_count),0)::bigint AS passed,COALESCE(SUM(deleted_count),0)::bigint AS deleted FROM ex24_op_group_stats'):null
