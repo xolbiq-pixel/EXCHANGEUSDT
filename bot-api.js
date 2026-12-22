@@ -23,6 +23,7 @@ const BYBIT_RECV_WINDOW = '5000'
 let bybitP2PCache = { at: 0, value: null }
 let telegramBotUsernameCache = null
 const opSetupState = new Map()
+const opPromptThrottle = new Map()
 const OWNER_ID = process.env.EX24_OWNER_TELEGRAM_ID || '8537353519'
 const OWNER_ONLY = process.env.EX24_OWNER_ONLY === 'true'
 const ALLOWED_TELEGRAM_IDS = new Set([OWNER_ID, ...(process.env.EX24_ALLOWED_TELEGRAM_IDS || '').split(',').map(id => id.trim()).filter(Boolean)])
@@ -852,24 +853,9 @@ async function handleUpdate(update) {
     const messageId = callback.message?.message_id
     if (!chatId || !messageId) { await telegram('answerCallbackQuery',{callback_query_id:callback.id}); return }
     if (data.startsWith('zvx_op_check:')) {
-      const groupId=data.slice('zvx_op_check:'.length)
-      if(String(chatId)!==groupId || !pool) { await telegram('answerCallbackQuery',{callback_query_id:callback.id,text:'Не удалось определить группу.',show_alert:true}); return }
-      const result=await checkOpGroupSubscription(groupId,callback.from.id)
-      await pool.query(`INSERT INTO ex24_op_group_stats(group_chat_id,checked_count,passed_count,deleted_count)
-        VALUES($1,1,$2,0) ON CONFLICT(group_chat_id) DO UPDATE SET checked_count=ex24_op_group_stats.checked_count+1,
-        passed_count=ex24_op_group_stats.passed_count+$2,updated_at=now()`,[groupId,result.subscribed?1:0])
-      await pool.query(`INSERT INTO ex24_op_user_stats(telegram_id,checked_count,passed_count) VALUES($1,1,$2)
-        ON CONFLICT(telegram_id) DO UPDATE SET checked_count=ex24_op_user_stats.checked_count+1,
-        passed_count=ex24_op_user_stats.passed_count+$2,updated_at=now()`,[String(callback.from.id),result.subscribed?1:0])
-      if(result.subscribed) {
-        await telegram('answerCallbackQuery',{callback_query_id:callback.id,text:'Подписка подтверждена. Теперь можно писать в группе.'})
-        await telegram('sendMessage',{chat_id:groupId,text:'✅ Подписка подтверждена. Теперь вы можете писать в группе.'})
-      } else {
-        const links=(result.sources||[]).map(source=>[{text:'📢 Подписаться: '+String(source.title||'канал').slice(0,40),url:source.invite_url||'https://t.me/'}]).filter(row=>row[0].url!=='https://t.me/')
-        links.push([{text:'🔄 Проверить подписку',callback_data:'zvx_op_check:'+groupId}])
-        await telegram('answerCallbackQuery',{callback_query_id:callback.id,text:result.reason==='CHECK_FAILED'?'Не удалось проверить подписку. Проверьте права бота в каналах.':'Подписка не найдена. Откройте ссылки и подпишитесь на все каналы.',show_alert:true})
-        if(callback.message?.chat?.id) await telegram('sendMessage',{chat_id:groupId,text:'🔒 Чтобы писать в этой группе, подпишитесь на все каналы:',reply_markup:{inline_keyboard:links}})
-      }
+      await telegram('answerCallbackQuery',{callback_query_id:callback.id,text:'Проверка происходит автоматически при отправке сообщения в группе.'})
+      return
+    }
       return
     }
     if (callback.message?.chat?.type==='private' && data!=='zvx_sub_check' && !(await hasZenvexSubscription(callback.from.id,true))) {
@@ -978,19 +964,22 @@ async function handleUpdate(update) {
           ON CONFLICT(telegram_id) DO UPDATE SET checked_count=ex24_op_user_stats.checked_count+1,
           passed_count=ex24_op_user_stats.passed_count+$2,updated_at=now()`,[senderId,subscribed?1:0])
         if (!subscribed) {
-          const links=sources.filter(source=>source.invite_url).map(source=>[{text:'📢 Подписаться: '+String(source.title||'канал').slice(0,40),url:source.invite_url}])
-          let promptSent=false
-          try {
-            await telegram('sendMessage',{chat_id:message.chat.id,text:'🔒 Чтобы писать в этой группе, подпишитесь на все обязательные каналы:',reply_markup:{inline_keyboard:links}})
-            promptSent=true
-          } catch(error) {
-            console.error('OP_SUBSCRIPTION_PROMPT_FAILED',JSON.stringify({groupId:String(message.chat.id),sourceCount:sources.length,links:links.length,message:error.message}))
+          const throttleKey=String(message.chat.id)+':'+String(message.from.id)
+          const lastPrompt=opPromptThrottle.get(throttleKey)||0
+          if(Date.now()-lastPrompt>60000) {
+            opPromptThrottle.set(throttleKey,Date.now())
+            const links=sources.filter(source=>source.invite_url).map(source=>[{text:'📢 Подписаться: '+String(source.title||'канал').slice(0,40),url:source.invite_url}])
+            try {
+              await telegram('sendMessage',{chat_id:message.chat.id,text:'🔒 Чтобы писать в этой группе, подпишитесь на все обязательные каналы:',reply_markup:{inline_keyboard:links}})
+            } catch(error) {
+              console.error('OP_SUBSCRIPTION_PROMPT_FAILED',JSON.stringify({groupId:String(message.chat.id),sourceCount:sources.length,links:links.length,message:error.message}))
+            }
           }
           try {
             await telegram('deleteMessage',{chat_id:message.chat.id,message_id:message.message_id})
             await pool.query('UPDATE ex24_op_group_stats SET deleted_count=deleted_count+1,updated_at=now() WHERE group_chat_id=$1',[String(message.chat.id)])
           } catch(error) {
-            console.warn('OP_DELETE_MESSAGE_FAILED',JSON.stringify({groupId:String(message.chat.id),message:error.message,promptSent}))
+            console.warn('OP_DELETE_MESSAGE_FAILED',JSON.stringify({groupId:String(message.chat.id),message:error.message}))
           }
         }
       }
