@@ -886,30 +886,34 @@ async function handleUpdate(update) {
     const status=change.new_chat_member?.status
     if(sourceChatId && userId && !change.new_chat_member?.user?.is_bot && ['member','administrator','creator'].includes(status)) {
       try {
-        // Only confirm in groups where this user was actually prompted.
-        // This is persisted so a bot restart cannot fan one subscription event
-        // out to every group that happens to use the same source channel.
-        const groups=await pool.query(`SELECT g.chat_id,g.title,p.prompt_message_id
+        // A user may have been prompted in several groups before subscribing.
+        // Confirm only in the most recent group that actually asked; clear stale
+        // prompts elsewhere so one channel join never broadcasts confirmations.
+        const pending=await pool.query(`SELECT g.chat_id,g.title,g.enabled,p.prompt_message_id,p.created_at
           FROM ex24_op_pending_prompts p
           JOIN ex24_op_groups g ON g.chat_id=p.group_chat_id
-          WHERE p.telegram_id=$1 AND g.enabled=TRUE
-          ORDER BY p.created_at DESC`,[String(userId)])
-        for(const group of groups.rows) {
-          const result=await checkOpGroupSubscription(group.chat_id,userId)
+          WHERE p.telegram_id=$1
+          ORDER BY p.created_at DESC,p.group_chat_id DESC`,[String(userId)])
+        const target=pending.rows.find(row=>row.enabled===true)
+        if(target) {
+          const result=await checkOpGroupSubscription(target.chat_id,userId)
           if(result.subscribed) {
-            const promptKey=String(group.chat_id)+':'+String(userId)
-            const promptIds=opPromptMessages.get(promptKey)||[]
-            if(group.prompt_message_id && !promptIds.includes(Number(group.prompt_message_id))) promptIds.push(Number(group.prompt_message_id))
-            for(const messageId of promptIds) {
-              try { await telegram('deleteMessage',{chat_id:group.chat_id,message_id:messageId}) } catch(error) { console.warn('OP_PROMPT_DELETE_FAILED',JSON.stringify({groupId:String(group.chat_id),messageId,error:error.message})) }
+            for(const prompt of pending.rows) {
+              const promptKey=String(prompt.chat_id)+':'+String(userId)
+              const promptIds=opPromptMessages.get(promptKey)||[]
+              if(prompt.prompt_message_id && !promptIds.includes(Number(prompt.prompt_message_id))) promptIds.push(Number(prompt.prompt_message_id))
+              for(const messageId of promptIds) {
+                try { await telegram('deleteMessage',{chat_id:prompt.chat_id,message_id:messageId}) }
+                catch(error) { console.warn('OP_PROMPT_DELETE_FAILED',JSON.stringify({groupId:String(prompt.chat_id),messageId,error:error.message})) }
+              }
+              opPromptMessages.delete(promptKey)
+              opPromptThrottle.delete(promptKey)
             }
-            opPromptMessages.delete(promptKey)
-            opPromptThrottle.delete(promptKey)
-            await pool.query('DELETE FROM ex24_op_pending_prompts WHERE group_chat_id=$1 AND telegram_id=$2',[String(group.chat_id),String(userId)])
-            const member=await telegram('getChatMember',{chat_id:group.chat_id,user_id:userId}).catch(()=>null)
+            await pool.query('DELETE FROM ex24_op_pending_prompts WHERE telegram_id=$1',[String(userId)])
+            const member=await telegram('getChatMember',{chat_id:target.chat_id,user_id:userId}).catch(()=>null)
             const label=member?.user?.username?'@'+member.user.username:String(member?.user?.first_name||'Участник').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
             const mention='<a href="tg://user?id='+String(userId)+'">'+label+'</a>'
-            await telegram('sendMessage',{chat_id:group.chat_id,text:'✅ '+mention+', подписка на все обязательные каналы подтверждена. Теперь вы можете писать в этой группе.',parse_mode:'HTML'})
+            await telegram('sendMessage',{chat_id:target.chat_id,text:'✅ '+mention+', подписка на все обязательные каналы подтверждена. Теперь вы можете писать в этой группе.',parse_mode:'HTML'})
           }
         }
       } catch(error) { console.error('OP_AUTO_SUBSCRIPTION_CONFIRM_FAILED',JSON.stringify({sourceChatId,userId,message:error.message})) }
