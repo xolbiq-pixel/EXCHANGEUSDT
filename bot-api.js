@@ -432,6 +432,16 @@ CREATE TABLE IF NOT EXISTS ex24_op_user_stats (
   passed_count BIGINT NOT NULL DEFAULT 0,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+-- Remember exactly which group prompted each user, even across bot restarts.
+CREATE TABLE IF NOT EXISTS ex24_op_pending_prompts (
+  group_chat_id TEXT NOT NULL REFERENCES ex24_op_groups(chat_id) ON DELETE CASCADE,
+  telegram_id TEXT NOT NULL,
+  prompt_message_id BIGINT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY(group_chat_id,telegram_id)
+);
+CREATE INDEX IF NOT EXISTS ex24_op_pending_prompts_user_idx
+  ON ex24_op_pending_prompts(telegram_id,created_at DESC);
 
 `
 
@@ -876,19 +886,26 @@ async function handleUpdate(update) {
     const status=change.new_chat_member?.status
     if(sourceChatId && userId && !change.new_chat_member?.user?.is_bot && ['member','administrator','creator'].includes(status)) {
       try {
-        const groups=await pool.query(`SELECT DISTINCT g.chat_id,g.title
-          FROM ex24_op_groups g JOIN ex24_op_sources s ON s.group_chat_id=g.chat_id
-          WHERE s.source_chat_id=$1 AND s.is_required=TRUE AND (s.expires_at IS NULL OR s.expires_at>now()) AND g.enabled=TRUE`,[sourceChatId])
+        // Only confirm in groups where this user was actually prompted.
+        // This is persisted so a bot restart cannot fan one subscription event
+        // out to every group that happens to use the same source channel.
+        const groups=await pool.query(`SELECT g.chat_id,g.title,p.prompt_message_id
+          FROM ex24_op_pending_prompts p
+          JOIN ex24_op_groups g ON g.chat_id=p.group_chat_id
+          WHERE p.telegram_id=$1 AND g.enabled=TRUE
+          ORDER BY p.created_at DESC`,[String(userId)])
         for(const group of groups.rows) {
           const result=await checkOpGroupSubscription(group.chat_id,userId)
           if(result.subscribed) {
             const promptKey=String(group.chat_id)+':'+String(userId)
             const promptIds=opPromptMessages.get(promptKey)||[]
+            if(group.prompt_message_id && !promptIds.includes(Number(group.prompt_message_id))) promptIds.push(Number(group.prompt_message_id))
             for(const messageId of promptIds) {
               try { await telegram('deleteMessage',{chat_id:group.chat_id,message_id:messageId}) } catch(error) { console.warn('OP_PROMPT_DELETE_FAILED',JSON.stringify({groupId:String(group.chat_id),messageId,error:error.message})) }
             }
             opPromptMessages.delete(promptKey)
             opPromptThrottle.delete(promptKey)
+            await pool.query('DELETE FROM ex24_op_pending_prompts WHERE group_chat_id=$1 AND telegram_id=$2',[String(group.chat_id),String(userId)])
             const member=await telegram('getChatMember',{chat_id:group.chat_id,user_id:userId}).catch(()=>null)
             const label=member?.user?.username?'@'+member.user.username:String(member?.user?.first_name||'Участник').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
             const mention='<a href="tg://user?id='+String(userId)+'">'+label+'</a>'
@@ -1105,6 +1122,11 @@ async function handleUpdate(update) {
                 const ids=opPromptMessages.get(promptKey)||[]
                 ids.push(sent.message_id)
                 opPromptMessages.set(promptKey,ids)
+                await pool.query(`INSERT INTO ex24_op_pending_prompts(group_chat_id,telegram_id,prompt_message_id)
+                  VALUES($1,$2,$3)
+                  ON CONFLICT(group_chat_id,telegram_id) DO UPDATE
+                  SET prompt_message_id=EXCLUDED.prompt_message_id,created_at=now()`,
+                  [String(message.chat.id),String(message.from.id),sent.message_id])
               } catch(error) {
                 console.error('OP_SUBSCRIPTION_PROMPT_FAILED',JSON.stringify({groupId:String(message.chat.id),sourceCount:missing.length,links:links.length,message:error.message}))
               }
