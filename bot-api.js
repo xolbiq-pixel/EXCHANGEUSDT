@@ -1327,7 +1327,7 @@ API-ключ: действителен
     return
   }
   if(isPrivate && /^(☑️ Обязателен: |⬜ Необязателен: )/.test(text)){
-    const id=text.startsWith('🗑 Удалить #')?text.slice('🗑 Удалить #'.length):text.split(' · ').at(-1)
+    const id=text.split(' · ').at(-1)
     if(/^\\d+$/.test(id)){
       const updated=await pool.query('UPDATE ex24_op_sources s SET is_required=NOT s.is_required FROM ex24_op_groups g WHERE s.group_chat_id=g.chat_id AND g.owner_telegram_id=$1 AND s.id=$2 RETURNING s.group_chat_id',[senderId,id])
       if(updated.rowCount){
@@ -1339,6 +1339,12 @@ API-ключ: действителен
     return
   }
   if (isPrivate && (text==='➖ Удалить канал' || text.startsWith('🗑 Удалить #'))) {
+    if(text.startsWith('🗑 Удалить #')){
+      const directId=text.slice('🗑 Удалить #'.length)
+      const deleted=await pool.query('DELETE FROM ex24_op_sources s USING ex24_op_groups g WHERE s.group_chat_id=g.chat_id AND g.owner_telegram_id=$1 AND s.id=$2 RETURNING s.id',[senderId,directId])
+      await telegram('sendMessage',{chat_id:message.chat.id,text:deleted.rowCount?'✅ Источник удалён из настроек ОП.':'Не удалось удалить источник: он не найден или группа вам не принадлежит.',reply_markup:backKeyboard})
+      return
+    }
     const groups=await pool.query('SELECT chat_id,title FROM ex24_op_groups WHERE owner_telegram_id=$1 ORDER BY created_at DESC',[senderId])
     const rows=[]
     for(const g of groups.rows){const sources=await pool.query('SELECT id,title FROM ex24_op_sources WHERE group_chat_id=$1 ORDER BY id',[g.chat_id]);for(const source of sources.rows) rows.push([{text:'Удалить · '+g.title+' · '+source.title+' · '+source.id}])}
