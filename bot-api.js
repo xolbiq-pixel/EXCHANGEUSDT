@@ -732,8 +732,9 @@ async function handleUpdate(update) {
       return
     }
     const parts = text.split(/\s+/)
-    const action = parts[1] || 'menu'
-    const keyboard = { keyboard: [[{text:'/admin stats'},{text:'/admin users'}],[{text:'/admin withdrawals'},{text:'/admin preflight'}],[{text:'/admin treasury'},{text:'/admin reviews'}],[{text:'/admin close'}]], resize_keyboard:true, is_persistent:true }
+    const action = String(parts[1] || 'menu').split('@')[0].trim().toLowerCase()
+    console.info('ZENVEX_ADMIN_ACTION', JSON.stringify({ action, tokenCount: parts.length }))
+    const keyboard = { keyboard: [[{text:'/admin stats'},{text:'/admin users'}],[{text:'/admin withdrawals'},{text:'/admin preflight'}],[{text:'/admin treasury'},{text:'/admin reviews'}],[{text:'/admin tronsave'}],[{text:'/admin close'}]], resize_keyboard:true, is_persistent:true }
     if (action === 'menu') {
       await telegram('sendMessage', { chat_id:message.chat.id, text:'🛡 ZENVEX · ПАНЕЛЬ ВЛАДЕЛЬЦА\n\nВыберите действие:\n📊 Статистика — /admin stats\n👥 Пользователи и роли — /admin users\n💸 Заявки на вывод — /admin withdrawals\n🔐 Проверка подписи — /admin preflight\n🏦 Баланс казначейства — /admin treasury\n⭐ Отзывы — /admin reviews\n\nНазначить администратора: /grantadmin TELEGRAM_ID\nГалочка и уровень: /admin verify UID on|off · /admin level UID уровень|auto', reply_markup:keyboard })
       return
