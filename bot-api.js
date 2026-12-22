@@ -903,11 +903,13 @@ async function handleUpdate(update) {
       }
     } catch(error) { console.warn('OP_GROUP_DISCOVERY_FAILED',String(message.chat.id),error.message) }
     if (text==='Проверить подписку') {
-      const sources=await pool.query('SELECT source_chat_id,title,invite_url FROM ex24_op_sources WHERE group_chat_id=$1 ORDER BY id',[String(message.chat.id)])
-      let subscribed=sources.rowCount>0
-      for(const source of sources.rows){try{const member=await telegram('getChatMember',{chat_id:source.source_chat_id,user_id:message.from.id});if(!['creator','administrator','member'].includes(member.status)&&!(member.status==='restricted'&&member.is_member))subscribed=false}catch{subscribed=false}}
-      if(subscribed) await telegram('sendMessage',{chat_id:message.chat.id,text:'✅ Подписка подтверждена. Теперь вы можете писать в группе.'})
-      else await telegram('sendMessage',{chat_id:message.chat.id,text:'Подписка пока не подтверждена. Подпишитесь на все обязательные каналы и нажмите «Проверить подписку» ещё раз.'})
+      const result=await checkOpGroupSubscription(message.chat.id,message.from.id)
+      await pool.query(`INSERT INTO ex24_op_group_stats(group_chat_id,checked_count,passed_count,deleted_count) VALUES($1,1,$2,0)
+        ON CONFLICT(group_chat_id) DO UPDATE SET checked_count=ex24_op_group_stats.checked_count+1,passed_count=ex24_op_group_stats.passed_count+$2,updated_at=now()`,[String(message.chat.id),result.subscribed?1:0])
+      await pool.query(`INSERT INTO ex24_op_user_stats(telegram_id,checked_count,passed_count) VALUES($1,1,$2)
+        ON CONFLICT(telegram_id) DO UPDATE SET checked_count=ex24_op_user_stats.checked_count+1,passed_count=ex24_op_user_stats.passed_count+$2,updated_at=now()`,[senderId,result.subscribed?1:0])
+      if(result.subscribed) await telegram('sendMessage',{chat_id:message.chat.id,text:'✅ Подписка подтверждена. Теперь вы можете писать в группе.'})
+      else await telegram('sendMessage',{chat_id:message.chat.id,text:result.reason==='CHECK_FAILED'?'Не удалось проверить один из каналов. Проверьте права бота и попробуйте позже.':'Подписка пока не подтверждена. Подпишитесь на все обязательные каналы и нажмите «Проверить подписку» ещё раз.'})
       return
     }
     if (text==='Включить ОП' || text==='Выключить ОП') {
@@ -916,6 +918,10 @@ async function handleUpdate(update) {
       const count=await pool.query('SELECT COUNT(*)::int AS n FROM ex24_op_sources WHERE group_chat_id=$1',[String(message.chat.id)])
       const enabled=text==='Включить ОП'
       if(enabled&&!count.rows[0].n){await telegram('sendMessage',{chat_id:message.chat.id,text:'Сначала добавьте хотя бы один обязательный канал в личном меню бота.'});return}
+      if(enabled) {
+        try { await validateOpGroup(message.chat.id) }
+        catch(error) { await telegram('sendMessage',{chat_id:message.chat.id,text:'Не удалось включить ОП: '+(error.message==='BOT_NEEDS_DELETE_PERMISSION'?'боту нужны права администратора с разрешением удалять сообщения.':error.message==='OP_SOURCE_REQUIRED'?'добавьте обязательный канал.':'проверьте права бота в подключённых каналах.')}); return }
+      }
       await pool.query('UPDATE ex24_op_groups SET enabled=$1,updated_at=now() WHERE chat_id=$2',[enabled,String(message.chat.id)])
       await telegram('sendMessage',{chat_id:message.chat.id,text:enabled?'Обязательная подписка включена.':'Обязательная подписка выключена.'})
       return
@@ -1308,16 +1314,23 @@ API-ключ: действителен
   if (isPrivate && opSetupState.has(senderId)) {
     const state=opSetupState.get(senderId)
     if(state.mode==='add_source'){
-      const source=text.trim()
+      let source=text.trim()
+      const urlMatch=source.match(/^(?:https?:\\/\\/)?(?:t\\.me\\/)([A-Za-z0-9_]{5,32})\\/?$/i)
+      if(urlMatch) source='@'+urlMatch[1]
       if(!/^(@[A-Za-z0-9_]{5,32}|-100\\d{5,20})$/.test(source)){
-        await telegram('sendMessage',{chat_id:message.chat.id,text:'Нужен публичный @username канала или числовой chat ID вида -100.... Попробуйте ещё раз.',reply_markup:backKeyboard});return
+        await telegram('sendMessage',{chat_id:message.chat.id,text:'Укажите @username публичного канала, ссылку t.me/username или числовой ID приватного канала (-100...).',reply_markup:backKeyboard});return
       }
       try{
         const chat=await telegram('getChat',{chat_id:source})
         const me=await telegram('getMe')
         const botMember=await telegram('getChatMember',{chat_id:chat.id,user_id:me.id})
         if(!['creator','administrator'].includes(botMember.status)) throw new Error('BOT_NOT_ADMIN_IN_SOURCE')
-        await pool.query('INSERT INTO ex24_op_sources(group_chat_id,source_chat_id,title,invite_url) VALUES($1,$2,$3,$4) ON CONFLICT(group_chat_id,source_chat_id) DO NOTHING',[state.groupId,String(chat.id),String(chat.title||chat.username||source),chat.username?'https://t.me/'+chat.username:null])
+        let inviteUrl=chat.username?'https://t.me/'+chat.username:null
+        if(!inviteUrl) {
+          const invite=await telegram('createChatInviteLink',{chat_id:chat.id,name:'ZVX P2P обязательная подписка'})
+          inviteUrl=invite.invite_link
+        }
+        await pool.query('INSERT INTO ex24_op_sources(group_chat_id,source_chat_id,title,invite_url) VALUES($1,$2,$3,$4) ON CONFLICT(group_chat_id,source_chat_id) DO NOTHING',[state.groupId,String(chat.id),String(chat.title||chat.username||source),inviteUrl])
         opSetupState.delete(senderId)
         await telegram('sendMessage',{chat_id:message.chat.id,text:'Канал добавлен: '+(chat.title||source)+'. Когда добавите все источники, включите ОП в разделе «Мои группы».',reply_markup:backKeyboard})
       }catch(error){await telegram('sendMessage',{chat_id:message.chat.id,text:'Не удалось добавить канал. Проверьте @username/ID и выдайте боту права администратора в канале. Код: '+String(error.message||'ERROR'),reply_markup:backKeyboard})}
@@ -1337,6 +1350,7 @@ API-ключ: действителен
       const count=await pool.query('SELECT COUNT(*)::int AS n FROM ex24_op_sources WHERE group_chat_id=$1',[group.chat_id])
       const enabled=text==='Включить ОП'
       if(enabled&&!count.rows[0].n){await telegram('sendMessage',{chat_id:message.chat.id,text:'Сначала добавьте хотя бы один обязательный канал.',reply_markup:backKeyboard});return}
+      if(enabled){try{await validateOpGroup(group.chat_id)}catch(error){await telegram('sendMessage',{chat_id:message.chat.id,text:'Не удалось включить ОП: '+(error.message==='BOT_NEEDS_DELETE_PERMISSION'?'выдайте боту право удалять сообщения в группе.':error.message==='OP_SOURCE_REQUIRED'?'добавьте хотя бы один канал.':'проверьте права бота в подключённых каналах.'),reply_markup:backKeyboard});return}}
       await pool.query('UPDATE ex24_op_groups SET enabled=$1,updated_at=now() WHERE chat_id=$2',[enabled,group.chat_id])
       await telegram('sendMessage',{chat_id:message.chat.id,text:'Для группы «'+group.title+'» ОП '+(enabled?'включена':'выключена')+'.',reply_markup:backKeyboard})
     }else if(groups.rowCount>1){
@@ -1353,6 +1367,7 @@ API-ключ: действителен
       const enabled=verb==='Включить'
       const count=await pool.query('SELECT COUNT(*)::int AS n FROM ex24_op_sources WHERE group_chat_id=$1',[group.rows[0].chat_id])
       if(enabled&&!count.rows[0].n){await telegram('sendMessage',{chat_id:message.chat.id,text:'Сначала добавьте канал.',reply_markup:backKeyboard});return}
+      if(enabled){try{await validateOpGroup(group.rows[0].chat_id)}catch(error){await telegram('sendMessage',{chat_id:message.chat.id,text:'Не удалось включить ОП: '+(error.message==='BOT_NEEDS_DELETE_PERMISSION'?'выдайте боту право удалять сообщения в группе.':error.message==='OP_SOURCE_REQUIRED'?'добавьте хотя бы один канал.':'проверьте права бота в подключённых каналах.'),reply_markup:backKeyboard});return}}
       await pool.query('UPDATE ex24_op_groups SET enabled=$1,updated_at=now() WHERE chat_id=$2',[enabled,group.rows[0].chat_id])
       await telegram('sendMessage',{chat_id:message.chat.id,text:'ОП '+(enabled?'включена':'выключена')+' для '+title+'.',reply_markup:backKeyboard})
     }
