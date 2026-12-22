@@ -8,6 +8,7 @@ import { resolveWalletMode } from './wallet-mode.js'
 import { reserveWithdrawal, releaseWithdrawal, transitionWithdrawalForReview, reconcileWithdrawalFromTron } from './withdrawal-ledger.js'
 import { broadcastApprovedTreasuryWithdrawal, getTreasuryStatus, preflightTreasurySigning } from './tron-treasury-broadcaster.js'
 import { startAutomaticWithdrawalWorker } from './withdrawal-auto-worker.js'
+import { getTronSaveAccountInfo } from './tronsave-energy.js'
 import { escrowAmountPositive, escrowCoversOrder, assertLedgerEscrowMatchesOrder } from './p2p-escrow-policy.js'
 
 const { Pool } = pg
@@ -752,6 +753,19 @@ async function handleUpdate(update) {
         ORDER BY w.requested_at DESC,w.id DESC LIMIT 10`)
       const lines = result.rows.map(w=>'Заявка #'+w.id+' · '+(w.amount||'0')+' USDT · '+w.status+'\nUID '+(w.uid||'—')+' · '+(w.first_name||'Пользователь')+'\nАдрес: '+w.address+'\nКомиссия: '+w.service_fee+' · списание: '+w.total_debit+(w.txid?'\nTXID: '+w.txid:'')+(w.failure_code?'\nОшибка: '+w.failure_code:'')+'\nПодтверждения: '+(w.confirmation_count||0))
       await telegram('sendMessage',{chat_id:message.chat.id,text:'💸 ZENVEX · ЗАЯВКИ НА ВЫВОД\n\n'+(lines.join('\n\n')||'Заявок пока нет.'),reply_markup:keyboard})
+      return
+    }
+    if (action === 'tronsave') {
+      await telegram('sendMessage',{chat_id:message.chat.id,text:'⚡ Проверяю подключение TronSave и внутренний баланс. Покупка Energy не выполняется.'})
+      try {
+        const account = await getTronSaveAccountInfo()
+        await pool.query("INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,'tronsave_account_check',$2,$3::jsonb)",[String(message.from.id),'tronsave',JSON.stringify({balance_trx:account.balanceTrx,api_key_valid:true,read_only:true})])
+        await telegram('sendMessage',{chat_id:message.chat.id,text:'⚡ TRONSAVE · API ПОДКЛЮЧЁН\n\nAPI-ключ: действителен\nВнутренний баланс: '+account.balanceTrx+' TRX\n\nПроверка только для чтения. Заказы Energy и переводы не выполнялись.',reply_markup:keyboard})
+      } catch(error) {
+        const code=String(error?.message||'TRONSAVE_ACCOUNT_CHECK_FAILED')
+        console.error('TRONSAVE_ACCOUNT_CHECK_FAILED',code)
+        await telegram('sendMessage',{chat_id:message.chat.id,text:'❌ Проверка TronSave не прошла. Код: '+code+'\nПокупок и переводов не было.',reply_markup:keyboard})
+      }
       return
     }
     if (action === 'treasury') {
