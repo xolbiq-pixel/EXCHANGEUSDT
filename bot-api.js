@@ -756,15 +756,21 @@ async function handleUpdate(update) {
       return
     }
     if (action === 'tronsave') {
-      await telegram('sendMessage',{chat_id:message.chat.id,text:'⚡ Проверяю подключение TronSave и внутренний баланс. Покупка Energy не выполняется.'})
+      await telegram('sendMessage',{chat_id:message.chat.id,text:'Проверяю подключение TronSave и внутренний баланс. Покупка Energy не выполняется.'})
       try {
         const account = await getTronSaveAccountInfo()
         await pool.query("INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,'tronsave_account_check',$2,$3::jsonb)",[String(message.from.id),'tronsave',JSON.stringify({balance_trx:account.balanceTrx,api_key_valid:true,read_only:true})])
-        await telegram('sendMessage',{chat_id:message.chat.id,text:'⚡ TRONSAVE · API ПОДКЛЮЧЁН\n\nAPI-ключ: действителен\nВнутренний баланс: '+account.balanceTrx+' TRX\n\nПроверка только для чтения. Заказы Energy и переводы не выполнялись.',reply_markup:keyboard})
+        const report = `TRONSAVE · API ПОДКЛЮЧЁН
+
+API-ключ: действителен
+Внутренний баланс: ${account.balanceTrx} TRX
+
+Проверка только для чтения. Заказы Energy и переводы не выполнялись.`
+        await telegram('sendMessage',{chat_id:message.chat.id,text:report,reply_markup:keyboard})
       } catch(error) {
         const code=String(error?.message||'TRONSAVE_ACCOUNT_CHECK_FAILED')
         console.error('TRONSAVE_ACCOUNT_CHECK_FAILED',code)
-        await telegram('sendMessage',{chat_id:message.chat.id,text:'❌ Проверка TronSave не прошла. Код: '+code+'\nПокупок и переводов не было.',reply_markup:keyboard})
+        await telegram('sendMessage',{chat_id:message.chat.id,text:'Проверка TronSave не прошла. Код: '+code+'. Покупок и переводов не было.',reply_markup:keyboard})
       }
       return
     }
