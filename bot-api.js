@@ -24,6 +24,7 @@ let bybitP2PCache = { at: 0, value: null }
 let telegramBotUsernameCache = null
 const opSetupState = new Map()
 const opPromptThrottle = new Map()
+const opPromptMessages = new Map()
 const OWNER_ID = process.env.EX24_OWNER_TELEGRAM_ID || '8537353519'
 const OWNER_ONLY = process.env.EX24_OWNER_ONLY === 'true'
 const ALLOWED_TELEGRAM_IDS = new Set([OWNER_ID, ...(process.env.EX24_ALLOWED_TELEGRAM_IDS || '').split(',').map(id => id.trim()).filter(Boolean)])
@@ -755,18 +756,20 @@ async function registerOpGroup(chat, addedById) {
 }
 async function checkOpGroupSubscription(groupId,userId) {
   const sources=await pool.query('SELECT source_chat_id,title,invite_url FROM ex24_op_sources WHERE group_chat_id=$1 AND is_required=TRUE ORDER BY id',[String(groupId)])
-  if(!sources.rowCount) return {subscribed:false,sources:[],reason:'NO_SOURCES'}
+  if(!sources.rowCount) return {subscribed:false,sources:[],missingSources:[],reason:'NO_SOURCES'}
+  const missingSources=[]
+  let checkFailed=false
   for(const source of sources.rows) {
     try {
       const member=await telegram('getChatMember',{chat_id:source.source_chat_id,user_id:Number(userId)})
       const isMember=['creator','administrator','member'].includes(member.status)||(member.status==='restricted'&&member.is_member===true)
-      if(!isMember) return {subscribed:false,sources:sources.rows,reason:'NOT_SUBSCRIBED'}
+      if(!isMember) missingSources.push(source)
     } catch(error) {
+      checkFailed=true
       console.warn('OP_SOURCE_MEMBERSHIP_CHECK_FAILED',JSON.stringify({groupId:String(groupId),sourceId:source.source_chat_id,message:error.message}))
-      return {subscribed:false,sources:sources.rows,reason:'CHECK_FAILED'}
     }
   }
-  return {subscribed:true,sources:sources.rows}
+  return {subscribed:!checkFailed&&missingSources.length===0,sources:sources.rows,missingSources,reason:checkFailed?'CHECK_FAILED':missingSources.length?'NOT_SUBSCRIBED':undefined}
 }
 async function validateOpGroup(groupId) {
   const me=await telegram('getMe')
@@ -816,6 +819,13 @@ async function handleUpdate(update) {
         for(const group of groups.rows) {
           const result=await checkOpGroupSubscription(group.chat_id,userId)
           if(result.subscribed) {
+            const promptKey=String(group.chat_id)+':'+String(userId)
+            const promptIds=opPromptMessages.get(promptKey)||[]
+            for(const messageId of promptIds) {
+              try { await telegram('deleteMessage',{chat_id:group.chat_id,message_id:messageId}) } catch(error) { console.warn('OP_PROMPT_DELETE_FAILED',JSON.stringify({groupId:String(group.chat_id),messageId,error:error.message})) }
+            }
+            opPromptMessages.delete(promptKey)
+            opPromptThrottle.delete(promptKey)
             await telegram('sendMessage',{chat_id:group.chat_id,text:'✅ Подписка подтверждена! Теперь вы можете писать в этой группе.'})
           }
         }
@@ -966,11 +976,19 @@ async function handleUpdate(update) {
           const lastPrompt=opPromptThrottle.get(throttleKey)||0
           if(Date.now()-lastPrompt>60000) {
             opPromptThrottle.set(throttleKey,Date.now())
-            const links=sources.filter(source=>source.invite_url).map(source=>[{text:'📢 Подписаться: '+String(source.title||'канал').slice(0,40),url:source.invite_url}])
-            try {
-              await telegram('sendMessage',{chat_id:message.chat.id,text:'🔒 Чтобы писать в этой группе, подпишитесь на все обязательные каналы:',reply_markup:{inline_keyboard:links}})
-            } catch(error) {
-              console.error('OP_SUBSCRIPTION_PROMPT_FAILED',JSON.stringify({groupId:String(message.chat.id),sourceCount:sources.length,links:links.length,message:error.message}))
+            const check=await checkOpGroupSubscription(message.chat.id,message.from.id)
+            const missing=(check.missingSources||[])
+            const links=missing.filter(source=>source.invite_url).map(source=>[{text:'📢 Подписаться: '+String(source.title||'канал').slice(0,40),url:source.invite_url}])
+            if(links.length) {
+              try {
+                const sent=await telegram('sendMessage',{chat_id:message.chat.id,text:'🔒 Чтобы писать в этой группе, подпишитесь на каналы ниже:',reply_markup:{inline_keyboard:links}})
+                const promptKey=String(message.chat.id)+':'+String(message.from.id)
+                const ids=opPromptMessages.get(promptKey)||[]
+                ids.push(sent.message_id)
+                opPromptMessages.set(promptKey,ids)
+              } catch(error) {
+                console.error('OP_SUBSCRIPTION_PROMPT_FAILED',JSON.stringify({groupId:String(message.chat.id),sourceCount:missing.length,links:links.length,message:error.message}))
+              }
             }
           }
           try {
