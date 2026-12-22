@@ -1479,8 +1479,8 @@ API-ключ: действителен
     await telegram('sendMessage',{chat_id:message.chat.id,text:'📋 МОИ РАССЫЛКИ\n\n'+(summary||'Рассылок пока нет.')+'\n\nВыберите действие ниже:',reply_markup:{keyboard:[...buttons,[{text:'➕ Создать рассылку'},{text:'📣 Авторассылка'}],[{text:'⬅️ Главное меню'}]],resize_keyboard:true}})
     return
   }
-  if (isPrivate && /^(⏸ Остановить рассылку|▶️ Запустить рассылку|🗑 Удалить рассылку)
-    if(senderId!==OWNER_ID && !(await hasBroadcastAccess(senderId))) { broadcastSetupState.delete(senderId); await sendBroadcastPlans(message.chat.id,senderId); return } · \d+$/.test(text)) {
+  if (isPrivate && /^(⏸ Остановить рассылку|▶️ Запустить рассылку|🗑 Удалить рассылку) · \d+$/.test(text)) {
+    if(senderId!==OWNER_ID && !(await hasBroadcastAccess(senderId))) { broadcastSetupState.delete(senderId); await sendBroadcastPlans(message.chat.id,senderId); return }
     const id=text.split(' · ').at(-1)
     if(text.startsWith('🗑')){
       const result=await pool.query('DELETE FROM ex24_auto_broadcasts WHERE id=$1 AND owner_telegram_id=$2 RETURNING id',[id,senderId])
