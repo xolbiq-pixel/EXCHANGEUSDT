@@ -958,13 +958,20 @@ async function handleUpdate(update) {
           ON CONFLICT(telegram_id) DO UPDATE SET checked_count=ex24_op_user_stats.checked_count+1,
           passed_count=ex24_op_user_stats.passed_count+$2,updated_at=now()`,[senderId,subscribed?1:0])
         if (!subscribed) {
-          let messageDeleted=false
-          try { await telegram('deleteMessage',{chat_id:message.chat.id,message_id:message.message_id}); messageDeleted=true } catch(error) { console.warn('OP_DELETE_MESSAGE_FAILED',error.message) }
-          if(messageDeleted) {
+          const links=sources.filter(source=>source.invite_url).map(source=>[{text:'📢 Подписаться: '+String(source.title||'канал').slice(0,40),url:source.invite_url}])
+          links.push([{text:'🔄 Проверить подписку',callback_data:'zvx_op_check:'+String(message.chat.id)}])
+          let promptSent=false
+          try {
+            await telegram('sendMessage',{chat_id:message.chat.id,text:'🔒 Чтобы писать в этой группе, подпишитесь на все обязательные каналы:',reply_markup:{inline_keyboard:links}})
+            promptSent=true
+          } catch(error) {
+            console.error('OP_SUBSCRIPTION_PROMPT_FAILED',JSON.stringify({groupId:String(message.chat.id),sourceCount:sources.length,links:links.length,message:error.message}))
+          }
+          try {
+            await telegram('deleteMessage',{chat_id:message.chat.id,message_id:message.message_id})
             await pool.query('UPDATE ex24_op_group_stats SET deleted_count=deleted_count+1,updated_at=now() WHERE group_chat_id=$1',[String(message.chat.id)])
-            const links=sources.map(source=>[{text:'📢 Подписаться: '+String(source.title||'канал').slice(0,40),url:source.invite_url||'https://t.me/'}]).filter(row=>row[0].url!=='https://t.me/')
-            links.push([{text:'🔄 Проверить подписку',callback_data:'zvx_op_check:'+String(message.chat.id)}])
-            await telegram('sendMessage',{chat_id:message.chat.id,text:'🔒 Ваше сообщение удалено. Чтобы писать в этой группе, подпишитесь на все обязательные каналы и нажмите «Проверить подписку».',reply_markup:{inline_keyboard:links}})
+          } catch(error) {
+            console.warn('OP_DELETE_MESSAGE_FAILED',JSON.stringify({groupId:String(message.chat.id),message:error.message,promptSent}))
           }
         }
       }
