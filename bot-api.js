@@ -1451,8 +1451,8 @@ API-ключ: действителен
     await telegram('sendMessage',{chat_id:message.chat.id,text:'Выберите период публикации:',reply_markup:{keyboard:[[{text:'⏱ 10 минут'},{text:'⏱ 30 минут'},{text:'⏱ 60 минут'}],[{text:'⬅️ Главное меню'}]],resize_keyboard:true}})
     return
   }
-  if (isPrivate && ['⏱ 10 минут','⏱ 30 минут','⏱ 60 минут'].includes(text)
-    if(senderId!==OWNER_ID && !(await hasBroadcastAccess(senderId))) { broadcastSetupState.delete(senderId); await sendBroadcastPlans(message.chat.id,senderId); return } && broadcastSetupState.get(senderId)?.mode==='choose_interval') {
+  if (isPrivate && ['⏱ 10 минут','⏱ 30 минут','⏱ 60 минут'].includes(text) && broadcastSetupState.get(senderId)?.mode==='choose_interval') {
+    if(senderId!==OWNER_ID && !(await hasBroadcastAccess(senderId))) { broadcastSetupState.delete(senderId); await sendBroadcastPlans(message.chat.id,senderId); return }
     const state=broadcastSetupState.get(senderId)
     state.intervalMinutes=Number(text.match(/\d+/)?.[0])
     state.mode='await_post'
@@ -1460,8 +1460,8 @@ API-ключ: действителен
     await telegram('sendMessage',{chat_id:message.chat.id,text:'Теперь отправьте одним сообщением текст, фото с подписью или перешлите пост. После получения бот запустит рассылку в группе «'+state.groupTitle+'» каждые '+state.intervalMinutes+' минут.',reply_markup:{keyboard:[[{text:'⬅️ Главное меню'}]],resize_keyboard:true}})
     return
   }
-  if (isPrivate && broadcastSetupState.get(senderId)?.mode==='await_post'
-    if(senderId!==OWNER_ID && !(await hasBroadcastAccess(senderId))) { broadcastSetupState.delete(senderId); await sendBroadcastPlans(message.chat.id,senderId); return } && (message.text || message.photo || message.video || message.document || message.animation || message.audio || message.voice || message.video_note)) {
+  if (isPrivate && broadcastSetupState.get(senderId)?.mode==='await_post' && (message.text || message.photo || message.video || message.document || message.animation || message.audio || message.voice || message.video_note)) {
+    if(senderId!==OWNER_ID && !(await hasBroadcastAccess(senderId))) { broadcastSetupState.delete(senderId); await sendBroadcastPlans(message.chat.id,senderId); return }
     const state=broadcastSetupState.get(senderId)
     const created=await pool.query('INSERT INTO ex24_auto_broadcasts(owner_telegram_id,group_chat_id,source_chat_id,source_message_id,interval_minutes,next_send_at) VALUES($1,$2,$3,$4,$5,now()+($5::text||\' minutes\')::interval) RETURNING id',[senderId,state.groupId,String(message.chat.id),message.message_id,state.intervalMinutes])
     broadcastSetupState.delete(senderId)
