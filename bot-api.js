@@ -8,7 +8,7 @@ import { resolveWalletMode } from './wallet-mode.js'
 import { reserveWithdrawal, releaseWithdrawal, transitionWithdrawalForReview, reconcileWithdrawalFromTron } from './withdrawal-ledger.js'
 import { broadcastApprovedTreasuryWithdrawal, getTreasuryStatus, preflightTreasurySigning } from './tron-treasury-broadcaster.js'
 import { startAutomaticWithdrawalWorker } from './withdrawal-auto-worker.js'
-import { getTronSaveAccountInfo } from './tronsave-energy.js'
+import { getTronSaveAccountInfo, estimateTronSaveEnergy } from './tronsave-energy.js'
 import { escrowAmountPositive, escrowCoversOrder, assertLedgerEscrowMatchesOrder } from './p2p-escrow-policy.js'
 
 const { Pool } = pg
@@ -734,7 +734,7 @@ async function handleUpdate(update) {
     const parts = text.split(/\s+/)
     const action = String(parts[1] || 'menu').split('@')[0].trim().toLowerCase()
     console.info('ZENVEX_ADMIN_ACTION', JSON.stringify({ action, tokenCount: parts.length }))
-    const keyboard = { keyboard: [[{text:'/admin stats'},{text:'/admin users'}],[{text:'/admin withdrawals'},{text:'/admin preflight'}],[{text:'/admin treasury'},{text:'/admin reviews'}],[{text:'/admin tronsave'}],[{text:'/admin close'}]], resize_keyboard:true, is_persistent:true }
+    const keyboard = { keyboard: [[{text:'/admin stats'},{text:'/admin users'}],[{text:'/admin withdrawals'},{text:'/admin preflight'}],[{text:'/admin treasury'},{text:'/admin reviews'}],[{text:'/admin tronsave'},{text:'/admin tronsave_quote'}],[{text:'/admin close'}]], resize_keyboard:true, is_persistent:true }
     if (action === 'menu') {
       await telegram('sendMessage', { chat_id:message.chat.id, text:'🛡 ZENVEX · ПАНЕЛЬ ВЛАДЕЛЬЦА\n\nВыберите действие:\n📊 Статистика — /admin stats\n👥 Пользователи и роли — /admin users\n💸 Заявки на вывод — /admin withdrawals\n🔐 Проверка подписи — /admin preflight\n🏦 Баланс казначейства — /admin treasury\n⭐ Отзывы — /admin reviews\n\nНазначить администратора: /grantadmin TELEGRAM_ID\nГалочка и уровень: /admin verify UID on|off · /admin level UID уровень|auto', reply_markup:keyboard })
       return
@@ -754,6 +754,29 @@ async function handleUpdate(update) {
         ORDER BY w.requested_at DESC,w.id DESC LIMIT 10`)
       const lines = result.rows.map(w=>'Заявка #'+w.id+' · '+(w.amount||'0')+' USDT · '+w.status+'\nUID '+(w.uid||'—')+' · '+(w.first_name||'Пользователь')+'\nАдрес: '+w.address+'\nКомиссия: '+w.service_fee+' · списание: '+w.total_debit+(w.txid?'\nTXID: '+w.txid:'')+(w.failure_code?'\nОшибка: '+w.failure_code:'')+'\nПодтверждения: '+(w.confirmation_count||0))
       await telegram('sendMessage',{chat_id:message.chat.id,text:'💸 ZENVEX · ЗАЯВКИ НА ВЫВОД\n\n'+(lines.join('\n\n')||'Заявок пока нет.'),reply_markup:keyboard})
+      return
+    }
+    if (action === 'tronsave_quote') {
+      await telegram('sendMessage',{chat_id:message.chat.id,text:'Запрашиваю котировку Energy для казначейского адреса. Это только оценка цены: покупка и списание не выполняются.'})
+      try {
+        const quote = await estimateTronSaveEnergy({receiver:process.env.TREASURY_TRON_ADDRESS,resourceAmount:130285,durationSec:900,unitPrice:'MEDIUM'})
+        await pool.query("INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,'tronsave_energy_quote',$2,$3::jsonb)",[String(message.from.id),'treasury',JSON.stringify({resource_amount:quote.resourceAmount,duration_sec:quote.durationSec,unit_price_sun:quote.unitPriceSun,estimate_trx:quote.estimateTrx,available_resource:quote.availableResource,sufficient_liquidity:quote.sufficientLiquidity,read_only:true})])
+        const report = `TRONSAVE · КОТИРОВКА ENERGY
+
+Объём: ${quote.resourceAmount.toLocaleString('en-US')} Energy
+Срок: ${Math.round(quote.durationSec/60)} минут
+Цена за единицу: ${quote.unitPriceSun} SUN
+Ориентировочная стоимость: ${quote.estimateTrx} TRX
+Доступно на рынке: ${quote.availableResource.toLocaleString('en-US')} Energy
+Ликвидность: ${quote.sufficientLiquidity ? 'достаточно' : 'недостаточно'}
+
+Это только котировка. Заказ не создан, средства не списаны.`
+        await telegram('sendMessage',{chat_id:message.chat.id,text:report,reply_markup:keyboard})
+      } catch(error) {
+        const code=String(error?.message||'TRONSAVE_QUOTE_FAILED')
+        console.error('TRONSAVE_QUOTE_FAILED',code)
+        await telegram('sendMessage',{chat_id:message.chat.id,text:'Не удалось получить котировку TronSave. Код: '+code+'. Покупки и списания не выполнялись.',reply_markup:keyboard})
+      }
       return
     }
     if (action === 'tronsave') {
