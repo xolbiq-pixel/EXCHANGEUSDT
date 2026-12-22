@@ -1401,8 +1401,8 @@ API-ключ: действителен
       if(added>0){try{await validateOpGroup(state.groupId);await pool.query('UPDATE ex24_op_groups SET enabled=TRUE,updated_at=now() WHERE chat_id=$1',[state.groupId])}catch(error){failed.push('Каналы добавлены, но ОП не включена: '+String(error.message||'проверьте права бота в группе и каналах'))}}
       const rows=await pool.query('SELECT id,title,expires_at FROM ex24_op_sources WHERE group_chat_id=$1 ORDER BY id',[state.groupId])
        const buttons=rows.rows.map(x=>[{text:'🗑 Удалить: '+x.title+' · '+x.id}])
-       const expiryInfo=rows.rows.map(x=>'• '+x.title+' — '+(x.expires_at?'до '+new Date(x.expires_at).toLocaleString('ru-RU'):'бессрочно')).join('\\n')
-       await telegram('sendMessage',{chat_id:message.chat.id,text:'Добавлено/обновлено источников: '+added+'. Они сразу обязательные.'+(added>0?' Проверка ОП включена автоматически.':'')+'\\n\\nСроки каналов:\\n'+(expiryInfo||'Нет источников.')+(failed.length?'\\n\\nНе удалось добавить:\\n'+failed.join('\\n'):'') ,reply_markup:{keyboard:[...buttons,[{text:'⬅️ Главное меню'}]],resize_keyboard:true}})
+       const expiryInfo=rows.rows.map(x=>'• '+x.title+' — '+(x.expires_at?'до '+new Date(x.expires_at).toLocaleString('ru-RU'):'бессрочно')).join('\n')
+       await telegram('sendMessage',{chat_id:message.chat.id,text:'Добавлено/обновлено источников: '+added+'. Они сразу обязательные.'+(added>0?' Проверка ОП включена автоматически.':'')+'\n\nСроки каналов:\n'+(expiryInfo||'Нет источников.')+(failed.length?'\n\nНе удалось добавить:\n'+failed.join('\n'):'') ,reply_markup:{keyboard:[...buttons,[{text:'⬅️ Главное меню'}]],resize_keyboard:true}})
        return
     }
   }
@@ -1416,7 +1416,7 @@ API-ключ: действителен
     const groups=await pool.query('SELECT chat_id,title FROM ex24_op_groups WHERE owner_telegram_id=$1 ORDER BY created_at DESC',[senderId])
     if(groups.rowCount===1){
       const group=groups.rows[0]
-      const count=await pool.query('SELECT COUNT(*)::int AS n FROM ex24_op_sources WHERE group_chat_id=$1 AND is_required=TRUE',[group.chat_id])
+      const count=await pool.query('SELECT COUNT(*)::int AS n FROM ex24_op_sources WHERE group_chat_id=$1 AND is_required=TRUE AND (expires_at IS NULL OR expires_at>now())',[group.chat_id])
       const enabled=text==='Включить ОП'
       if(enabled&&!count.rows[0].n){await telegram('sendMessage',{chat_id:message.chat.id,text:'Сначала добавьте хотя бы один обязательный канал.',reply_markup:backKeyboard});return}
       if(enabled){try{await validateOpGroup(group.chat_id)}catch(error){await telegram('sendMessage',{chat_id:message.chat.id,text:'Не удалось включить ОП: '+(error.message==='BOT_NEEDS_DELETE_PERMISSION'?'выдайте боту право удалять сообщения в группе.':error.message==='OP_SOURCE_REQUIRED'?'добавьте хотя бы один канал.':'проверьте права бота в подключённых каналах.'),reply_markup:backKeyboard});return}}
@@ -1434,7 +1434,7 @@ API-ключ: действителен
     const group=await pool.query('SELECT chat_id FROM ex24_op_groups WHERE owner_telegram_id=$1 AND title=$2 ORDER BY created_at DESC LIMIT 1',[senderId,title])
     if(group.rowCount){
       const enabled=verb==='Включить'
-      const count=await pool.query('SELECT COUNT(*)::int AS n FROM ex24_op_sources WHERE group_chat_id=$1 AND is_required=TRUE',[group.rows[0].chat_id])
+      const count=await pool.query('SELECT COUNT(*)::int AS n FROM ex24_op_sources WHERE group_chat_id=$1 AND is_required=TRUE AND (expires_at IS NULL OR expires_at>now())',[group.rows[0].chat_id])
       if(enabled&&!count.rows[0].n){await telegram('sendMessage',{chat_id:message.chat.id,text:'Сначала добавьте канал.',reply_markup:backKeyboard});return}
       if(enabled){try{await validateOpGroup(group.rows[0].chat_id)}catch(error){await telegram('sendMessage',{chat_id:message.chat.id,text:'Не удалось включить ОП: '+(error.message==='BOT_NEEDS_DELETE_PERMISSION'?'выдайте боту право удалять сообщения в группе.':error.message==='OP_SOURCE_REQUIRED'?'добавьте хотя бы один канал.':'проверьте права бота в подключённых каналах.'),reply_markup:backKeyboard});return}}
       await pool.query('UPDATE ex24_op_groups SET enabled=$1,updated_at=now() WHERE chat_id=$2',[enabled,group.rows[0].chat_id])
