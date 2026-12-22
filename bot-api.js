@@ -1478,7 +1478,7 @@ API-ключ: действителен
   if (isPrivate && broadcastSetupState.get(senderId)?.mode==='await_post' && (message.text || message.photo || message.video || message.document || message.animation || message.audio || message.voice || message.video_note)) {
     if(senderId!==OWNER_ID && !(await hasBroadcastAccess(senderId))) { broadcastSetupState.delete(senderId); await sendBroadcastPlans(message.chat.id,senderId); return }
     const state=broadcastSetupState.get(senderId)
-    const created=await pool.query('INSERT INTO ex24_auto_broadcasts(owner_telegram_id,group_chat_id,source_chat_id,source_message_id,interval_minutes,next_send_at) VALUES($1,$2,$3,$4,$5,now()+($5::text||\' minutes\')::interval) RETURNING id',[senderId,state.groupId,String(message.chat.id),message.message_id,state.intervalMinutes])
+    const created=await pool.query('INSERT INTO ex24_auto_broadcasts(owner_telegram_id,group_chat_id,source_chat_id,source_message_id,interval_minutes,next_send_at) VALUES($1,$2,$3,$4,$5::int,now()+make_interval(mins=>$5::int)) RETURNING id',[senderId,state.groupId,String(message.chat.id),message.message_id,state.intervalMinutes])
     broadcastSetupState.delete(senderId)
     await telegram('sendMessage',{chat_id:message.chat.id,text:'✅ Рассылка №'+created.rows[0].id+' создана. Первая публикация будет через '+state.intervalMinutes+' минут. Пост будет отправляться отдельным сообщением.',reply_markup:{keyboard:[[{text:'📋 Мои рассылки'},{text:'📣 Авторассылка'}],[{text:'⬅️ Главное меню'}]],resize_keyboard:true}})
     return
