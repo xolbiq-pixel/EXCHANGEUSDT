@@ -31,6 +31,37 @@ async function request(path, { apiKey, method = 'GET', body, fetchImpl = fetch }
   return payload.data;
 }
 
+export async function estimateTronSaveEnergy({
+  receiver,
+  resourceAmount = 130285,
+  durationSec = DEFAULT_DURATION_SEC,
+  unitPrice = DEFAULT_UNIT_PRICE,
+  fetchImpl = fetch
+} = {}) {
+  assertAddress(receiver);
+  const amount = Number(resourceAmount);
+  if (!Number.isSafeInteger(amount) || amount < 1 || amount > 2_000_000) throw new Error('TRONSAVE_RESOURCE_AMOUNT_INVALID');
+  if (!Number.isSafeInteger(durationSec) || durationSec < 900 || durationSec > 2592000) throw new Error('TRONSAVE_DURATION_INVALID');
+  const data = await request('/v2/estimate-buy-resource', {
+    method: 'POST',
+    body: { receiver, resourceType: 'ENERGY', resourceAmount: amount, durationSec, unitPrice },
+    fetchImpl
+  });
+  const estimateSun = BigInt(String(data.estimateTrx ?? '0'));
+  const availableResource = Number(data.availableResource ?? 0);
+  const quotedUnitPriceSun = Number(data.unitPrice);
+  if (estimateSun <= 0n || !Number.isFinite(quotedUnitPriceSun) || quotedUnitPriceSun <= 0) {
+    throw new Error('TRONSAVE_QUOTE_RESPONSE_INVALID');
+  }
+  return {
+    receiver, resourceAmount: amount, durationSec,
+    unitPriceSun: quotedUnitPriceSun,
+    estimateTrx: (Number(estimateSun) / 1e6).toFixed(6),
+    availableResource,
+    sufficientLiquidity: availableResource >= amount
+  };
+}
+
 export async function getTronSaveAccountInfo({
   apiKey = process.env.TRONSAVE_API_KEY,
   fetchImpl = fetch
