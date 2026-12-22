@@ -3368,9 +3368,11 @@ async function acquirePollingLock() {
 }
 async function poll() {
   if (!(await acquirePollingLock())) return
+  let consecutiveFailures = 0
   while (!stopping) {
     try {
       const updates = await telegram('getUpdates', { offset, timeout: 25, allowed_updates: ['message','callback_query','pre_checkout_query','my_chat_member','chat_member'] })
+      consecutiveFailures = 0
       for (const update of updates) {
         offset = update.update_id + 1
         try { await handleUpdate(update) } catch (error) {
@@ -3382,12 +3384,21 @@ async function poll() {
         }
       }
     } catch (error) {
-      console.error('Telegram polling error:', error.message)
-      if (String(error.message).includes('Conflict')) {
-        console.error('Polling conflict detected; stopping this poller to avoid duplicate updates')
-        break
+      const message = String(error?.message || error)
+      console.error('Telegram polling error:', message)
+      if (/Conflict/i.test(message)) {
+        // Another getUpdates consumer may be active temporarily. Keep this instance's
+        // database lock and retry, rather than permanently killing polling.
+        console.error('Polling conflict detected; retrying after 5 seconds')
+        await sleep(5000)
+        continue
       }
-      await sleep(3000)
+      const retryAfter = message.match(/retry after\\s+(\\d+)/i)
+      const delay = retryAfter
+        ? Math.min(60000, Number(retryAfter[1]) * 1000 + 250)
+        : Math.min(30000, 1000 * (2 ** Math.min(consecutiveFailures++, 5)))
+      console.warn('Telegram polling retry scheduled', JSON.stringify({ delayMs: delay }))
+      await sleep(delay)
     }
   }
 }
