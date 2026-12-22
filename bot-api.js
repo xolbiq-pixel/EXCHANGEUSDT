@@ -1653,7 +1653,8 @@ API-ключ: действителен
       )
     }
     const alreadySubscribed=await hasZenvexSubscription(message.from.id,true)
-    await telegram('sendMessage',{chat_id:message.chat.id,text:' ',reply_markup:{remove_keyboard:true}})
+    const keyboardReset=await telegram('sendMessage',{chat_id:message.chat.id,text:'Меню обновлено.',reply_markup:{remove_keyboard:true}})
+    await telegram('deleteMessage',{chat_id:message.chat.id,message_id:keyboardReset.message_id}).catch(()=>{})
     await telegram('sendMessage', {
       chat_id: message.chat.id,
       text: alreadySubscribed ? '🔷 ZVX P2P — биржа цифровых активов\n\nДобро пожаловать на ZVX P2P!\n\nZVX P2P — полноценная мини-биржа цифровых активов с собственным P2P-маркетплейсом. Покупайте и продавайте USDT за RUB, создавайте объявления, управляйте сделками и ордерами, взаимодействуйте с другими участниками и используйте инструменты платформы в одном удобном приложении.\n\nПочему выбирают нас:\n\n🔹 Анонимность и конфиденциальность\n🔹 Без обязательного KYC\n🔹 Полноценная P2P-платформа\n🔹 Удобный интерфейс и быстрый доступ к сделкам\n🔹 Рейтинг и отзывы участников\n🔹 Система ордеров и сопровождение сделок\n\n🤝 Всё необходимое для P2P-обмена — в одном месте\n\n🔒 Обязательная подписка (ОП): добавляйте бота в свои группы, подключайте каналы для проверки подписки участников, включайте или отключайте ОП и отслеживайте статистику.\n\n📝 Зарегистрируйтесь на платформе, чтобы получить доступ ко всем возможностям ZVX P2P' : '🔒 Для доступа к ZENVEX подпишитесь на наш официальный канал @kapriz_p2p. После подписки нажмите «Проверить подписку» — мы откроем доступ к бирже.',
