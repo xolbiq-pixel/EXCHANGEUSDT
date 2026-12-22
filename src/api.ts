@@ -18,7 +18,7 @@ export async function authenticate(){
       const messages:Record<string,string> = {
         INVALID_SIGNATURE:'Telegram не подтвердил подпись сессии. Закройте и заново откройте приложение из бота.',
         SESSION_EXPIRED:'Сессия Telegram устарела. Закройте и заново откройте приложение.',
-        SUBSCRIPTION_REQUIRED:'Для доступа к бирже нужна обязательная подписка на канал ZENVEX.',
+        SUBSCRIPTION_REQUIRED:'Чтобы пользоваться ZENVEX, необходимо подписаться на официальный канал @kapriz_p2p.',
         DATABASE_NOT_CONFIGURED:'Сервер временно не подключён к базе данных.',
         ORIGIN_NOT_ALLOWED:'Домен приложения не разрешён сервером.'
       }
