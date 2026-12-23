@@ -1315,7 +1315,27 @@ API-ключ: действителен
         await pool.query("INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,'treasury_balance_check',$2,$3::jsonb)",[String(message.from.id),'treasury',JSON.stringify({network:result.network,usdt:result.usdt,trx:result.trx,energy_available:result.energyAvailable,bandwidth_available:result.bandwidthAvailable,deposit_address_count:depositBalances.length,deposit_addresses_usdt:depositUsdt,deposit_addresses_usdt_complete:depositUsdtKnown,read_only:true})])
         const depositLines = depositBalances.map(item => item.address+'\nUSDT: '+(item.usdt??'недоступно')+' · TRX: '+(item.trx??'недоступно')+(item.error?' · ошибка: '+item.error:''))
         const summary = ledgerSummary.rows[0] || {}
-        await telegram('sendMessage',{chat_id:message.chat.id,text:'🏦 ZENVEX · КАЗНАЧЕЙСТВО\n\nСеть: TRON Mainnet · TRC20\nКазначейский адрес: '+result.treasuryAddress+'\nUSDT: '+result.usdt+'\nTRX: '+result.trx+'\nEnergy доступно: '+result.energyAvailable+'\nBandwidth доступно: '+result.bandwidthAvailable+'\n\nАДРЕСА ПОПОЛНЕНИЯ ('+depositBalances.length+')\n'+(depositLines.join('\n\n')||'Адресов пока нет.')+'\n\nУСЧЁТНЫЕ БАЛАНСЫ ПОЛЬЗОВАТЕЛЕЙ\nДоступно: '+Number(summary.available||0).toFixed(6)+' USDT\nВ резерве: '+Number(summary.held||0).toFixed(6)+' USDT\n\nБаланс адресов пополнения суммарно: '+(depositUsdt===null?'неполные данные':depositUsdt+' USDT')\nПроверка только для чтения. Переводы не выполнялись.',reply_markup:keyboard})
+        const treasuryMessage = [
+          '🏦 ZENVEX · КАЗНАЧЕЙСТВО',
+          '',
+          'Сеть: TRON Mainnet · TRC20',
+          'Казначейский адрес: ' + result.treasuryAddress,
+          'USDT: ' + result.usdt,
+          'TRX: ' + result.trx,
+          'Energy доступно: ' + result.energyAvailable,
+          'Bandwidth доступно: ' + result.bandwidthAvailable,
+          '',
+          'АДРЕСА ПОПОЛНЕНИЯ (' + depositBalances.length + ')',
+          depositLines.join(String.fromCharCode(10) + String.fromCharCode(10)) || 'Адресов пока нет.',
+          '',
+          'УЧЁТНЫЕ БАЛАНСЫ ПОЛЬЗОВАТЕЛЕЙ',
+          'Доступно: ' + Number(summary.available || 0).toFixed(6) + ' USDT',
+          'В резерве: ' + Number(summary.held || 0).toFixed(6) + ' USDT',
+          '',
+          'Баланс адресов пополнения суммарно: ' + (depositUsdt === null ? 'неполные данные' : depositUsdt + ' USDT'),
+          'Проверка только для чтения. Переводы не выполнялись.'
+        ].join(String.fromCharCode(10))
+        await telegram('sendMessage', { chat_id: message.chat.id, text: treasuryMessage, reply_markup: keyboard })
       } catch(error) {
         const code=String(error?.message||'TREASURY_BALANCE_CHECK_FAILED')
         console.error('TREASURY_BALANCE_CHECK_FAILED',code)
