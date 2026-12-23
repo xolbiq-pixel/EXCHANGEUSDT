@@ -76,7 +76,7 @@ async function tronPost(path, body, apiKey, fetchImpl) {
           lastError = error;
           if (attempt < delays.length - 1) {
             const retryAfter = response.headers?.get?.('retry-after');
-            const retryMs = retryAfter && /^\d+(?:\\.\d+)?$/.test(retryAfter)
+            const retryMs = retryAfter && /^\d+(?:\.\d+)?$/.test(retryAfter)
               ? Math.min(30000, Number(retryAfter) * 1000)
               : 0;
             if (retryMs > delays[attempt + 1]) {
