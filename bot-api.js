@@ -629,6 +629,10 @@ async function loadBybitP2PQuote() {
 }
 
 async function telegram(method, body = {}) {
+  // Normalize literal backslash-n sequences only in the ZENVEX onboarding message.
+  if ((method === 'sendMessage' || method === 'editMessageText') && typeof body.text === 'string' && body.text.includes('Обучение и материалы проекта KAPRIZ: https://kapriz.site')) {
+    body = { ...body, text: body.text.replace(/\\\\n/g, '\\n') }
+  }
   let lastError
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
