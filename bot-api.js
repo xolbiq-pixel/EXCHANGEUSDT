@@ -959,6 +959,7 @@ async function handleUpdate(update) {
     }
     if(data==='zvx_owner_broadcast_confirm') {
       if(String(callback.from?.id)!==OWNER_ID) { await telegram('answerCallbackQuery',{callback_query_id:callback.id,text:'Недостаточно прав.',show_alert:true}); return }
+      if(!pool) { await telegram('answerCallbackQuery',{callback_query_id:callback.id,text:'База данных недоступна.',show_alert:true}); return }
       const draft=ownerBroadcastDrafts.get(OWNER_ID)
       if(!draft) { await telegram('answerCallbackQuery',{callback_query_id:callback.id,text:'Черновик не найден. Создайте рассылку заново.',show_alert:true}); return }
       ownerBroadcastDrafts.delete(OWNER_ID)
@@ -981,7 +982,7 @@ async function handleUpdate(update) {
     }
     if(data==='zvx_management_open') {
       await telegram('answerCallbackQuery',{callback_query_id:callback.id})
-      await telegram('sendMessage',{chat_id:chatId,text:'👥 ZENVEX · ПАНЕЛЬ УПРАВЛЕНИЯ\\nВыберите нужный раздел:',reply_markup:{keyboard:[[{text:'👤 Профиль'},{text:'📊 Статистика'}],[{text:'🔒 Обязательная подписка'},{text:'👥 Мои группы'}],[{text:'📣 Авторассылка'}],[{text:'❔ Помощь'}]],resize_keyboard:true,is_persistent:true}})
+      await telegram('sendMessage',{chat_id:chatId,text:'👥 ZENVEX · ПАНЕЛЬ УПРАВЛЕНИЯ\nВыберите нужный раздел:',reply_markup:{keyboard:[[{text:'👤 Профиль'},{text:'📊 Статистика'}],[{text:'🔒 Обязательная подписка'},{text:'👥 Мои группы'}],[{text:'📣 Авторассылка'}],[{text:'❔ Помощь'}]],resize_keyboard:true,is_persistent:true}})
       return
     }
     if(data==='zvx_broadcast_open') {
@@ -1090,7 +1091,7 @@ async function handleUpdate(update) {
   const menuKeyboard = { keyboard: [[{text:'👤 Профиль'},{text:'📊 Статистика'}],[{text:'🔒 Обязательная подписка'},{text:'👥 Мои группы'}],[{text:'📣 Авторассылка'}],...(senderId===OWNER_ID?[[{text:'📢 Рассылка пользователям'}]]:[]),[{text:'❔ Помощь'}]], resize_keyboard:true, is_persistent:true }
   if(isPrivate && senderId===OWNER_ID && text==='📢 Рассылка пользователям') {
     ownerBroadcastDrafts.set(OWNER_ID,{awaitingText:true})
-    await telegram('sendMessage',{chat_id:message.chat.id,text:'📢 РАССЫЛКА ПОЛЬЗОВАТЕЛЯМ\\n\\nОтправь одним сообщением текст, который нужно доставить всем пользователям, зарегистрированным в боте.\\n\\nПеред отправкой покажу предпросмотр и попрошу подтверждение. Для отмены отправь /cancel.'})
+    await telegram('sendMessage',{chat_id:message.chat.id,text:'📢 РАССЫЛКА ПОЛЬЗОВАТЕЛЯМ\n\nОтправь одним сообщением текст, который нужно доставить всем пользователям, зарегистрированным в боте.\n\nПеред отправкой покажу предпросмотр и попрошу подтверждение. Для отмены отправь /cancel.'})
     return
   }
   if(isPrivate && senderId===OWNER_ID && ownerBroadcastDrafts.get(OWNER_ID)?.awaitingText) {
@@ -1104,7 +1105,7 @@ async function handleUpdate(update) {
       return
     }
     ownerBroadcastDrafts.set(OWNER_ID,text)
-    await telegram('sendMessage',{chat_id:message.chat.id,text:'👀 ПРЕДПРОСМОТР РАССЫЛКИ\\n\\n'+text+'\\n\\nОтправить это сообщение всем пользователям бота?',reply_markup:{inline_keyboard:[[{text:'✅ Подтвердить рассылку',callback_data:'zvx_owner_broadcast_confirm'}],[{text:'✖️ Отменить',callback_data:'zvx_owner_broadcast_cancel'}]]}})
+    await telegram('sendMessage',{chat_id:message.chat.id,text:'👀 ПРЕДПРОСМОТР РАССЫЛКИ\n\n'+text+'\n\nОтправить это сообщение всем пользователям бота?',reply_markup:{inline_keyboard:[[{text:'✅ Подтвердить рассылку',callback_data:'zvx_owner_broadcast_confirm'}],[{text:'✖️ Отменить',callback_data:'zvx_owner_broadcast_cancel'}]]}})
     return
   }
   const backKeyboard = { keyboard: [[{text:'➕ Добавить канал'},{text:'➖ Удалить канал'}],[{text:'📋 Мои каналы'}],[{text:'📈 Статистика групп'}],[{text:'⬅️ Главное меню'}]], resize_keyboard:true, is_persistent:true }
