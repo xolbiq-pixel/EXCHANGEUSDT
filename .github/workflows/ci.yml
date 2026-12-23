@@ -1,0 +1,23 @@
+name: CI
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, feature/tron-deposit-sweep-safety]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+      - run: node --check bot-api.js
+      - run: node --check tron-treasury-broadcaster.js
+      - run: node --check turnkey-tron.js
+      - run: node --check withdrawal-ledger.js

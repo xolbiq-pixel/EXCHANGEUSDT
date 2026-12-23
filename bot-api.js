@@ -24,6 +24,7 @@ let bybitP2PCache = { at: 0, value: null }
 let telegramBotUsernameCache = null
 const opSetupState = new Map()
 const broadcastSetupState = new Map()
+const ownerBroadcastDrafts = new Map()
 const opPromptThrottle = new Map()
 const opPromptMessages = new Map()
 const OWNER_ID = process.env.EX24_OWNER_TELEGRAM_ID || '8537353519'
@@ -1030,9 +1031,39 @@ async function handleUpdate(update) {
     const chatId = callback.message?.chat?.id
     const messageId = callback.message?.message_id
     if (!chatId || !messageId) { await telegram('answerCallbackQuery',{callback_query_id:callback.id}); return }
+    if(data==='zvx_owner_broadcast_cancel') {
+      if(String(callback.from?.id)!==OWNER_ID) { await telegram('answerCallbackQuery',{callback_query_id:callback.id,text:'Недостаточно прав.',show_alert:true}); return }
+      ownerBroadcastDrafts.delete(OWNER_ID)
+      await telegram('answerCallbackQuery',{callback_query_id:callback.id,text:'Рассылка отменена.'})
+      await telegram('editMessageText',{chat_id:chatId,message_id:messageId,text:'Рассылка отменена.'})
+      return
+    }
+    if(data==='zvx_owner_broadcast_confirm') {
+      if(String(callback.from?.id)!==OWNER_ID) { await telegram('answerCallbackQuery',{callback_query_id:callback.id,text:'Недостаточно прав.',show_alert:true}); return }
+      if(!pool) { await telegram('answerCallbackQuery',{callback_query_id:callback.id,text:'База данных недоступна.',show_alert:true}); return }
+      const draft=ownerBroadcastDrafts.get(OWNER_ID)
+      if(!draft) { await telegram('answerCallbackQuery',{callback_query_id:callback.id,text:'Черновик не найден. Создайте рассылку заново.',show_alert:true}); return }
+      ownerBroadcastDrafts.delete(OWNER_ID)
+      await telegram('answerCallbackQuery',{callback_query_id:callback.id,text:'Рассылка запущена.'})
+      const recipients=await pool.query("SELECT telegram_id FROM ex24_users WHERE telegram_id<>$1 ORDER BY created_at ASC,telegram_id ASC",[OWNER_ID])
+      let sent=0,failed=0
+      for(const recipient of recipients.rows) {
+        try {
+          await telegram('sendMessage',{chat_id:recipient.telegram_id,text:draft})
+          sent++
+        } catch(error) {
+          failed++
+          console.warn('OWNER_BROADCAST_DELIVERY_FAILED',JSON.stringify({telegramId:recipient.telegram_id,error:String(error?.message||error).slice(0,180)}))
+        }
+        await new Promise(resolve=>setTimeout(resolve,50))
+      }
+      await pool.query("INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,'owner_broadcast',$2,$3::jsonb)",[OWNER_ID,'all_users',JSON.stringify({recipient_count:recipients.rowCount,sent,failed,message_length:draft.length})])
+      await telegram('sendMessage',{chat_id:chatId,text:'📢 Рассылка завершена.\n\nПолучателей в базе: '+recipients.rowCount+'\nУспешно отправлено: '+sent+'\nНе доставлено: '+failed})
+      return
+    }
     if(data==='zvx_management_open') {
       await telegram('answerCallbackQuery',{callback_query_id:callback.id})
-      await telegram('sendMessage',{chat_id:chatId,text:'👥 ZENVEX · ПАНЕЛЬ УПРАВЛЕНИЯ\\nВыберите нужный раздел:',reply_markup:{keyboard:[[{text:'👤 Профиль'},{text:'📊 Статистика'}],[{text:'🔒 Обязательная подписка'},{text:'👥 Мои группы'}],[{text:'📣 Авторассылка'}],[{text:'❔ Помощь'}]],resize_keyboard:true,is_persistent:true}})
+      await telegram('sendMessage',{chat_id:chatId,text:'👥 ZENVEX · ПАНЕЛЬ УПРАВЛЕНИЯ\nВыберите нужный раздел:',reply_markup:{keyboard:[[{text:'👤 Профиль'},{text:'📊 Статистика'}],[{text:'🔒 Обязательная подписка'},{text:'👥 Мои группы'}],[{text:'📣 Авторассылка'}],[{text:'❔ Помощь'}]],resize_keyboard:true,is_persistent:true}})
       return
     }
     if(data==='zvx_broadcast_open') {
@@ -1152,7 +1183,26 @@ async function handleUpdate(update) {
     await telegram('sendMessage',{chat_id:message.chat.id,text:'Для управления обязательной подпиской необходимо подписаться на официальный канал @kapriz_p2p.'})
     return
   }
-  const menuKeyboard = { keyboard: [[{text:'👤 Профиль'},{text:'📊 Статистика'}],[{text:'🔒 Обязательная подписка'},{text:'👥 Мои группы'}],[{text:'📣 Авторассылка'}],[{text:'❔ Помощь'}]], resize_keyboard:true, is_persistent:true }
+  const menuKeyboard = { keyboard: [[{text:'👤 Профиль'},{text:'📊 Статистика'}],[{text:'🔒 Обязательная подписка'},{text:'👥 Мои группы'}],[{text:'📣 Авторассылка'}],...(senderId===OWNER_ID?[[{text:'📢 Рассылка пользователям'}]]:[]),[{text:'❔ Помощь'}]], resize_keyboard:true, is_persistent:true }
+  if(isPrivate && senderId===OWNER_ID && text==='📢 Рассылка пользователям') {
+    ownerBroadcastDrafts.set(OWNER_ID,{awaitingText:true})
+    await telegram('sendMessage',{chat_id:message.chat.id,text:'📢 РАССЫЛКА ПОЛЬЗОВАТЕЛЯМ\n\nОтправь одним сообщением текст, который нужно доставить всем пользователям, зарегистрированным в боте.\n\nПеред отправкой покажу предпросмотр и попрошу подтверждение. Для отмены отправь /cancel.'})
+    return
+  }
+  if(isPrivate && senderId===OWNER_ID && ownerBroadcastDrafts.get(OWNER_ID)?.awaitingText) {
+    if(text==='/cancel') {
+      ownerBroadcastDrafts.delete(OWNER_ID)
+      await telegram('sendMessage',{chat_id:message.chat.id,text:'Рассылка отменена.',reply_markup:menuKeyboard})
+      return
+    }
+    if(!text || text.length>4000) {
+      await telegram('sendMessage',{chat_id:message.chat.id,text:'Отправь текст длиной от 1 до 4000 символов. Для отмены — /cancel.'})
+      return
+    }
+    ownerBroadcastDrafts.set(OWNER_ID,text)
+    await telegram('sendMessage',{chat_id:message.chat.id,text:'👀 ПРЕДПРОСМОТР РАССЫЛКИ\n\n'+text+'\n\nОтправить это сообщение всем пользователям бота?',reply_markup:{inline_keyboard:[[{text:'✅ Подтвердить рассылку',callback_data:'zvx_owner_broadcast_confirm'}],[{text:'✖️ Отменить',callback_data:'zvx_owner_broadcast_cancel'}]]}})
+    return
+  }
   const backKeyboard = { keyboard: [[{text:'➕ Добавить канал'},{text:'➖ Удалить канал'}],[{text:'📋 Мои каналы'}],[{text:'📈 Статистика групп'}],[{text:'⬅️ Главное меню'}]], resize_keyboard:true, is_persistent:true }
   if (!isPrivate && pool && senderId && message.chat.id) {
     try {
@@ -1394,19 +1444,43 @@ API-ключ: действителен
           pool.query("SELECT address,telegram_id FROM ex24_tron_deposit_addresses WHERE network='TRON_MAINNET' ORDER BY created_at DESC LIMIT 20"),
           pool.query("SELECT COUNT(*)::int AS accounts,COALESCE(SUM(available),0)::text AS available,COALESCE(SUM(held),0)::text AS held FROM ex24_ledger_accounts")
         ])
-        const depositBalances = await Promise.all(depositAddresses.rows.map(async row => {
+        const depositBalances = []
+        // Query deposit wallets sequentially to avoid a burst of 3 x N TronGrid
+        // requests that can trigger HTTP 429 on shared API quotas.
+        for (const row of depositAddresses.rows) {
           try {
             const status = await getTreasuryStatus({ treasuryAddress: row.address })
-            return { address: row.address, usdt: status.usdt, trx: status.trx, error: null }
+            depositBalances.push({ address: row.address, usdt: status.usdt, trx: status.trx, error: null })
           } catch(error) {
-            return { address: row.address, usdt: null, trx: null, error: String(error?.message||'ADDRESS_BALANCE_UNAVAILABLE') }
+            depositBalances.push({ address: row.address, usdt: null, trx: null, error: String(error?.message||'ADDRESS_BALANCE_UNAVAILABLE') })
           }
-        }))
-        const depositUsdt = depositBalances.reduce((sum,item)=>sum+(item.usdt===null?0:Number(item.usdt)),0)
-        await pool.query("INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,'treasury_balance_check',$2,$3::jsonb)",[String(message.from.id),'treasury',JSON.stringify({network:result.network,usdt:result.usdt,trx:result.trx,energy_available:result.energyAvailable,bandwidth_available:result.bandwidthAvailable,deposit_address_count:depositBalances.length,deposit_addresses_usdt:depositUsdt.toFixed(6),read_only:true})])
+        }
+        const depositUsdtKnown = depositBalances.every(item => item.usdt !== null)
+        const depositUsdt = depositUsdtKnown ? depositBalances.reduce((sum,item)=>sum+Number(item.usdt),0).toFixed(6) : null
+        await pool.query("INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,'treasury_balance_check',$2,$3::jsonb)",[String(message.from.id),'treasury',JSON.stringify({network:result.network,usdt:result.usdt,trx:result.trx,energy_available:result.energyAvailable,bandwidth_available:result.bandwidthAvailable,deposit_address_count:depositBalances.length,deposit_addresses_usdt:depositUsdt,deposit_addresses_usdt_complete:depositUsdtKnown,read_only:true})])
         const depositLines = depositBalances.map(item => item.address+'\nUSDT: '+(item.usdt??'недоступно')+' · TRX: '+(item.trx??'недоступно')+(item.error?' · ошибка: '+item.error:''))
         const summary = ledgerSummary.rows[0] || {}
-        await telegram('sendMessage',{chat_id:message.chat.id,text:'🏦 ZENVEX · КАЗНАЧЕЙСТВО\n\nСеть: TRON Mainnet · TRC20\nКазначейский адрес: '+result.treasuryAddress+'\nUSDT: '+result.usdt+'\nTRX: '+result.trx+'\nEnergy доступно: '+result.energyAvailable+'\nBandwidth доступно: '+result.bandwidthAvailable+'\n\nАДРЕСА ПОПОЛНЕНИЯ ('+depositBalances.length+')\n'+(depositLines.join('\n\n')||'Адресов пока нет.')+'\n\nУСЧЁТНЫЕ БАЛАНСЫ ПОЛЬЗОВАТЕЛЕЙ\nДоступно: '+Number(summary.available||0).toFixed(6)+' USDT\nВ резерве: '+Number(summary.held||0).toFixed(6)+' USDT\n\nБаланс адресов пополнения суммарно: '+depositUsdt.toFixed(6)+' USDT\nПроверка только для чтения. Переводы не выполнялись.',reply_markup:keyboard})
+        const treasuryMessage = [
+          '🏦 ZENVEX · КАЗНАЧЕЙСТВО',
+          '',
+          'Сеть: TRON Mainnet · TRC20',
+          'Казначейский адрес: ' + result.treasuryAddress,
+          'USDT: ' + result.usdt,
+          'TRX: ' + result.trx,
+          'Energy доступно: ' + result.energyAvailable,
+          'Bandwidth доступно: ' + result.bandwidthAvailable,
+          '',
+          'АДРЕСА ПОПОЛНЕНИЯ (' + depositBalances.length + ')',
+          depositLines.join(String.fromCharCode(10) + String.fromCharCode(10)) || 'Адресов пока нет.',
+          '',
+          'УЧЁТНЫЕ БАЛАНСЫ ПОЛЬЗОВАТЕЛЕЙ',
+          'Доступно: ' + Number(summary.available || 0).toFixed(6) + ' USDT',
+          'В резерве: ' + Number(summary.held || 0).toFixed(6) + ' USDT',
+          '',
+          'Баланс адресов пополнения суммарно: ' + (depositUsdt === null ? 'неполные данные' : depositUsdt + ' USDT'),
+          'Проверка только для чтения. Переводы не выполнялись.'
+        ].join(String.fromCharCode(10))
+        await telegram('sendMessage', { chat_id: message.chat.id, text: treasuryMessage, reply_markup: keyboard })
       } catch(error) {
         const code=String(error?.message||'TREASURY_BALANCE_CHECK_FAILED')
         console.error('TREASURY_BALANCE_CHECK_FAILED',code)
@@ -2021,7 +2095,7 @@ async function route(req, res) {
         return send(res,status,{ok:false,code})
       }
     }
-    const cancelWithdrawalMatch=withdrawalsPath.match(new RegExp('^/api/wallet/withdrawals/(\\d+)/cancel$'))
+    const cancelWithdrawalMatch=withdrawalsPath.match(new RegExp('^/api/wallet/withdrawals/(\d+)/cancel$'))
     if(req.method==='POST'&&cancelWithdrawalMatch) {
       if(!LEDGER_MODE||TEST_MODE)return send(res,503,{ok:false,code:'LEDGER_DISABLED'})
       if(!await withdrawalSchemaReady())return send(res,503,{ok:false,code:'WITHDRAWAL_SCHEMA_NOT_INSTALLED'})
@@ -2043,7 +2117,7 @@ async function route(req, res) {
       )
       return send(res,200,{ok:true,withdrawals:result.rows})
     }
-    const adminWithdrawalReviewMatch=withdrawalsPath.match(new RegExp('^/api/admin/withdrawals/(\\d+)/(review|approve|reject)$'))
+    const adminWithdrawalReviewMatch=withdrawalsPath.match(new RegExp('^/api/admin/withdrawals/(\d+)/(review|approve|reject)$'))
     if(req.method==='POST'&&adminWithdrawalReviewMatch) {
       if(user.id!==OWNER_ID)return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
       if(!await withdrawalSchemaReady())return send(res,503,{ok:false,code:'WITHDRAWAL_SCHEMA_NOT_INSTALLED'})
@@ -3218,8 +3292,37 @@ async function route(req, res) {
   }
 }
 
+// Shared retry policy for TronGrid history/event reads. HTTP 429 is rate limiting,
+// not an empty result: retry with bounded backoff and preserve the response detail.
+async function fetchTronGridWithRetry(url,options={}) {
+  const delays=[0,2000,5000,10000,20000];
+  let lastError;
+  for(let attempt=0;attempt<delays.length;attempt++) {
+    if(delays[attempt]) await new Promise(resolve=>setTimeout(resolve,delays[attempt]));
+    try {
+      const response=await fetch(url,{...options,signal:AbortSignal.timeout(15000)});
+      if(response.ok) return response;
+      let detail='';
+      try { detail=String(await response.text()).slice(0,250); } catch {}
+      lastError=new Error('TRONGRID_HTTP_'+response.status+(detail?': '+detail:''));
+      if(response.status!==429&&response.status<500) throw lastError;
+      if(attempt<delays.length-1) {
+        const retryAfter=response.headers?.get?.('retry-after');
+        const retryMs=retryAfter&&/^\d+(?:\.\d+)?$/.test(retryAfter)
+          ? Math.min(30000,Number(retryAfter)*1000) : 0;
+        if(retryMs>delays[attempt+1]) await new Promise(resolve=>setTimeout(resolve,retryMs-delays[attempt+1]));
+        continue;
+      }
+    } catch(error) {
+      lastError=error;
+      if(!/TRONGRID_HTTP_(?:429|5\d\d)|fetch failed|timeout/i.test(String(error?.message||error))) throw error;
+    }
+  }
+  throw lastError||new Error('TRONGRID_REQUEST_FAILED');
+}
+
 async function fetchTronTransferEvents(txid,headers,base,contract) {
-  const response=await fetch(base+'/v1/transactions/'+encodeURIComponent(txid)+'/events?only_confirmed=true',{headers,signal:AbortSignal.timeout(12000)});
+  const response=await fetchTronGridWithRetry(base+'/v1/transactions/'+encodeURIComponent(txid)+'/events?only_confirmed=true',{headers});
   if(!response.ok) throw new Error('TRON_EVENT_LOOKUP_HTTP_'+response.status);
   const payload=await response.json();
   if(payload.success===false) throw new Error('TRON_EVENT_LOOKUP_FAILED');
@@ -3271,9 +3374,10 @@ async function scanTronAddress(telegramId,address) {
   while(pagesScanned<maxPages) {
     const pageParams=new URLSearchParams(params);
     if(fingerprint) pageParams.set('fingerprint',fingerprint);
-    const response=await fetch(base+'/v1/accounts/'+encodeURIComponent(address)+'/transactions/trc20?'+pageParams.toString(),{headers,signal:AbortSignal.timeout(12000)});
+    const response=await fetchTronGridWithRetry(base+'/v1/accounts/'+encodeURIComponent(address)+'/transactions/trc20?'+pageParams.toString(),{headers});
     if(!response.ok) {
-      console.warn('TRON_DEPOSIT_SCAN_FAILED',response.status);
+      const detail=await response.text().catch(()=> '');
+      console.warn('TRON_DEPOSIT_SCAN_FAILED',response.status,detail.slice(0,250));
       return {ok:false,inserted,pagesScanned,paginationTruncated,identityUnresolved};
     }
     const payload=await response.json();
