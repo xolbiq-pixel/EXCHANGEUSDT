@@ -1310,7 +1310,8 @@ API-ключ: действителен
             depositBalances.push({ address: row.address, usdt: null, trx: null, error: String(error?.message||'ADDRESS_BALANCE_UNAVAILABLE') })
           }
         }
-        const depositUsdtKnown = depositBalances.every(item => item.usdt !== null)\n        const depositUsdt = depositUsdtKnown ? depositBalances.reduce((sum,item)=>sum+Number(item.usdt),0).toFixed(6) : null
+        const depositUsdtKnown = depositBalances.every(item => item.usdt !== null)
+        const depositUsdt = depositUsdtKnown ? depositBalances.reduce((sum,item)=>sum+Number(item.usdt),0).toFixed(6) : null
         await pool.query("INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,'treasury_balance_check',$2,$3::jsonb)",[String(message.from.id),'treasury',JSON.stringify({network:result.network,usdt:result.usdt,trx:result.trx,energy_available:result.energyAvailable,bandwidth_available:result.bandwidthAvailable,deposit_address_count:depositBalances.length,deposit_addresses_usdt:depositUsdt,deposit_addresses_usdt_complete:depositUsdtKnown,read_only:true})])
         const depositLines = depositBalances.map(item => item.address+'\nUSDT: '+(item.usdt??'недоступно')+' · TRX: '+(item.trx??'недоступно')+(item.error?' · ошибка: '+item.error:''))
         const summary = ledgerSummary.rows[0] || {}
