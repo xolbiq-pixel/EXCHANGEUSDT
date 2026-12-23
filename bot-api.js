@@ -1299,14 +1299,17 @@ API-ключ: действителен
           pool.query("SELECT address,telegram_id FROM ex24_tron_deposit_addresses WHERE network='TRON_MAINNET' ORDER BY created_at DESC LIMIT 20"),
           pool.query("SELECT COUNT(*)::int AS accounts,COALESCE(SUM(available),0)::text AS available,COALESCE(SUM(held),0)::text AS held FROM ex24_ledger_accounts")
         ])
-        const depositBalances = await Promise.all(depositAddresses.rows.map(async row => {
+        const depositBalances = []
+        // Query deposit wallets sequentially to avoid a burst of 3 x N TronGrid
+        // requests that can trigger HTTP 429 on shared API quotas.
+        for (const row of depositAddresses.rows) {
           try {
             const status = await getTreasuryStatus({ treasuryAddress: row.address })
-            return { address: row.address, usdt: status.usdt, trx: status.trx, error: null }
+            depositBalances.push({ address: row.address, usdt: status.usdt, trx: status.trx, error: null })
           } catch(error) {
-            return { address: row.address, usdt: null, trx: null, error: String(error?.message||'ADDRESS_BALANCE_UNAVAILABLE') }
+            depositBalances.push({ address: row.address, usdt: null, trx: null, error: String(error?.message||'ADDRESS_BALANCE_UNAVAILABLE') })
           }
-        }))
+        }
         const depositUsdt = depositBalances.reduce((sum,item)=>sum+(item.usdt===null?0:Number(item.usdt)),0)
         await pool.query("INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,'treasury_balance_check',$2,$3::jsonb)",[String(message.from.id),'treasury',JSON.stringify({network:result.network,usdt:result.usdt,trx:result.trx,energy_available:result.energyAvailable,bandwidth_available:result.bandwidthAvailable,deposit_address_count:depositBalances.length,deposit_addresses_usdt:depositUsdt.toFixed(6),read_only:true})])
         const depositLines = depositBalances.map(item => item.address+'\nUSDT: '+(item.usdt??'недоступно')+' · TRX: '+(item.trx??'недоступно')+(item.error?' · ошибка: '+item.error:''))
