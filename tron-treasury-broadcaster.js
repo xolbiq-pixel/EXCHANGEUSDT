@@ -53,7 +53,7 @@ function encodeTransferParameter(destination, amountAtomic) {
 }
 
 async function tronPost(path, body, apiKey, fetchImpl) {
-  const delays = [0, 1200, 3000, 6000];
+  const delays = [0, 1500, 3500, 7500];
   let lastError;
   for (let attempt = 0; attempt < delays.length; attempt++) {
     if (delays[attempt]) await new Promise(resolve => setTimeout(resolve, delays[attempt]));
@@ -69,10 +69,22 @@ async function tronPost(path, body, apiKey, fetchImpl) {
         signal: AbortSignal.timeout(12000)
       });
       if (!response.ok) {
-        const error = new Error('TRONGRID_HTTP_' + response.status);
+        let detail = '';
+        try { detail = String(await response.text()).slice(0, 300); } catch {}
+        const error = new Error('TRONGRID_HTTP_' + response.status + (detail ? ': ' + detail : ''));
         if (response.status === 429 || response.status >= 500) {
           lastError = error;
-          continue;
+          if (attempt < delays.length - 1) {
+            const retryAfter = response.headers?.get?.('retry-after');
+            const retryMs = retryAfter && /^\\d+(?:\\.\\d+)?$/.test(retryAfter)
+              ? Math.min(30000, Number(retryAfter) * 1000)
+              : 0;
+            if (retryMs > delays[attempt + 1]) {
+              await new Promise(resolve => setTimeout(resolve, retryMs - delays[attempt + 1]));
+            }
+            continue;
+          }
+          break;
         }
         throw error;
       }
@@ -83,7 +95,7 @@ async function tronPost(path, body, apiKey, fetchImpl) {
       return payload;
     } catch (error) {
       lastError = error;
-      if (!/TRONGRID_HTTP_429|TRONGRID_HTTP_5\\d\\d|fetch failed|timeout/i.test(String(error?.message || error))) throw error;
+      if (!/TRONGRID_HTTP_(?:429|5\\d\\d)|fetch failed|timeout/i.test(String(error?.message || error))) throw error;
     }
   }
   throw lastError || new Error('TRONGRID_REQUEST_FAILED');
