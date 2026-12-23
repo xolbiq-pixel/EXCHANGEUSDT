@@ -3125,7 +3125,7 @@ async function fetchTronGridWithRetry(url,options={}) {
       if(response.status!==429&&response.status<500) throw lastError;
       if(attempt<delays.length-1) {
         const retryAfter=response.headers?.get?.('retry-after');
-        const retryMs=retryAfter&&/^\d+(?:\\.\d+)?$/.test(retryAfter)
+        const retryMs=retryAfter&&/^\d+(?:\.\d+)?$/.test(retryAfter)
           ? Math.min(30000,Number(retryAfter)*1000) : 0;
         if(retryMs>delays[attempt+1]) await new Promise(resolve=>setTimeout(resolve,retryMs-delays[attempt+1]));
         continue;
