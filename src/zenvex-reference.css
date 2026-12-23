@@ -1,0 +1,126 @@
+/* ZENVEX mobile reference styling — preserves the existing API-driven screens and controls. */
+@media (max-width: 620px) {
+  .mobile-stage > .screen {
+    background:
+      radial-gradient(ellipse 75% 34% at 105% 18%, rgba(0, 143, 226, .20), transparent 72%),
+      radial-gradient(ellipse 48% 24% at -8% 72%, rgba(0, 113, 204, .20), transparent 74%),
+      linear-gradient(180deg, #030b19 0%, #061426 48%, #030b16 100%);
+  }
+  .mobile-stage > .screen::before {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    pointer-events: none;
+    top: 68px;
+    right: -112px;
+    width: 360px;
+    height: 360px;
+    border: 1px solid rgba(22, 157, 238, .48);
+    border-radius: 50%;
+    box-shadow: 0 0 12px rgba(0, 151, 238, .20), inset 0 0 12px rgba(0, 151, 238, .08);
+    opacity: .8;
+  }
+  .mobile-stage > .screen::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    pointer-events: none;
+    top: 105px;
+    right: -166px;
+    width: 440px;
+    height: 300px;
+    border: 1px solid rgba(20, 139, 223, .34);
+    border-radius: 50%;
+    transform: rotate(-17deg);
+    box-shadow: 0 0 9px rgba(0, 133, 225, .15);
+  }
+  .mobile-stage > .screen > * {
+    position: relative;
+    z-index: 1;
+  }
+  .mobile-stage .brandbar {
+    margin-bottom: 27px;
+  }
+  .mobile-stage .brand {
+    font-size: 24px;
+    letter-spacing: -.9px;
+    font-weight: 400;
+  }
+  .mobile-stage .bell svg {
+    width: 25px;
+    height: 25px;
+    stroke-width: 1.8;
+  }
+  .mobile-stage .screen-heading h1 {
+    font-size: clamp(29px, 7vw, 36px);
+    letter-spacing: -.8px;
+  }
+  .mobile-stage .screen-heading p {
+    font-size: 15px;
+    color: #b6c4d2;
+  }
+  .mobile-stage .profile-card,
+  .mobile-stage .turnover-card,
+  .mobile-stage .balance-card,
+  .mobile-stage .order-card,
+  .mobile-stage .waiting,
+  .mobile-stage .referral-card {
+    background: linear-gradient(145deg, rgba(24, 48, 69, .97), rgba(13, 30, 47, .98));
+    border: 1px solid rgba(76, 158, 204, .48);
+    box-shadow: inset 0 1px 0 rgba(207, 238, 255, .09), 0 10px 28px rgba(0, 0, 0, .18);
+    border-radius: 22px;
+  }
+  .mobile-stage .profile-card {
+    padding: 18px;
+  }
+  .mobile-stage .profile-main {
+    min-height: 82px;
+    height: auto;
+  }
+  .mobile-stage .profile-avatar {
+    border: 1px solid rgba(61, 190, 239, .52);
+    border-radius: 15px;
+    background: linear-gradient(145deg, #1a3b54, #0d2032);
+  }
+  .mobile-stage .profile-stats {
+    border-top-color: rgba(130, 176, 204, .17);
+  }
+  .mobile-stage .turnover-card {
+    padding: 20px;
+  }
+  .mobile-stage .balance-card {
+    min-height: 250px;
+    padding: 25px 20px;
+  }
+  .mobile-stage .wallet-stats,
+  .mobile-stage .transactions,
+  .mobile-stage .orders-tabs,
+  .mobile-stage .orders-screen .order-card-action {
+    background: rgba(7, 20, 33, .78);
+    border-color: rgba(94, 151, 183, .22);
+  }
+  .mobile-stage .segmented {
+    border: 1px solid rgba(71, 154, 198, .58);
+    border-radius: 18px;
+    background: rgba(14, 31, 49, .88);
+    padding: 3px;
+  }
+  .mobile-stage .segmented button.selected,
+  .mobile-stage .primary,
+  .mobile-stage .small-primary,
+  .mobile-stage .orders-tabs button.selected {
+    background: linear-gradient(180deg, #26c9f5, #078bc9);
+    box-shadow: 0 5px 18px rgba(0, 165, 232, .26), inset 0 1px 0 rgba(255,255,255,.2);
+  }
+  .mobile-stage .filters select,
+  .mobile-stage .p2p-search,
+  .mobile-stage .secondary {
+    border: 1px solid rgba(75, 145, 185, .42);
+    background-color: rgba(18, 38, 57, .88);
+  }
+  .mobile-stage .bottom-nav {
+    background: rgba(4, 13, 25, .97);
+    border-top: 1px solid rgba(76, 144, 182, .24);
+    backdrop-filter: blur(16px);
+  }
+}
