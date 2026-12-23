@@ -976,7 +976,7 @@ async function handleUpdate(update) {
         await new Promise(resolve=>setTimeout(resolve,50))
       }
       await pool.query("INSERT INTO ex24_audit_log(actor_id,action,target_id,details) VALUES($1,'owner_broadcast',$2,$3::jsonb)",[OWNER_ID,'all_users',JSON.stringify({recipient_count:recipients.rowCount,sent,failed,message_length:draft.length})])
-      await telegram('sendMessage',{chat_id:chatId,text:'📢 Рассылка завершена.\n\nПолучателей в базе: '+recipients.rowCount+'\nУспешно отправлено: '+sent+'\nНе доставлено: '+failed,reply_markup:menuKeyboard})
+      await telegram('sendMessage',{chat_id:chatId,text:'📢 Рассылка завершена.\n\nПолучателей в базе: '+recipients.rowCount+'\nУспешно отправлено: '+sent+'\nНе доставлено: '+failed})
       return
     }
     if(data==='zvx_management_open') {
