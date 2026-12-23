@@ -3109,8 +3109,37 @@ async function route(req, res) {
   }
 }
 
+// Shared retry policy for TronGrid history/event reads. HTTP 429 is rate limiting,
+// not an empty result: retry with bounded backoff and preserve the response detail.
+async function fetchTronGridWithRetry(url,options={}) {
+  const delays=[0,2000,5000,10000,20000];
+  let lastError;
+  for(let attempt=0;attempt<delays.length;attempt++) {
+    if(delays[attempt]) await new Promise(resolve=>setTimeout(resolve,delays[attempt]));
+    try {
+      const response=await fetch(url,{...options,signal:AbortSignal.timeout(15000)});
+      if(response.ok) return response;
+      let detail='';
+      try { detail=String(await response.text()).slice(0,250); } catch {}
+      lastError=new Error('TRONGRID_HTTP_'+response.status+(detail?': '+detail:''));
+      if(response.status!==429&&response.status<500) throw lastError;
+      if(attempt<delays.length-1) {
+        const retryAfter=response.headers?.get?.('retry-after');
+        const retryMs=retryAfter&&/^\\d+(?:\\.\\d+)?$/.test(retryAfter)
+          ? Math.min(30000,Number(retryAfter)*1000) : 0;
+        if(retryMs>delays[attempt+1]) await new Promise(resolve=>setTimeout(resolve,retryMs-delays[attempt+1]));
+        continue;
+      }
+    } catch(error) {
+      lastError=error;
+      if(!/TRONGRID_HTTP_(?:429|5\\d\\d)|fetch failed|timeout/i.test(String(error?.message||error))) throw error;
+    }
+  }
+  throw lastError||new Error('TRONGRID_REQUEST_FAILED');
+}
+
 async function fetchTronTransferEvents(txid,headers,base,contract) {
-  const response=await fetch(base+'/v1/transactions/'+encodeURIComponent(txid)+'/events?only_confirmed=true',{headers,signal:AbortSignal.timeout(12000)});
+  const response=await fetchTronGridWithRetry(base+'/v1/transactions/'+encodeURIComponent(txid)+'/events?only_confirmed=true',{headers});
   if(!response.ok) throw new Error('TRON_EVENT_LOOKUP_HTTP_'+response.status);
   const payload=await response.json();
   if(payload.success===false) throw new Error('TRON_EVENT_LOOKUP_FAILED');
@@ -3162,9 +3191,10 @@ async function scanTronAddress(telegramId,address) {
   while(pagesScanned<maxPages) {
     const pageParams=new URLSearchParams(params);
     if(fingerprint) pageParams.set('fingerprint',fingerprint);
-    const response=await fetch(base+'/v1/accounts/'+encodeURIComponent(address)+'/transactions/trc20?'+pageParams.toString(),{headers,signal:AbortSignal.timeout(12000)});
+    const response=await fetchTronGridWithRetry(base+'/v1/accounts/'+encodeURIComponent(address)+'/transactions/trc20?'+pageParams.toString(),{headers});
     if(!response.ok) {
-      console.warn('TRON_DEPOSIT_SCAN_FAILED',response.status);
+      const detail=await response.text().catch(()=> '');
+      console.warn('TRON_DEPOSIT_SCAN_FAILED',response.status,detail.slice(0,250));
       return {ok:false,inserted,pagesScanned,paginationTruncated,identityUnresolved};
     }
     const payload=await response.json();
