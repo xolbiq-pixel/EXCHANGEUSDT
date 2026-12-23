@@ -53,22 +53,40 @@ function encodeTransferParameter(destination, amountAtomic) {
 }
 
 async function tronPost(path, body, apiKey, fetchImpl) {
-  const response = await fetchImpl(TRON_GRID + path, {
-    method: 'POST',
-    headers: {
-      accept: 'application/json',
-      'content-type': 'application/json',
-      ...(apiKey ? { 'TRON-PRO-API-KEY': apiKey } : {})
-    },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(12000)
-  });
-  if (!response.ok) throw new Error('TRONGRID_HTTP_' + response.status);
-  const payload = await response.json();
-  if (!payload || typeof payload !== 'object' || Array.isArray(payload) || payload.Error) {
-    throw new Error('TRONGRID_RESPONSE_INVALID');
+  const delays = [0, 1200, 3000, 6000];
+  let lastError;
+  for (let attempt = 0; attempt < delays.length; attempt++) {
+    if (delays[attempt]) await new Promise(resolve => setTimeout(resolve, delays[attempt]));
+    try {
+      const response = await fetchImpl(TRON_GRID + path, {
+        method: 'POST',
+        headers: {
+          accept: 'application/json',
+          'content-type': 'application/json',
+          ...(apiKey ? { 'TRON-PRO-API-KEY': apiKey } : {})
+        },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(12000)
+      });
+      if (!response.ok) {
+        const error = new Error('TRONGRID_HTTP_' + response.status);
+        if (response.status === 429 || response.status >= 500) {
+          lastError = error;
+          continue;
+        }
+        throw error;
+      }
+      const payload = await response.json();
+      if (!payload || typeof payload !== 'object' || Array.isArray(payload) || payload.Error) {
+        throw new Error('TRONGRID_RESPONSE_INVALID');
+      }
+      return payload;
+    } catch (error) {
+      lastError = error;
+      if (!/TRONGRID_HTTP_429|TRONGRID_HTTP_5\\d\\d|fetch failed|timeout/i.test(String(error?.message || error))) throw error;
+    }
   }
-  return payload;
+  throw lastError || new Error('TRONGRID_REQUEST_FAILED');
 }
 
 function normalizeTronTransaction(transaction) {
@@ -123,17 +141,16 @@ export async function getTreasuryStatus({
   const ownerHex = decodeBase58(treasuryAddress);
   const contractHex = decodeBase58(USDT_CONTRACT);
   const balanceParameter = ownerHex.slice(2).padStart(64, '0');
-  const [account, token, resources] = await Promise.all([
-    tronPost('/wallet/getaccount', { address: ownerHex, visible: false }, apiKey, fetchImpl),
-    tronPost('/wallet/triggerconstantcontract', {
-      owner_address: ownerHex,
-      contract_address: contractHex,
-      function_selector: 'balanceOf(address)',
-      parameter: balanceParameter,
-      visible: false
-    }, apiKey, fetchImpl),
-    tronPost('/wallet/getaccountresource', { address: ownerHex, visible: false }, apiKey, fetchImpl)
-  ]);
+  // Keep requests sequential: a three-request burst per address can exhaust shared TronGrid quotas.
+  const account = await tronPost('/wallet/getaccount', { address: ownerHex, visible: false }, apiKey, fetchImpl);
+  const token = await tronPost('/wallet/triggerconstantcontract', {
+    owner_address: ownerHex,
+    contract_address: contractHex,
+    function_selector: 'balanceOf(address)',
+    parameter: balanceParameter,
+    visible: false
+  }, apiKey, fetchImpl);
+  const resources = await tronPost('/wallet/getaccountresource', { address: ownerHex, visible: false }, apiKey, fetchImpl);
   if (!token?.result?.result || !Array.isArray(token.constant_result) || !/^[0-9a-f]+$/i.test(String(token.constant_result[0] || ''))) {
     throw new Error('TREASURY_USDT_BALANCE_UNAVAILABLE');
   }
