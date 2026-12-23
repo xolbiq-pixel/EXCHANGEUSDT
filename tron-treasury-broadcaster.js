@@ -76,7 +76,7 @@ async function tronPost(path, body, apiKey, fetchImpl) {
           lastError = error;
           if (attempt < delays.length - 1) {
             const retryAfter = response.headers?.get?.('retry-after');
-            const retryMs = retryAfter && /^\\d+(?:\\.\\d+)?$/.test(retryAfter)
+            const retryMs = retryAfter && /^\d+(?:\\.\d+)?$/.test(retryAfter)
               ? Math.min(30000, Number(retryAfter) * 1000)
               : 0;
             if (retryMs > delays[attempt + 1]) {
@@ -95,7 +95,7 @@ async function tronPost(path, body, apiKey, fetchImpl) {
       return payload;
     } catch (error) {
       lastError = error;
-      if (!/TRONGRID_HTTP_(?:429|5\\d\\d)|fetch failed|timeout/i.test(String(error?.message || error))) throw error;
+      if (!/TRONGRID_HTTP_(?:429|5\d\d)|fetch failed|timeout/i.test(String(error?.message || error))) throw error;
     }
   }
   throw lastError || new Error('TRONGRID_REQUEST_FAILED');
