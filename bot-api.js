@@ -38,7 +38,7 @@ const SMTP_PORT = Number(process.env.SMTP_PORT || 465)
 const SMTP_USER = process.env.SMTP_USER || SUPPORT_EMAIL
 const SMTP_PASS = process.env.SMTP_PASS || ''
 let supportMailTransporter = null
-const ALLOWED_ORIGINS = new Set([new URL(APP_URL).origin, 'https://exchangeusdt-demo.onrender.com', 'https://zenvex-staging-web.onrender.com'])
+const ALLOWED_ORIGINS = new Set([new URL(APP_URL).origin, 'https://exchangeusdt-demo.onrender.com', 'https://zenvex-staging-web.onrender.com', 'https://kapriz.site', 'https://www.kapriz.site'])
 const pool = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.DATABASE_URL.includes('render.com') ? { rejectUnauthorized: false } : undefined, max: 5 }) : null
 
 if (!TOKEN) {
@@ -442,6 +442,29 @@ CREATE TABLE IF NOT EXISTS ex24_op_pending_prompts (
 );
 CREATE INDEX IF NOT EXISTS ex24_op_pending_prompts_user_idx
   ON ex24_op_pending_prompts(telegram_id,created_at DESC);
+
+CREATE TABLE IF NOT EXISTS ex24_app_visitors (
+  telegram_id TEXT PRIMARY KEY REFERENCES ex24_users(telegram_id) ON DELETE CASCADE,
+  first_seen_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_seen_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ex24_app_visitors_first_seen_idx ON ex24_app_visitors(first_seen_at);
+CREATE TABLE IF NOT EXISTS ex24_site_visitors (
+  site TEXT NOT NULL CHECK (site='kapriz'),
+  visitor_hash TEXT NOT NULL,
+  first_seen_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_seen_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY(site, visitor_hash)
+);
+CREATE INDEX IF NOT EXISTS ex24_site_visitors_first_seen_idx ON ex24_site_visitors(site,first_seen_at);
+CREATE TABLE IF NOT EXISTS ex24_daily_report_state (
+  id INTEGER PRIMARY KEY CHECK (id=1),
+  next_run_at TIMESTAMPTZ NOT NULL,
+  last_sent_at TIMESTAMPTZ,
+  last_status TEXT
+);
+INSERT INTO ex24_daily_report_state(id,next_run_at)
+VALUES(1,now()+interval '24 hours') ON CONFLICT(id) DO NOTHING;
 
 `
 
@@ -870,6 +893,60 @@ async function sendBroadcastPlans(chatId,telegramId) {
     [{text:'31 день · 90 ⭐',callback_data:'zvx_broadcast_buy:31'}]
   ]}})
 }
+
+async function buildOwnerReportHtml() {
+  if (!pool) throw new Error('DATABASE_NOT_CONFIGURED')
+  const result = await pool.query(`
+    SELECT
+      (SELECT COUNT(*)::int FROM ex24_users) AS bot_total,
+      (SELECT COUNT(*)::int FROM ex24_users WHERE created_at >= now()-interval '24 hours') AS bot_new,
+      (SELECT COUNT(*)::int FROM ex24_app_visitors) AS app_total,
+      (SELECT COUNT(*)::int FROM ex24_app_visitors WHERE first_seen_at >= now()-interval '24 hours') AS app_new,
+      (SELECT COUNT(*)::int FROM ex24_site_visitors WHERE site='kapriz') AS kapriz_total,
+      (SELECT COUNT(*)::int FROM ex24_site_visitors WHERE site='kapriz' AND first_seen_at >= now()-interval '24 hours') AS kapriz_new
+  `)
+  const v=result.rows[0]
+  const n=k=>Number(v[k]||0).toLocaleString('ru-RU')
+  const total=Number(v.bot_total)+Number(v.app_total)+Number(v.kapriz_total)
+  const growth=Number(v.bot_new)+Number(v.app_new)+Number(v.kapriz_new)
+  const generated=new Date()
+  const date=generated.toLocaleString('ru-RU',{dateStyle:'long',timeStyle:'short',timeZone:'Europe/Helsinki'})
+  const card=(name,desc,totalValue,newValue,accent)=>`<section class="card"><div class="top"><span>${name}</span><i style="background:${accent}"></i></div><div class="number">${n(totalValue)}</div><div class="muted">${desc}</div><div class="growth">+${n(newValue)} <small>новых за 24 часа</small></div></section>`
+  return `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZENVEX · Daily Audience Report</title><style>
+  *{box-sizing:border-box}body{margin:0;padding:32px 16px;background:#080d18;color:#edf3ff;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.wrap{max-width:900px;margin:auto}.head{padding:26px 28px;border:1px solid #26334b;border-radius:22px;background:linear-gradient(135deg,#14213a,#0d1423)}.brand{font-size:12px;letter-spacing:3px;color:#83a9ff;font-weight:800}.head h1{margin:10px 0 4px;font-size:30px}.muted{color:#8e9db5}.stamp{margin-top:14px;font-size:13px;color:#aab8cf}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}.card{padding:22px;border:1px solid #26334b;border-radius:18px;background:#101827}.top{display:flex;align-items:center;justify-content:space-between;color:#c5d2e8;font-weight:700}.top i{width:9px;height:9px;border-radius:50%}.number{font-size:42px;font-weight:800;letter-spacing:-1px;margin-top:18px}.growth{margin-top:18px;color:#66e0ae;font-size:19px;font-weight:800}.growth small{font-size:12px;color:#8e9db5;font-weight:500}.total{margin-top:16px;padding:24px;border-radius:18px;background:#16253b;border:1px solid #355078}.total .number{font-size:48px;margin:6px 0}.note{margin:18px 4px;color:#77869e;font-size:12px}.foot{margin-top:24px;text-align:center;color:#71819b;font-size:11px;letter-spacing:1px}@media(max-width:600px){body{padding:16px 12px}.grid{grid-template-columns:1fr}.head h1{font-size:24px}.number{font-size:36px}}</style></head><body><main class="wrap"><header class="head"><div class="brand">ZENVEX · ANALYTICS</div><h1>Ежедневный отчёт аудитории</h1><div class="muted">Статистика площадок и прирост за последние 24 часа</div><div class="stamp">Сформирован: ${date} (Helsinki)</div></header><div class="grid">${card('TELEGRAM-БОТ','Зарегистрированные пользователи','bot_total','bot_new','#6f9cff')}${card('БИРЖА ZENVEX','Уникальные посетители Mini App','app_total','app_new','#45d6bd')}${card('САЙТ KAPRIZ','Уникальные посетители сайта','kapriz_total','kapriz_new','#b18cff')}</div><section class="total"><div class="muted">СУММАРНАЯ АУДИТОРИЯ ПЛОЩАДОК</div><div class="number">${total.toLocaleString('ru-RU')}</div><div class="growth">+${growth.toLocaleString('ru-RU')} <small>новых за последние 24 часа</small></div></section><p class="note">Учитываются уникальные посетители каждой площадки. Суммарная аудитория — сумма показателей трёх площадок; один человек может присутствовать в нескольких аудиториях. Исторический учёт начинается с момента подключения аналитики.</p><div class="foot">PRIVATE OWNER REPORT · ZENVEX</div></main></body></html>`
+}
+async function sendOwnerReport(chatId=OWNER_ID, caption='Ежедневная аналитика ZENVEX') {
+  const html=await buildOwnerReportHtml()
+  const form=new FormData()
+  form.append('chat_id',String(chatId))
+  form.append('caption',caption)
+  form.append('document',new Blob([html],{type:'text/html;charset=utf-8'}),`zenvex-audience-${new Date().toISOString().slice(0,10)}.html`)
+  const response=await fetch(`${API}/sendDocument`,{method:'POST',body:form,signal:AbortSignal.timeout(35000)})
+  const data=await response.json()
+  if(!response.ok||!data.ok) throw new Error(data.description||'TELEGRAM_SEND_DOCUMENT_FAILED')
+  return data.result
+}
+async function runDailyOwnerReport() {
+  if(!pool) return
+  const client=await pool.connect()
+  const lockId=8537353519
+  try {
+    const lock=await client.query('SELECT pg_try_advisory_lock($1) AS locked',[lockId])
+    if(!lock.rows[0]?.locked) return
+    const state=await client.query('SELECT next_run_at FROM ex24_daily_report_state WHERE id=1')
+    if(!state.rowCount||new Date(state.rows[0].next_run_at).getTime()>Date.now()) return
+    await sendOwnerReport(OWNER_ID,'Автоматический отчёт ZENVEX · каждые 24 часа')
+    await client.query("UPDATE ex24_daily_report_state SET next_run_at=now()+interval '24 hours',last_sent_at=now(),last_status='sent' WHERE id=1")
+    console.log('OWNER_DAILY_REPORT_SENT')
+  } catch(error) {
+    console.error('OWNER_DAILY_REPORT_FAILED',error.message)
+    try { await client.query("UPDATE ex24_daily_report_state SET last_status='failed' WHERE id=1") } catch {}
+  } finally {
+    try { await client.query('SELECT pg_advisory_unlock($1)',[lockId]) } catch {}
+    client.release()
+  }
+}
+
 async function handleUpdate(update) {
   if(update.pre_checkout_query) {
     const query=update.pre_checkout_query
@@ -1025,6 +1102,20 @@ async function handleUpdate(update) {
   const chatType = message.chat.type || 'private'
   const senderId = String(message.from?.id || '')
   const text = String(message.text || '').trim()
+  if (text.split(/\\s+/)[0].split('@')[0] === '/report') {
+    if (senderId !== OWNER_ID || chatType !== 'private') {
+      if (chatType === 'private') await telegram('sendMessage',{chat_id:message.chat.id,text:'⛔ Команда доступна только владельцу бота.'})
+      return
+    }
+    try {
+      await telegram('sendMessage',{chat_id:message.chat.id,text:'⏳ Формирую актуальный HTML-отчёт ZENVEX…'})
+      await sendOwnerReport(message.chat.id,'Запрошенный отчёт ZENVEX')
+    } catch(error) {
+      console.error('OWNER_MANUAL_REPORT_FAILED',error.message)
+      await telegram('sendMessage',{chat_id:message.chat.id,text:'❌ Не удалось сформировать отчёт. Попробуй позже.'})
+    }
+    return
+  }
   if(message.successful_payment) {
     const payment=message.successful_payment
     try {
@@ -1751,11 +1842,29 @@ async function route(req, res) {
   }
   if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return }
   if (req.method === 'GET' && req.url === '/health') return send(res, 200, { ok: true, service: 'ex24-telegram-api', database: pool ? 'configured' : 'missing' })
+  if (req.method === 'POST' && req.url === '/api/analytics/visit') {
+    try {
+      if (!pool) return send(res, 503, { ok: false, code: 'ANALYTICS_UNAVAILABLE' })
+      const body = await readBody(req)
+      const visitorId = String(body?.visitorId || '')
+      if (body?.site !== 'kapriz' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(visitorId)) {
+        return send(res, 400, { ok: false, code: 'INVALID_VISIT' })
+      }
+      const visitorHash = createHash('sha256').update(visitorId).digest('hex')
+      await pool.query(`INSERT INTO ex24_site_visitors(site,visitor_hash) VALUES('kapriz',$1)
+        ON CONFLICT(site,visitor_hash) DO UPDATE SET last_seen_at=now()`, [visitorHash])
+      return send(res, 200, { ok: true })
+    } catch (error) {
+      console.error('SITE_ANALYTICS_VISIT_FAILED', error.message)
+      return send(res, 500, { ok: false, code: 'ANALYTICS_WRITE_FAILED' })
+    }
+  }
   if (req.method === 'POST' && req.url === '/api/auth') {
     try {
       const body = await readBody(req)
       const user = validateTelegramInitData(body.initData)
       const saved = pool ? await authenticate({ headers: { 'x-telegram-init-data': body.initData } }) : { ...user, role: user.id === OWNER_ID ? 'superadmin' : 'user', phone: null, databaseReady: false }
+      if (pool && saved?.id) await pool.query(`INSERT INTO ex24_app_visitors(telegram_id) VALUES($1) ON CONFLICT(telegram_id) DO UPDATE SET last_seen_at=now()`, [String(saved.id)])
       return send(res, 200, { ok: true, user: saved })
     } catch (error) {
       const message = String(error?.message || '')
@@ -3352,7 +3461,7 @@ const server = http.createServer((req,res) => { void route(req,res) })
 server.listen(PORT, '0.0.0.0', async () => {
   console.log(`EX24 Telegram API listening on ${PORT}`)
   if (pool) {
-    try { await pool.query(schema); if (TEST_MODE) { const repaired = await pool.query("UPDATE ex24_offers SET max_amount=CASE WHEN available_amount>=min_amount AND max_amount>available_amount THEN available_amount ELSE max_amount END,status=CASE WHEN available_amount<min_amount THEN 'closed' ELSE status END,updated_at=now() WHERE side='sell' AND status='active' AND deleted_at IS NULL AND (max_amount>available_amount OR available_amount<min_amount) RETURNING id"); if (repaired.rowCount) console.log('TEST_MODE_OFFER_LIMITS_REPAIRED',repaired.rowCount) } console.log('EX24_DATABASE_READY'); startTronAutoScanner(); startAutomaticWithdrawalWorker(pool) }
+    try { await pool.query(schema); setInterval(() => { void runDailyOwnerReport() }, 60000).unref?.(); void runDailyOwnerReport(); if (TEST_MODE) { const repaired = await pool.query("UPDATE ex24_offers SET max_amount=CASE WHEN available_amount>=min_amount AND max_amount>available_amount THEN available_amount ELSE max_amount END,status=CASE WHEN available_amount<min_amount THEN 'closed' ELSE status END,updated_at=now() WHERE side='sell' AND status='active' AND deleted_at IS NULL AND (max_amount>available_amount OR available_amount<min_amount) RETURNING id"); if (repaired.rowCount) console.log('TEST_MODE_OFFER_LIMITS_REPAIRED',repaired.rowCount) } console.log('EX24_DATABASE_READY'); startTronAutoScanner(); startAutomaticWithdrawalWorker(pool) }
     catch (error) { console.error('EX24_DATABASE_INIT_FAILED', error.message) }
   } else console.warn('DATABASE_URL missing; persistent API routes disabled')
   try {
