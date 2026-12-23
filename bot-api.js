@@ -1912,7 +1912,7 @@ async function route(req, res) {
         return send(res,status,{ok:false,code})
       }
     }
-    const cancelWithdrawalMatch=withdrawalsPath.match(new RegExp('^/api/wallet/withdrawals/(\\d+)/cancel$'))
+    const cancelWithdrawalMatch=withdrawalsPath.match(new RegExp('^/api/wallet/withdrawals/(\d+)/cancel$'))
     if(req.method==='POST'&&cancelWithdrawalMatch) {
       if(!LEDGER_MODE||TEST_MODE)return send(res,503,{ok:false,code:'LEDGER_DISABLED'})
       if(!await withdrawalSchemaReady())return send(res,503,{ok:false,code:'WITHDRAWAL_SCHEMA_NOT_INSTALLED'})
@@ -1934,7 +1934,7 @@ async function route(req, res) {
       )
       return send(res,200,{ok:true,withdrawals:result.rows})
     }
-    const adminWithdrawalReviewMatch=withdrawalsPath.match(new RegExp('^/api/admin/withdrawals/(\\d+)/(review|approve|reject)$'))
+    const adminWithdrawalReviewMatch=withdrawalsPath.match(new RegExp('^/api/admin/withdrawals/(\d+)/(review|approve|reject)$'))
     if(req.method==='POST'&&adminWithdrawalReviewMatch) {
       if(user.id!==OWNER_ID)return send(res,403,{ok:false,code:'ADMIN_REQUIRED'})
       if(!await withdrawalSchemaReady())return send(res,503,{ok:false,code:'WITHDRAWAL_SCHEMA_NOT_INSTALLED'})
@@ -3125,14 +3125,14 @@ async function fetchTronGridWithRetry(url,options={}) {
       if(response.status!==429&&response.status<500) throw lastError;
       if(attempt<delays.length-1) {
         const retryAfter=response.headers?.get?.('retry-after');
-        const retryMs=retryAfter&&/^\\d+(?:\\.\\d+)?$/.test(retryAfter)
+        const retryMs=retryAfter&&/^\d+(?:\\.\d+)?$/.test(retryAfter)
           ? Math.min(30000,Number(retryAfter)*1000) : 0;
         if(retryMs>delays[attempt+1]) await new Promise(resolve=>setTimeout(resolve,retryMs-delays[attempt+1]));
         continue;
       }
     } catch(error) {
       lastError=error;
-      if(!/TRONGRID_HTTP_(?:429|5\\d\\d)|fetch failed|timeout/i.test(String(error?.message||error))) throw error;
+      if(!/TRONGRID_HTTP_(?:429|5\d\d)|fetch failed|timeout/i.test(String(error?.message||error))) throw error;
     }
   }
   throw lastError||new Error('TRONGRID_REQUEST_FAILED');
