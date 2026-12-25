@@ -1881,7 +1881,14 @@ API-ключ: действителен
       (SELECT COUNT(*)::bigint FROM ex24_op_group_members m WHERE m.group_chat_id=g.chat_id) AS admitted_people
       FROM ex24_op_groups g LEFT JOIN ex24_op_group_stats s ON s.group_chat_id=g.chat_id
       WHERE g.owner_telegram_id=$1 ORDER BY g.created_at DESC`,[senderId])
-    await telegram('sendMessage',{chat_id:message.chat.id,text:'📈 СТАТИСТИКА ГРУПП\n\n'+(result.rows.map(g=>g.title+'\nПроверок: '+(g.checked_count||0)+' · допущено проверок: '+(g.passed_count||0)+' · удалено: '+(g.deleted_count||0)+'\n👥 Уникальных людей допущено: '+(g.admitted_people||0)).join('\n\n')||'Нет данных.'),reply_markup:backKeyboard})
+    const groupCards=result.rows.map((g,index)=>[
+      (index+1)+'. '+String(g.title||'Группа').toUpperCase(),
+      'Проверок: '+Number(g.checked_count||0).toLocaleString('ru-RU'),
+      'Допущено проверок: '+Number(g.passed_count||0).toLocaleString('ru-RU'),
+      'Удалено: '+Number(g.deleted_count||0).toLocaleString('ru-RU'),
+      '👥 Уникальных участников допущено: '+Number(g.admitted_people||0).toLocaleString('ru-RU')
+    ].join('\n')).join('\n\n━━━━━━━━━━━━━━━━━━\n\n')
+    await telegram('sendMessage',{chat_id:message.chat.id,text:'📊 СТАТИСТИКА ГРУПП\n\n'+(groupCards||'Пока нет данных по группам.'),reply_markup:backKeyboard})
     return
   }
   if (isPrivate && text==='❔ Помощь') {
