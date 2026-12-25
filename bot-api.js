@@ -433,6 +433,15 @@ CREATE TABLE IF NOT EXISTS ex24_op_user_stats (
   passed_count BIGINT NOT NULL DEFAULT 0,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE TABLE IF NOT EXISTS ex24_op_group_members (
+  group_chat_id TEXT NOT NULL REFERENCES ex24_op_groups(chat_id) ON DELETE CASCADE,
+  telegram_id TEXT NOT NULL,
+  first_admitted_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_admitted_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY(group_chat_id,telegram_id)
+);
+CREATE INDEX IF NOT EXISTS ex24_op_group_members_user_idx
+  ON ex24_op_group_members(telegram_id);
 -- Remember exactly which group prompted each user, even across bot restarts.
 CREATE TABLE IF NOT EXISTS ex24_op_pending_prompts (
   group_chat_id TEXT NOT NULL REFERENCES ex24_op_groups(chat_id) ON DELETE CASCADE,
@@ -1218,6 +1227,8 @@ async function handleUpdate(update) {
         ON CONFLICT(group_chat_id) DO UPDATE SET checked_count=ex24_op_group_stats.checked_count+1,passed_count=ex24_op_group_stats.passed_count+$2,updated_at=now()`,[String(message.chat.id),result.subscribed?1:0])
       await pool.query(`INSERT INTO ex24_op_user_stats(telegram_id,checked_count,passed_count) VALUES($1,1,$2)
         ON CONFLICT(telegram_id) DO UPDATE SET checked_count=ex24_op_user_stats.checked_count+1,passed_count=ex24_op_user_stats.passed_count+$2,updated_at=now()`,[senderId,result.subscribed?1:0])
+      if(result.subscribed) await pool.query(`INSERT INTO ex24_op_group_members(group_chat_id,telegram_id) VALUES($1,$2)
+        ON CONFLICT(group_chat_id,telegram_id) DO UPDATE SET last_admitted_at=now()`,[String(message.chat.id),senderId])
       if(result.subscribed) await telegram('sendMessage',{chat_id:message.chat.id,text:'✅ Подписка подтверждена. Теперь вы можете писать в группе.'})
       else await telegram('sendMessage',{chat_id:message.chat.id,text:result.reason==='CHECK_FAILED'?'Не удалось проверить один из каналов. Проверьте права бота и попробуйте позже.':'Подписка пока не подтверждена. Подпишитесь на все обязательные каналы и нажмите «Проверить подписку» ещё раз.'})
       return
@@ -1254,6 +1265,8 @@ async function handleUpdate(update) {
         await pool.query(`INSERT INTO ex24_op_user_stats(telegram_id,checked_count,passed_count) VALUES($1,1,$2)
           ON CONFLICT(telegram_id) DO UPDATE SET checked_count=ex24_op_user_stats.checked_count+1,
           passed_count=ex24_op_user_stats.passed_count+$2,updated_at=now()`,[senderId,subscribed?1:0])
+        if(subscribed) await pool.query(`INSERT INTO ex24_op_group_members(group_chat_id,telegram_id) VALUES($1,$2)
+          ON CONFLICT(group_chat_id,telegram_id) DO UPDATE SET last_admitted_at=now()`,[String(message.chat.id),senderId])
         if (!subscribed) {
           const throttleKey=String(message.chat.id)+':'+String(message.from.id)
           const lastPrompt=opPromptThrottle.get(throttleKey)||0
@@ -1864,8 +1877,11 @@ API-ключ: действителен
     return
   }
   if (isPrivate && text==='📈 Статистика групп') {
-    const result=await pool.query('SELECT g.title,s.checked_count,s.passed_count,s.deleted_count FROM ex24_op_groups g LEFT JOIN ex24_op_group_stats s ON s.group_chat_id=g.chat_id WHERE g.owner_telegram_id=$1 ORDER BY g.created_at DESC',[senderId])
-    await telegram('sendMessage',{chat_id:message.chat.id,text:'📈 СТАТИСТИКА ГРУПП\n\n'+(result.rows.map(g=>g.title+'\nПроверок: '+(g.checked_count||0)+' · допущено: '+(g.passed_count||0)+' · удалено: '+(g.deleted_count||0)).join('\n\n')||'Нет данных.'),reply_markup:backKeyboard})
+    const result=await pool.query(`SELECT g.title,s.checked_count,s.passed_count,s.deleted_count,
+      (SELECT COUNT(*)::bigint FROM ex24_op_group_members m WHERE m.group_chat_id=g.chat_id) AS admitted_people
+      FROM ex24_op_groups g LEFT JOIN ex24_op_group_stats s ON s.group_chat_id=g.chat_id
+      WHERE g.owner_telegram_id=$1 ORDER BY g.created_at DESC`,[senderId])
+    await telegram('sendMessage',{chat_id:message.chat.id,text:'📈 СТАТИСТИКА ГРУПП\n\n'+(result.rows.map(g=>g.title+'\nПроверок: '+(g.checked_count||0)+' · допущено проверок: '+(g.passed_count||0)+' · удалено: '+(g.deleted_count||0)+'\n👥 Уникальных людей допущено: '+(g.admitted_people||0)).join('\n\n')||'Нет данных.'),reply_markup:backKeyboard})
     return
   }
   if (isPrivate && text==='❔ Помощь') {
